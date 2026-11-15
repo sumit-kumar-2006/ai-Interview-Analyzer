@@ -1,6 +1,6 @@
 import math
 from datetime import datetime
-from typing import List, Optional, Any, Dict
+from typing import List, Optional, Any, Dict, Union
 from pydantic import BaseModel, field_validator, ConfigDict, EmailStr
 
 def sanitize_float(v: Optional[float]) -> Optional[float]:
@@ -276,4 +276,46 @@ class AdminInterviewsListResponse(BaseModel):
 
 class AdminRoleUpdateRequest(BaseModel):
     is_admin: bool
+
+class AdminQuestionCreate(BaseModel):
+    question_text: str
+    reference_answer: Optional[str] = None
+    ideal_answer: Optional[str] = None
+    category: Optional[str] = "Technical"
+    role: Optional[str] = "Software Engineer"
+    target_role: Optional[str] = None
+    difficulty: Optional[str] = "Medium"
+    skill: Optional[str] = None
+    is_active: Optional[Union[int, bool]] = 1
+
+class AdminQuestionUpdate(BaseModel):
+    question_text: Optional[str] = None
+    reference_answer: Optional[str] = None
+    ideal_answer: Optional[str] = None
+    category: Optional[str] = None
+    role: Optional[str] = None
+    target_role: Optional[str] = None
+    difficulty: Optional[str] = None
+    skill: Optional[str] = None
+    is_active: Optional[Union[int, bool]] = None
+
+class AdminQuestionItem(BaseModel):
+    id: int
+    source_id: str
+    question_text: str
+    reference_answer: str
+    skill: Optional[str] = None
+    role: Optional[str] = None
+    difficulty: Optional[str] = None
+    category: Optional[str] = None
+    is_active: int
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+class AdminQuestionsListResponse(BaseModel):
+    questions: List[AdminQuestionItem]
+    total_count: int
+    page: int
+    page_size: int
 
