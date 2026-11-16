@@ -527,7 +527,21 @@ def quick_promote_current_user_to_admin(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Allows currently logged in user to instantly toggle their role between candidate and admin for university demo."""
+    """
+    Academic Viva & Demonstration role switcher.
+    SECURITY HARDENING:
+    Public self-promotion is strictly disabled by default in production.
+    Requires server-side ENABLE_DEMO_ROLE_SWITCH=true environment configuration.
+    Without this explicit server-side flag, any candidate self-promotion attempt
+    is rejected with HTTP 403 Forbidden.
+    """
+    enable_demo = os.getenv("ENABLE_DEMO_ROLE_SWITCH", "false").strip().lower() == "true"
+    if not enable_demo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Public self-promotion is disabled in production. Server-side administrator authorization required."
+        )
+
     current_user.is_admin = not bool(current_user.is_admin)
     db.commit()
     db.refresh(current_user)

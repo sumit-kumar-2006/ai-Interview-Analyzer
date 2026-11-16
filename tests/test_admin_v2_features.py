@@ -138,8 +138,42 @@ def test_admin_question_crud_and_toggle(admin_and_cand):
         assert res.json()["detail"] == f"Question #{q_id} deleted successfully"
 
 
-def test_admin_demo_quick_promote(admin_and_cand):
-    """Test viva 1-click role switcher endpoint."""
+def test_admin_demo_quick_promote_unauthenticated_rejected(monkeypatch):
+    """Negative security test: Proves unauthenticated callers (no token) are rejected with 401 Unauthorized regardless of demo flag."""
+    # 1. With demo flag disabled
+    monkeypatch.delenv("ENABLE_DEMO_ROLE_SWITCH", raising=False)
+    res = client.post("/admin/demo/quick-promote-me")
+    assert res.status_code == 401
+
+    # 2. With demo flag enabled
+    monkeypatch.setenv("ENABLE_DEMO_ROLE_SWITCH", "true")
+    res = client.post("/admin/demo/quick-promote-me")
+    assert res.status_code == 401
+
+
+def test_admin_demo_quick_promote_rejected_by_default(admin_and_cand, monkeypatch):
+    """Negative security test: Proves normal candidate CANNOT self-promote in production (rejected with 403 Forbidden)."""
+    monkeypatch.delenv("ENABLE_DEMO_ROLE_SWITCH", raising=False)
+    cand_token = admin_and_cand["cand_token"]
+    cand_user = admin_and_cand["cand_user"]
+
+    # Candidate is not admin
+    assert cand_user.is_admin is False
+
+    # Attempt self-promotion without demo flag -> Must be rejected with 403 Forbidden
+    res = client.post("/admin/demo/quick-promote-me", headers={"Authorization": f"Bearer {cand_token}"})
+    assert res.status_code == 403
+    assert "Public self-promotion is disabled in production" in res.json()["detail"]
+
+    # Verify database state remained unchanged
+    db = admin_and_cand["db"]
+    db.refresh(cand_user)
+    assert cand_user.is_admin is False
+
+
+def test_admin_demo_quick_promote_when_enabled(admin_and_cand, monkeypatch):
+    """Authorized academic demo test: When ENABLE_DEMO_ROLE_SWITCH is explicitly set, toggling succeeds."""
+    monkeypatch.setenv("ENABLE_DEMO_ROLE_SWITCH", "true")
     cand_token = admin_and_cand["cand_token"]
     cand_user = admin_and_cand["cand_user"]
 
