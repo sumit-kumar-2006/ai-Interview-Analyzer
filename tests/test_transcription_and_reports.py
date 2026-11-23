@@ -297,3 +297,88 @@ def test_whisper_initial_prompt_forwarded():
     assert kwargs.get("initial_prompt") == "Technical interview answer. Terms: Kubernetes, Docker"
     assert kwargs.get("temperature") == 0.0
     assert kwargs.get("condition_on_previous_text") is False
+
+
+def test_weasyprint_failure_returns_503(monkeypatch):
+    """Verify WeasyPrint rendering failure returns a clean 503 status code with GTK3 instructions."""
+    db = SessionLocal()
+    try:
+        user = User(
+            email=f"pdf_user_{uuid.uuid4().hex[:6]}@example.com",
+            hashed_password=get_password_hash("testpass"),
+            full_name="PDF Candidate"
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
+        interview = Interview(
+            user_id=user.id,
+            duration_seconds=120,
+            overall_score=85.0
+        )
+        db.add(interview)
+        db.commit()
+        db.refresh(interview)
+        token = create_access_token({"sub": str(user.id)})
+
+        # Mock render_weasyprint_pdf to simulate missing GTK3 runtime error
+        def mock_failing_render(report):
+            raise OSError("cannot load library 'gobject-2.0-0': error 0x7e. GTK3 runtime missing.")
+
+        monkeypatch.setattr("backend.app.api.interviews.render_weasyprint_pdf", mock_failing_render)
+
+        # 1. Test GET /interviews/{id}/pdf
+        res_get = client.get(
+            f"/api/interviews/{interview.id}/pdf",
+            headers={"Authorization": f"Bearer {token}"}
+        )
+        assert res_get.status_code == 503
+        assert "PDF generation service is currently unavailable" in res_get.json()["detail"]
+        assert "GTK3" in res_get.json()["detail"]
+
+        # 2. Test POST /interviews/preview-pdf
+        preview_payload = {
+            "duration_seconds": 60,
+            "overall_score": 75.0,
+            "question_results": []
+        }
+        res_post = client.post(
+            "/api/interviews/preview-pdf",
+            json=preview_payload
+        )
+        assert res_post.status_code == 503
+        assert "PDF generation service is currently unavailable" in res_post.json()["detail"]
+        assert "GTK3" in res_post.json()["detail"]
+    finally:
+        db.close()
+
+
+def test_in_memory_rate_limiter_triggers_429():
+    """Verify in-memory rate limiter enforces request limits and returns HTTP 429 with Retry-After header."""
+    from backend.app.rate_limiter import InMemoryRateLimiter
+    from fastapi import Request, HTTPException
+
+    limiter = InMemoryRateLimiter()
+    limiter.reset()
+
+    # Create mock request with client host
+    mock_req = MagicMock(spec=Request)
+    mock_req.client = MagicMock(host="192.168.1.100")
+    mock_req.headers = {}
+
+    # Force enabled
+    limiter.is_enabled = lambda: True
+
+    # 3 allowed requests
+    for _ in range(3):
+        limiter.check(mock_req, "test_endpoint", limit_per_minute=3)
+
+    # 4th request must raise HTTPException 429
+    with pytest.raises(HTTPException) as exc_info:
+        limiter.check(mock_req, "test_endpoint", limit_per_minute=3)
+
+    assert exc_info.value.status_code == 429
+    assert "Rate limit exceeded" in exc_info.value.detail
+    assert "Retry-After" in exc_info.value.headers
+

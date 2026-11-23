@@ -1,5 +1,6 @@
 from typing import List, Optional
 from datetime import datetime
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from sqlalchemy.orm import Session, joinedload
 from backend.app.database import get_db
@@ -8,6 +9,8 @@ from backend.app.schemas import InterviewCreate, InterviewResponse
 from backend.app.auth import get_current_user, get_current_user_optional
 from backend.app.services.report_generator import build_structured_report
 from backend.app.services.pdf_generator import render_weasyprint_pdf
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/interviews",
@@ -310,7 +313,18 @@ def get_interview_pdf(
     }
 
     report = build_structured_report(interview_dict, prof_dict, user_dict)
-    pdf_bytes = render_weasyprint_pdf(report)
+    try:
+        pdf_bytes = render_weasyprint_pdf(report)
+    except Exception as e:
+        logger.error("WeasyPrint PDF rendering failed for interview %s: %s", interview_id, e)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "PDF generation service is currently unavailable. On Windows, WeasyPrint requires the "
+                "GTK3 runtime installed and added to PATH (https://github.com/tschoonj/GTK-for-Windows-Runtime-Environment-Installer/releases). "
+                f"Underlying error: {str(e)}"
+            )
+        )
 
     filename = f"AI_Interview_Assessment_Report_{interview_id}.pdf"
     return Response(
@@ -366,7 +380,18 @@ def preview_interview_pdf(
     }
 
     report = build_structured_report(interview_dict, prof_dict, user_dict)
-    pdf_bytes = render_weasyprint_pdf(report)
+    try:
+        pdf_bytes = render_weasyprint_pdf(report)
+    except Exception as e:
+        logger.error("WeasyPrint PDF rendering failed for preview: %s", e)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "PDF generation service is currently unavailable. On Windows, WeasyPrint requires the "
+                "GTK3 runtime installed and added to PATH (https://github.com/tschoonj/GTK-for-Windows-Runtime-Environment-Installer/releases). "
+                f"Underlying error: {str(e)}"
+            )
+        )
 
     filename = "AI_Interview_Assessment_Report_LIVE.pdf"
     return Response(

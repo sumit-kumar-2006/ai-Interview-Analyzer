@@ -6,8 +6,11 @@ import numpy as np
 import pandas as pd
 import tempfile
 import os
+import logging
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse, Response, FileResponse
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -25,7 +28,9 @@ from backend.app.api import interviews, auth, profile, admin
 from backend.app.auth import get_current_user_optional
 from backend.app.audio_validator import validate_audio_recording, SafeTemporaryAudioFile
 from ml.rubric_utils import compute_concept_coverage, compute_keyword_alignment, compute_technical_depth
+from backend.app.rate_limiter import rate_limit
 
+logger = logging.getLogger(__name__)
 
 MODEL_FILE = os.path.join("ml", "models", "answer_scorer.joblib")
 
@@ -35,16 +40,21 @@ MODEL_FILE = os.path.join("ml", "models", "answer_scorer.joblib")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("Ensuring MySQL database exists...")
+    logger.info("Application starting up via lifespan handler...")
     try:
         create_database_if_not_exists()
-        print("Creating MySQL tables if they do not exist...")
         Base.metadata.create_all(bind=engine)
         ensure_schema_updates()
-        print("Database startup initialization complete.")
+        logger.info("Database startup initialization complete.")
     except Exception as e:
-        print(f"Database initialization notice: {e}. Running API in stateless evaluation mode.")
+        logger.warning("Database initialization notice: %s. Running API in stateless evaluation mode.", e)
+
+    # Ensure uploads directory structure exists
+    os.makedirs("uploads/resumes", exist_ok=True)
+    os.makedirs("uploads/avatars", exist_ok=True)
+
     yield
+    logger.info("Application shutting down...")
 
 
 app = FastAPI(
@@ -73,9 +83,6 @@ app.include_router(auth.router)
 app.include_router(interviews.router)
 app.include_router(admin.router)
 
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse, Response, FileResponse
-
 @app.get("/favicon.ico", include_in_schema=False)
 def favicon():
     svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#1677FF"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>'
@@ -95,6 +102,10 @@ if os.path.exists("frontend/assets"):
 if os.path.exists("frontend"):
     app.mount("/frontend", StaticFiles(directory="frontend", html=True), name="frontend_dir")
 
+os.makedirs("uploads/resumes", exist_ok=True)
+os.makedirs("uploads/avatars", exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+
 @app.get("/", include_in_schema=False)
 @app.get("/dashboard", include_in_schema=False)
 @app.get("/start-interview", include_in_schema=False)
@@ -111,29 +122,26 @@ def serve_spa():
 # Root mount for profile subpaths (e.g. /profile/analytics) for existing test suites
 app.include_router(profile.router)
 
-
-
-
 # ==============================
-# LOAD MODELS
+# LOAD MODELS & SINGLETONS
 # ==============================
 
-print("Loading scoring model...")
+logger.info("Loading scoring model...")
 scoring_model = joblib.load(MODEL_FILE) if os.path.exists(MODEL_FILE) else None
 
-print("Loading embedding model...")
+logger.info("Loading embedding model...")
 embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
 
-print("Loading faster-whisper model...")
+logger.info("Loading faster-whisper model...")
 whisper_model = get_whisper_model()
 
-print("All models loaded.")
-
-print("Initializing AnswerEvaluator...")
+logger.info("Initializing AnswerEvaluator...")
 evaluator = AnswerEvaluator(embedding_model)
 
-print("Initializing SpeechAnalyzer...")
+logger.info("Initializing SpeechAnalyzer...")
 speech_analyzer = SpeechAnalyzer()
+
+logger.info("All model singletons successfully initialized.")
 
 
 # ==============================
@@ -486,8 +494,8 @@ class EvaluateAnswerRequest(BaseModel):
 # ANSWER EVALUATION (STAGE 2: SECURE MULTI-FACTOR EVALUATION)
 # ==============================
 
-@app.post("/api/evaluate-answer")
-@app.post("/evaluate-answer")
+@app.post("/api/evaluate-answer", dependencies=[Depends(rate_limit("evaluate", default_limit=60))])
+@app.post("/evaluate-answer", dependencies=[Depends(rate_limit("evaluate", default_limit=60))])
 def evaluate_answer(
     req: EvaluateAnswerRequest,
     db: Session = Depends(get_db)
@@ -647,8 +655,8 @@ def evaluate_answer(
 # AUDIO RECORDING VALIDATION & UPLOAD (PART B STEP 4)
 # ==============================
 
-@app.post("/api/interview/audio/upload")
-@app.post("/interview/audio/upload")
+@app.post("/api/interview/audio/upload", dependencies=[Depends(rate_limit("audio_upload", default_limit=30))])
+@app.post("/interview/audio/upload", dependencies=[Depends(rate_limit("audio_upload", default_limit=30))])
 async def upload_interview_audio(
     audio: UploadFile = File(...),
     question_id: Optional[int] = Form(None),
@@ -716,10 +724,10 @@ async def upload_interview_audio(
 # AUDIO TRANSCRIPTION (PART B STEP 5 DECOUPLED STT)
 # ==============================
 
-@app.post("/api/transcribe-audio")
-@app.post("/api/interview/audio/transcribe")
-@app.post("/transcribe-audio")
-@app.post("/interview/audio/transcribe")
+@app.post("/api/transcribe-audio", dependencies=[Depends(rate_limit("transcribe", default_limit=30))])
+@app.post("/api/interview/audio/transcribe", dependencies=[Depends(rate_limit("transcribe", default_limit=30))])
+@app.post("/transcribe-audio", dependencies=[Depends(rate_limit("transcribe", default_limit=30))])
+@app.post("/interview/audio/transcribe", dependencies=[Depends(rate_limit("transcribe", default_limit=30))])
 async def transcribe_audio(
     audio: UploadFile = File(...),
     question_id: Optional[int] = Form(None),
@@ -807,8 +815,8 @@ async def transcribe_audio(
 # AUDIO → TRANSCRIPT → SCORE
 # ==============================
 
-@app.post("/api/transcribe-and-score")
-@app.post("/transcribe-and-score")
+@app.post("/api/transcribe-and-score", dependencies=[Depends(rate_limit("transcribe", default_limit=30))])
+@app.post("/transcribe-and-score", dependencies=[Depends(rate_limit("transcribe", default_limit=30))])
 async def transcribe_and_score(
     audio: UploadFile = File(...),
     question: str = Form(...),
@@ -955,18 +963,3 @@ def analyze_visual_signals(req: VisualAnalysisRequest):
     """
     result = process_visual_observations(req.dict())
     return result
-
-
-# ==============================
-# STATIC & UPLOADS FILES
-# ==============================
-from fastapi.staticfiles import StaticFiles
-
-os.makedirs("uploads/resumes", exist_ok=True)
-os.makedirs("uploads/avatars", exist_ok=True)
-app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
-
-
-
-
-

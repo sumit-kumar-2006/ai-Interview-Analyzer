@@ -4,13 +4,14 @@ from backend.app.database import get_db
 from backend.app.models import User
 from backend.app.schemas import UserCreate, UserLogin, UserResponse, TokenResponse
 from backend.app.auth import hash_password, verify_password, create_access_token, get_current_user
+from backend.app.rate_limiter import rate_limit
 
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
 )
 
-@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(rate_limit("auth", default_limit=20))])
 def register(user_data: UserCreate, db: Session = Depends(get_db)):
     email = user_data.email.strip().lower()
     if not email or "@" not in email:
@@ -48,7 +49,7 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
         "user": db_user
     }
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, dependencies=[Depends(rate_limit("auth", default_limit=20))])
 def login(user_data: UserLogin, db: Session = Depends(get_db)):
     email = user_data.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()

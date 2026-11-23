@@ -1357,7 +1357,7 @@
           <div class="ibb-center">
             <!-- State A: Idle -->
             <div class="action-btn-group" id="ctrl-state-idle">
-              <button class="btn-dock-start-answer" id="btn-start-record-action" type="button">
+              <button class="btn-dock-start-answer" id="btn-start-record-action" type="button" aria-label="Start recording your answer">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
                   <path d="M19 10v1a7 7 0 0 1-14 0v-1"></path>
@@ -1366,13 +1366,13 @@
                 </svg>
                 <span>Start answer</span>
               </button>
-              <button class="hidden" id="btn-submit-direct-typed" type="button"></button>
-              <button class="hidden" id="btn-start-mic" type="button"></button>
+              <button class="hidden" id="btn-submit-direct-typed" type="button" aria-label="Submit typed answer"></button>
+              <button class="hidden" id="btn-start-mic" type="button" aria-label="Start microphone"></button>
             </div>
 
             <!-- State A: Recording -->
             <div class="action-btn-group hidden" id="ctrl-state-recording">
-              <button class="btn-dock-stop-answer" id="btn-stop-record-action" type="button">
+              <button class="btn-dock-stop-answer" id="btn-stop-record-action" type="button" aria-label="Stop recording your answer">
                 <span class="stop-icon-square"></span>
                 <span>Stop answer</span>
               </button>
@@ -1380,7 +1380,7 @@
 
             <!-- State: Processing / Transcribing -->
             <div class="action-btn-group hidden" id="ctrl-state-processing">
-              <div class="processing-dock-chip">
+              <div class="processing-dock-chip" role="status" aria-live="polite">
                 <div class="spinner-ring sm"></div>
                 <span class="pib-title">Evaluating your answer...</span>
               </div>
@@ -1388,21 +1388,21 @@
 
             <!-- State: Review (if active) -->
             <div class="action-btn-group hidden" id="ctrl-state-review">
-              <button class="btn btn-secondary btn-dock-action" id="btn-ctrl-review-rerecord" type="button">
+              <button class="btn btn-secondary btn-dock-action" id="btn-ctrl-review-rerecord" type="button" aria-label="Re-record answer">
                 <span>Re-record</span>
               </button>
-              <button class="btn-dock-start-answer" id="btn-ctrl-review-submit" type="button">
+              <button class="btn-dock-start-answer" id="btn-ctrl-review-submit" type="button" aria-label="Submit edited answer for evaluation">
                 <span>Submit answer</span>
               </button>
             </div>
 
             <!-- State B: Answer Evaluated -->
             <div class="action-btn-group hidden" id="ctrl-state-saved">
-              <button class="btn-dock-secondary" id="btn-ctrl-saved-rerecord" type="button">
+              <button class="btn-dock-secondary" id="btn-ctrl-saved-rerecord" type="button" aria-label="Re-record answer">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
                 <span>Re-record answer</span>
               </button>
-              <button class="btn-dock-primary" id="btn-next-question-action" type="button">
+              <button class="btn-dock-primary" id="btn-next-question-action" type="button" aria-label="Proceed to next question">
                 <span>Next question (2 of 5)</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
               </button>
@@ -1453,7 +1453,7 @@
                   <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
                 </svg>
               </button>
-              <button class="btn-ghost-danger-end" id="btn-exit-interview" title="End interview" type="button">
+              <button class="btn-ghost-danger-end" id="btn-exit-interview" title="End interview" type="button" aria-label="End interview">
                 <span>End interview</span>
               </button>
             </div>

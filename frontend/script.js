@@ -134,6 +134,63 @@ function getAuthHeaders() {
   return headers;
 }
 
+function handleSessionExpired() {
+  authToken = null;
+  currentUser = null;
+  try {
+    localStorage.removeItem(STORAGE_KEY_TOKEN);
+    localStorage.removeItem(STORAGE_KEY_USER);
+  } catch (e) {}
+  updateAuthUI();
+  showToast('Your session has expired. Please sign in again.', 'warning');
+  if (typeof showAuthModal === 'function') {
+    showAuthModal('login');
+  }
+}
+
+function setButtonLoading(btn, isLoading, loadingText = 'Processing...') {
+  if (!btn) return;
+  if (isLoading) {
+    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.classList.add('btn-loading');
+    btn.innerHTML = `<span class="spinner" style="display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;margin-right:6px;vertical-align:middle;"></span><span>${loadingText}</span>`;
+  } else {
+    btn.disabled = false;
+    btn.classList.remove('btn-loading');
+    if (btn.dataset.origHtml) {
+      btn.innerHTML = btn.dataset.origHtml;
+      delete btn.dataset.origHtml;
+    }
+  }
+}
+
+async function authFetch(url, options = {}) {
+  const headers = options.headers || {};
+  if (authToken && !headers['Authorization'] && !headers['authorization']) {
+    headers['Authorization'] = `Bearer ${authToken}`;
+  }
+  if (!headers['Content-Type'] && !(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+  options.headers = headers;
+
+  try {
+    const res = await fetch(url, options);
+    if (res.status === 401) {
+      handleSessionExpired();
+    }
+    return res;
+  } catch (err) {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      showToast('Network error: You appear to be offline. Please check your connection.', 'error');
+    } else {
+      showToast('Network error: Unable to connect to backend server. Please retry.', 'error');
+    }
+    throw err;
+  }
+}
+
 // ==========================================================================
 // 2. INTERVIEW SESSION STATE
 // ==========================================================================
@@ -1207,7 +1264,6 @@ function initMediaPipeFaceMesh() {
 
     faceMeshInstance.onResults(processMediaPipeLandmarks);
     isMediaPipeReady = true;
-    console.log('MediaPipe FaceMesh initialized successfully.');
   } catch (err) {
     console.error('Error initializing MediaPipe FaceMesh:', err);
     isMediaPipeReady = false;
@@ -1679,21 +1735,41 @@ function animateCountUp(element, targetNum, suffix = '') {
   requestAnimationFrame(step);
 }
 
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try {
+    localStorage.setItem(STORAGE_KEY_THEME, next);
+    localStorage.setItem('theme', next);
+  } catch (e) {
+    console.warn('Theme preference storage failed:', e);
+  }
+  showToast(`Switched to ${next} theme`, 'info');
+}
+
 function initTheme() {
-  const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+  let savedTheme = null;
+  try {
+    savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || localStorage.getItem('theme');
+  } catch (e) {
+    console.warn('Theme preference read failed:', e);
+  }
   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const currentTheme = savedTheme || (prefersDark ? 'dark' : 'light');
   document.documentElement.setAttribute('data-theme', currentTheme);
 
   const themeBtn = document.getElementById('theme-toggle-btn');
   if (themeBtn) {
-    themeBtn.addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme');
-      const next = current === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem(STORAGE_KEY_THEME, next);
-      showToast(`Switched to ${next} theme`, 'info');
-    });
+    themeBtn.addEventListener('click', toggleTheme);
+  }
+  const topbarThemeBtn = document.getElementById('btn-topbar-theme-toggle');
+  if (topbarThemeBtn) {
+    topbarThemeBtn.addEventListener('click', toggleTheme);
+  }
+  const adminThemeToggle = document.getElementById('admin-theme-toggle');
+  if (adminThemeToggle) {
+    adminThemeToggle.addEventListener('click', toggleTheme);
   }
 }
 
@@ -3474,9 +3550,6 @@ async function submitVoiceRecordingAndAnswer() {
     if (!uploadRes.ok) {
       const errData = await uploadRes.json().catch(() => ({}));
       console.warn('Audio validation warning:', errData.detail);
-    } else {
-      const uploadData = await uploadRes.json();
-      console.log('Audio recording verified by server:', uploadData);
     }
 
     // Proceed to ML evaluation

@@ -1,9 +1,12 @@
 import os
+import logging
 import pymysql
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from pathlib import Path
 from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
 
 # Load environment variables from project root .env if present
 env_path = Path(__file__).resolve().parent.parent.parent / ".env"
@@ -87,9 +90,9 @@ def create_database_if_not_exists():
                 f"CREATE DATABASE IF NOT EXISTS `{DB_NAME}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
             )
         connection.close()
-        print(f"Database '{DB_NAME}' checked/created successfully.")
+        logger.info("Database '%s' checked/created successfully.", DB_NAME)
     except Exception as e:
-        print(f"Error ensuring database '{DB_NAME}' exists: {e}")
+        logger.error("Error ensuring database '%s' exists: %s", DB_NAME, e)
         raise e
 
 def ensure_schema_updates():
@@ -98,7 +101,7 @@ def ensure_schema_updates():
         try:
             Base.metadata.create_all(bind=engine)
         except Exception as e:
-            print(f"SQLite schema init: {e}")
+            logger.debug("SQLite schema init notice: %s", e)
         return
     try:
         connection = pymysql.connect(
@@ -116,11 +119,11 @@ def ensure_schema_updates():
             )
             count = cursor.fetchone()[0]
             if count == 0:
-                print("Adding missing 'user_id' column to 'interviews' table...")
+                logger.info("Adding missing 'user_id' column to 'interviews' table...")
                 cursor.execute(
                     "ALTER TABLE interviews ADD COLUMN user_id INT NULL, ADD INDEX idx_interviews_user_id (user_id);"
                 )
-                print("'user_id' column added successfully.")
+                logger.info("'user_id' column added successfully.")
 
             # Check is_admin column on users
             cursor.execute(
@@ -128,9 +131,9 @@ def ensure_schema_updates():
                 (DB_NAME,)
             )
             if cursor.fetchone()[0] == 0:
-                print("Adding missing 'is_admin' column to 'users' table...")
+                logger.info("Adding missing 'is_admin' column to 'users' table...")
                 cursor.execute("ALTER TABLE users ADD COLUMN is_admin TINYINT(1) NOT NULL DEFAULT 0;")
-                print("'is_admin' column added successfully.")
+                logger.info("'is_admin' column added successfully.")
 
             # Check resume & avatar columns on user_profiles
             for col_name, col_type in [("resume_filename", "VARCHAR(255) NULL"), ("parsed_resume", "JSON NULL"), ("avatar_url", "VARCHAR(500) NULL")]:
@@ -139,9 +142,9 @@ def ensure_schema_updates():
                     (DB_NAME, col_name)
                 )
                 if cursor.fetchone()[0] == 0:
-                    print(f"Adding missing '{col_name}' column to 'user_profiles' table...")
+                    logger.info("Adding missing '%s' column to 'user_profiles' table...", col_name)
                     cursor.execute(f"ALTER TABLE user_profiles ADD COLUMN {col_name} {col_type};")
-                    print(f"'{col_name}' column added successfully.")
+                    logger.info("'%s' column added successfully.", col_name)
 
             # Check columns on interviews
             interview_cols = [
@@ -158,9 +161,9 @@ def ensure_schema_updates():
                     (DB_NAME, col_name)
                 )
                 if cursor.fetchone()[0] == 0:
-                    print(f"Adding missing '{col_name}' column to 'interviews' table...")
+                    logger.info("Adding missing '%s' column to 'interviews' table...", col_name)
                     cursor.execute(f"ALTER TABLE interviews ADD COLUMN {col_name} {col_type};")
-                    print(f"'{col_name}' column added successfully.")
+                    logger.info("'%s' column added successfully.", col_name)
 
             # Check columns on question_results
             qr_cols = [
@@ -177,9 +180,9 @@ def ensure_schema_updates():
                     (DB_NAME, col_name)
                 )
                 if cursor.fetchone()[0] == 0:
-                    print(f"Adding missing '{col_name}' column to 'question_results' table...")
+                    logger.info("Adding missing '%s' column to 'question_results' table...", col_name)
                     cursor.execute(f"ALTER TABLE question_results ADD COLUMN {col_name} {col_type};")
-                    print(f"'{col_name}' column added successfully.")
+                    logger.info("'%s' column added successfully.", col_name)
 
             # Check questions table exists
             cursor.execute(
@@ -187,7 +190,7 @@ def ensure_schema_updates():
                 (DB_NAME,)
             )
             if cursor.fetchone()[0] == 0:
-                print("Creating 'questions' table...")
+                logger.info("Creating 'questions' table...")
                 cursor.execute("""
                 CREATE TABLE IF NOT EXISTS `questions` (
                     `id` INT AUTO_INCREMENT PRIMARY KEY,
@@ -211,11 +214,11 @@ def ensure_schema_updates():
                     INDEX `idx_questions_is_active` (`is_active`)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
                 """)
-                print("'questions' table created successfully.")
+                logger.info("'questions' table created successfully.")
 
         connection.close()
     except Exception as e:
-        print(f"Schema update notice: {e}")
+        logger.debug("Schema update notice: %s", e)
 
 # Session factory
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

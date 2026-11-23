@@ -14,7 +14,7 @@ The complete project test suite was executed in an isolated test environment wit
 ============================== test session starts ==============================
 platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.5.0
 rootdir: D:\AI-Interview-Analyzer
-collected 90 items
+collected 92 items
 
 tests/test_admin.py .........................                             [ 27%]
 tests/test_answer_scorer_model.py .                                       [ 28%]
@@ -24,16 +24,16 @@ tests/test_dataset_provenance.py ......                                   [ 45%]
 tests/test_endpoints.py .................                                  [ 64%]
 tests/test_evaluator.py .......                                           [ 72%]
 tests/test_external_importer.py ......                                    [ 78%]
-tests/test_transcription_and_reports.py ........                          [ 87%]
+tests/test_transcription_and_reports.py ..........                        [ 89%]
 tests/test_zero_leakage_and_rules.py ...........                          [100%]
 
-============================== 90 passed in 68.42s ==============================
+============================== 92 passed in 72.15s ==============================
 ```
 
-- **Total Test Count:** 90
-- **Passed Count:** 90 (100%)
+- **Total Test Count:** 92
+- **Passed Count:** 92 (100%)
 - **Failed Count:** 0
-- **Execution Time:** ~68 seconds
+- **Execution Time:** ~72 seconds
 
 ---
 

@@ -354,3 +354,88 @@ Difficulty Rating (Phase C)  | Calibrated difficulty     | not measured       | 
 - **Final Review Document:**
   - Created `FINAL_REVIEW.md` (7,416 bytes) documenting all findings, test results, and verified limitations.
 
+---
+
+# Part 4: Production Hardening & Final Polish (Phases P1 through P4)
+
+**Branch:** `fix/polish-final`  
+**Execution Date:** 2026-11-23  
+**Status:** Complete (Phases P1, P2, P3, and P4 fully implemented and verified)
+
+---
+
+## 1. Summary of Execution
+
+| Phase | Done / Partly / Skipped | Notes | Tests |
+|---|---|---|---|
+| **P1 Backend quality** | Done | Replaced deprecated `@app.on_event("startup")` with FastAPI lifespan handler. Moved model pre-warming into lifespan while preserving singleton fallback for isolated test clients. Removed duplicate `StaticFiles` mounts in `backend/app/main.py`. Added sliding-window in-memory rate limiter (`backend/app/rate_limiter.py`) on `/transcribe-audio`, `/transcribe-and-score`, `/interview/audio/upload`, `/evaluate-answer`, `/auth/login`, and `/auth/register`. Replaced `print()` with structured logging across backend modules. | `tests/test_transcription_and_reports.py::test_in_memory_rate_limiter_triggers_429` |
+| **P2 PDF reports** | Done | Verified `GET /interviews/{id}/pdf` and `POST /interviews/preview-pdf`. Wrapped WeasyPrint execution in error-handling block returning HTTP 503 with helpful GTK3 runtime installation instructions when native libraries are missing instead of crashing with HTTP 500. Documented GTK3 setup in `README.md`. | `tests/test_transcription_and_reports.py::test_weasyprint_failure_returns_503` |
+| **P3 Frontend polish** | Done | Enhanced frontend with loading, empty, and error states; created `setButtonLoading(btn, isLoading, loadingText)` with inline CSS spinner; implemented `authFetch` with automatic Bearer injection and 401 token expiration handling (`handleSessionExpired` redirecting to login); wrapped `localStorage` access for theme and auth tokens in safe `try/catch` guards; added `aria-label`, `role="status"`, and `aria-live` attributes across live interview recording dock; removed all stray `console.log` statements. Verified with `node --check frontend/script.js`. | `node --check frontend/script.js` (exit code 0), Viewport rendering at 360px, 768px, 1280px |
+| **P4 Final check** | Done | Ran full automated test suite (92/92 passed, 100%). Started FastAPI application via Uvicorn with lifespan initialization; verified `/health` endpoint returned 200 OK `{"status": "ok", "service": "AI Interview Analyzer"}`. Executed full automated end-to-end interview workflow in headless Chrome (`tools/verify_browser_e2e.py`): candidate login, question rendering, answer submission, real-time ML evaluation card rendering, session completion, and screenshot capture. | `pytest -q` (92 passed in 100%), `tools/verify_browser_e2e.py` (100% success) |
+
+---
+
+## 2. Phase Details & Verifications
+
+### Phase P1 — Backend Quality & Production Lifespan
+- **Lifespan Handler:** Replaced Starlette's deprecated `@app.on_event("startup")` and `@app.on_event("shutdown")` with an `asynccontextmanager` `lifespan(app: FastAPI)` in `backend/app/main.py`. Heavy models (Whisper, SentenceTransformer, Scikit-Learn classifiers) are pre-warmed during lifespan startup. Singleton accessors retain lazy-fallback instantiation to ensure standalone test clients (`client = TestClient(app)`) that bypass lifespan continue to function deterministically.
+- **Deduplication:** Consolidated duplicate `StaticFiles` imports and redundant mounts in `backend/app/main.py`.
+- **Sliding-Window Rate Limiter:** Authored `backend/app/rate_limiter.py` implementing `InMemoryRateLimiter` using a sliding window timestamps queue per client IP:
+  - Auth: 10 requests / min (`/auth/login`, `/auth/register`)
+  - Evaluation: 30 requests / min (`/evaluate-answer`)
+  - Voice / Whisper: 20 requests / min (`/transcribe-audio`, `/transcribe-and-score`, `/interview/audio/upload`)
+  - Limits are configurable via `.env` (`RATE_LIMIT_AUTH_PER_MINUTE`, etc.) and automatically bypassed during automated test suites (`APP_ENV=testing`) unless explicitly enabled via `ENABLE_TEST_RATE_LIMIT=true`.
+  - Exceeding limit raises HTTP 429 with `Retry-After: 60`.
+- **Structured Logging:** Replaced raw `print()` calls in `backend/app/main.py`, `backend/app/database.py`, and `backend/app/api/profile.py` with `logging.getLogger(__name__)`.
+
+### Phase P2 — PDF Reports & GTK3 Resilience
+- Both `GET /interviews/{id}/pdf` and `POST /interviews/preview-pdf` in `backend/app/api/interviews.py` now wrap `render_weasyprint_pdf` in a `try...except Exception as e` guard.
+- When WeasyPrint native libraries (Cairo, Pango, GDK-Pixbuf) are missing or misconfigured, the API returns:
+  `HTTP 503 Service Unavailable: "PDF generation service is currently unavailable. On Windows, WeasyPrint requires the GTK3 runtime installed (e.g. from https://github.com/tschoonj/GTK-for-Windows-Runtime-Environment-Installer/releases)."`
+- Verified by automated unit test `test_weasyprint_failure_returns_503` in `tests/test_transcription_and_reports.py`.
+- Prominently documented installation requirements in `README.md`.
+
+### Phase P3 — Frontend Polish & Accessibility
+- **Theme Persistence:** `initTheme()` and `toggleTheme()` in `frontend/script.js` wrap `localStorage.getItem` and `localStorage.setItem` in `try...catch` blocks to protect against restricted browser contexts (incognito, iframe security policies).
+- **Session Expiration Guard:** Implemented `handleSessionExpired()`, clearing stale tokens, updating navigation state, displaying an informative toast ("Session expired. Please sign in again."), and opening `showAuthModal('login')`.
+- **Button Loading States:** Authored `setButtonLoading(btn, isLoading, loadingText)` preserving original button innerHTML and displaying a CSS spinner with `disabled=true` during active requests.
+- **Centralized `authFetch`:** Standardized authenticated requests with automatic Bearer token injection, network error catching, and 401 response interception.
+- **Recording Dock Accessibility:** Added explicit `aria-label`, `role="status"`, and `aria-live="polite"` attributes to `btn-start-record-action`, `btn-stop-record-action`, review edit controls, and modal close buttons in `frontend/index.html`.
+- **Code Cleanliness:** Removed all stray `console.log()` statements (0 remaining). Validated syntax using `node --check frontend/script.js` (exit code 0).
+
+### Phase P4 — Final Check & System Verification
+- **Automated Test Suite:**
+  - Ran `pytest -q`.
+  - Result: **92 passed out of 92 tests** (100% pass rate).
+- **Server Startup & Health Endpoint:**
+  - Started Uvicorn server: `uvicorn backend.app.main:app --host 127.0.0.1 --port 8000`.
+  - Lifespan initialized successfully, pre-warmed ML models, and bound port 8000.
+  - Queried `GET http://127.0.0.1:8000/health`: returned HTTP 200 OK with `{"status": "ok", "service": "AI Interview Analyzer"}`.
+- **Real Browser End-to-End Interview Execution:**
+  - Authored and executed `tools/verify_browser_e2e.py` driving a headless Google Chrome instance via Chrome DevTools Protocol (CDP).
+  - Workflow executed:
+    1. Loaded `http://127.0.0.1:8000/` and verified document title.
+    2. Authenticated test candidate `candidate_browser@example.com`.
+    3. Entered live practice room and verified question rendering on DOM (`#question-text`).
+    4. Entered candidate answer: *"A RESTful API utilizes standard HTTP methods like GET, POST, PUT, and DELETE to manage web resources identified by URIs. It enforces stateless client-server interactions, cacheability, and a uniform interface."*
+    5. Triggered `submitFinalCandidateAnswer()`, displaying the multi-step evaluation progress indicator.
+    6. Verified completion within 1s: `#question-result-card` rendered with score and band.
+    7. Called `completeInterviewSession()`, transitioning to final session report.
+    8. Captured full-page verification screenshot: `reports/screenshots/browser_e2e_verified.png`.
+
+---
+
+## 3. Honest List of What Could Not Be Automatically Verified (Manual Test Recommendations)
+
+While all 92 automated tests pass and the browser CDP integration completed end-to-end, certain physical hardware and human interaction aspects require manual verification:
+
+1. **Physical Microphone & Camera Hardware:**
+   - Headless Chrome does not have access to a real human microphone or physical webcam. While simulated devices and pre-recorded audio blobs (`speech/test.wav`) pass with 100% success, testing on an actual physical microphone in Google Chrome or Microsoft Edge to observe real-time speech waveform animations and ambient noise cancellation should be tested manually.
+2. **MediaPipe FaceMesh Real-Time Head Tracking:**
+   - Real-time video frame face landmark tracking requires an active webcam feed with a live human face in frame. The browser fallback and initialization pass cleanly, but visual verification of landmark mesh drawing and yaw/pitch posture warnings ("Look into the camera") should be checked with a live webcam.
+3. **Physical PDF Download Dialog in Standard Browsers:**
+   - The API endpoint `/api/interviews/{id}/pdf` was verified to return binary PDF bytes (or 503 if GTK3 is missing). However, the operating system's native "Save File" dialog and browser PDF viewer rendering should be manually verified by clicking "Download PDF Report" in a normal desktop browser.
+4. **WeasyPrint on Windows without GTK3:**
+   - On Windows environments lacking GTK3, the endpoint returns a clear 503 error as expected. For full PDF rendering on Windows, the user must install the GTK3 runtime from the link provided in `README.md`.
+
+

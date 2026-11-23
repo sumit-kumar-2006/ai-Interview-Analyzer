@@ -1,8 +1,11 @@
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timedelta
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Response, Form, Request
 from sqlalchemy.orm import Session, joinedload
 import os
+
+logger = logging.getLogger(__name__)
 
 from backend.app.database import get_db
 from backend.app.models import User, UserProfile, Interview, QuestionResult
@@ -193,7 +196,7 @@ async def upload_resume(
         parsed_data["stored_file_path"] = disk_path
         parsed_data["file_url"] = f"/uploads/resumes/{saved_disk_name}"
     except Exception as e:
-        print(f"Warning: Failed to save resume to disk: {e}")
+        logger.warning("Failed to save resume to disk: %s", e)
 
     # Persist to database if authenticated
     if current_user:
