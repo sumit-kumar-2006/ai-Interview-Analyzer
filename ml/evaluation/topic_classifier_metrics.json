@@ -1,0 +1,420 @@
+{
+  "metadata": {
+    "model_name": "Question Topic Classifier",
+    "model_type": "OneVsRest LogisticRegression + TF-IDF (word 1-3) + SentenceTransformer(all-MiniLM-L6-v2)",
+    "training_date_utc": "2026-11-23T04:43:16.809783+00:00",
+    "sklearn_version": "1.9.0",
+    "train_examples_count": 1011,
+    "validation_examples_count": 253,
+    "test_examples_count": 542,
+    "eligible_skills_count": 5,
+    "trained_skills": [
+      "Python",
+      "AWS",
+      "Kubernetes",
+      "Machine Learning",
+      "Algorithms"
+    ],
+    "too_few_examples_skills_count": 147,
+    "too_few_examples_skills": [
+      "JavaScript",
+      "TypeScript",
+      "Java",
+      "C++",
+      "C#",
+      "C",
+      "Go",
+      "Golang",
+      "Rust",
+      "Ruby",
+      "PHP",
+      "Swift",
+      "Kotlin",
+      "SQL",
+      "HTML",
+      "HTML5",
+      "CSS",
+      "CSS3",
+      "Bash",
+      "Shell",
+      "R",
+      "Dart",
+      "Scala",
+      "MATLAB",
+      "Perl",
+      "React",
+      "React.js",
+      "Next.js",
+      "Vue",
+      "Vue.js",
+      "Angular",
+      "Node.js",
+      "Express",
+      "Express.js",
+      "Django",
+      "FastAPI",
+      "Flask",
+      "Spring",
+      "Spring Boot",
+      "ASP.NET",
+      "ASP.NET Core",
+      "Laravel",
+      "Ruby on Rails",
+      "Tailwind CSS",
+      "Bootstrap",
+      "Redux",
+      "Zustand",
+      "GraphQL",
+      "REST",
+      "RESTful APIs",
+      "WebSockets",
+      "jQuery",
+      "MySQL",
+      "PostgreSQL",
+      "MongoDB",
+      "SQLite",
+      "Redis",
+      "Oracle",
+      "Microsoft SQL Server",
+      "MSSQL",
+      "Cassandra",
+      "DynamoDB",
+      "Elasticsearch",
+      "Firebase",
+      "Supabase",
+      "Prisma",
+      "SQLAlchemy",
+      "Hibernate",
+      "Kafka",
+      "Apache Kafka",
+      "RabbitMQ",
+      "Amazon Web Services",
+      "Azure",
+      "Microsoft Azure",
+      "GCP",
+      "Google Cloud",
+      "Docker",
+      "CI/CD",
+      "GitHub Actions",
+      "GitLab CI",
+      "Jenkins",
+      "Terraform",
+      "Linux",
+      "Ubuntu",
+      "Nginx",
+      "Apache",
+      "Ansible",
+      "Prometheus",
+      "Grafana",
+      "Deep Learning",
+      "Artificial Intelligence",
+      "NLP",
+      "Natural Language Processing",
+      "Computer Vision",
+      "PyTorch",
+      "TensorFlow",
+      "Keras",
+      "Scikit-Learn",
+      "Pandas",
+      "NumPy",
+      "OpenCV",
+      "Hugging Face",
+      "Transformers",
+      "Whisper",
+      "MediaPipe",
+      "LLM",
+      "Generative AI",
+      "Data Analysis",
+      "Matplotlib",
+      "Seaborn",
+      "Cybersecurity",
+      "Network Security",
+      "Penetration Testing",
+      "Ethical Hacking",
+      "OWASP",
+      "Cryptography",
+      "Vulnerability Assessment",
+      "SIEM",
+      "SOC",
+      "Firewall",
+      "Wireshark",
+      "Kali Linux",
+      "Burp Suite",
+      "Identity and Access Management",
+      "IAM",
+      "Incident Response",
+      "Malware Analysis",
+      "Git",
+      "GitHub",
+      "GitLab",
+      "Bitbucket",
+      "Postman",
+      "Jira",
+      "Figma",
+      "VS Code",
+      "Docker Compose",
+      "Microservices",
+      "System Design",
+      "OOP",
+      "Object Oriented Programming",
+      "Data Structures",
+      "Agile",
+      "Scrum",
+      "TDD",
+      "Unit Testing",
+      "PyTest",
+      "Jest"
+    ],
+    "weak_supervision_disclosure": "Labels were assigned using whole-word matching of SKILL_TAXONOMY against dataset questions and reference answers. Evaluations were performed by masking the literal skill words in the test questions to evaluate semantic topic transfer."
+  },
+  "metrics": {
+    "Validation (dev)": {
+      "n_questions": 253,
+      "macro_precision": 0.1333,
+      "macro_recall": 0.08,
+      "macro_f1": 0.1,
+      "macro_f1_95_ci": [
+        0.0,
+        0.1716
+      ],
+      "micro_f1": 0.1429,
+      "micro_f1_95_ci": [
+        0.0,
+        0.3226
+      ],
+      "baseline_majority_macro_f1": 0.0,
+      "baseline_keyword_masked_macro_f1": 0.0,
+      "per_skill": {
+        "Python": {
+          "n_positive": 2,
+          "n_total": 253,
+          "precision": 0.0,
+          "precision_95_ci": [
+            0.0,
+            0.0
+          ],
+          "recall": 0.0,
+          "recall_95_ci": [
+            0.0,
+            0.0
+          ],
+          "f1": 0.0,
+          "f1_95_ci": [
+            0.0,
+            0.0
+          ],
+          "baseline_majority_f1": 0.0,
+          "baseline_keyword_masked_f1": 0.0
+        },
+        "AWS": {
+          "n_positive": 4,
+          "n_total": 253,
+          "precision": 0.0,
+          "precision_95_ci": [
+            0.0,
+            0.0
+          ],
+          "recall": 0.0,
+          "recall_95_ci": [
+            0.0,
+            0.0
+          ],
+          "f1": 0.0,
+          "f1_95_ci": [
+            0.0,
+            0.0
+          ],
+          "baseline_majority_f1": 0.0,
+          "baseline_keyword_masked_f1": 0.0
+        },
+        "Kubernetes": {
+          "n_positive": 4,
+          "n_total": 253,
+          "precision": 0.0,
+          "precision_95_ci": [
+            0.0,
+            0.0
+          ],
+          "recall": 0.0,
+          "recall_95_ci": [
+            0.0,
+            0.0
+          ],
+          "f1": 0.0,
+          "f1_95_ci": [
+            0.0,
+            0.0
+          ],
+          "baseline_majority_f1": 0.0,
+          "baseline_keyword_masked_f1": 0.0
+        },
+        "Machine Learning": {
+          "n_positive": 5,
+          "n_total": 253,
+          "precision": 0.6667,
+          "precision_95_ci": [
+            0.0,
+            1.0
+          ],
+          "recall": 0.4,
+          "recall_95_ci": [
+            0.0,
+            1.0
+          ],
+          "f1": 0.5,
+          "f1_95_ci": [
+            0.0,
+            0.8579
+          ],
+          "baseline_majority_f1": 0.0,
+          "baseline_keyword_masked_f1": 0.0
+        },
+        "Algorithms": {
+          "n_positive": 7,
+          "n_total": 253,
+          "precision": 0.0,
+          "precision_95_ci": [
+            0.0,
+            0.0
+          ],
+          "recall": 0.0,
+          "recall_95_ci": [
+            0.0,
+            0.0
+          ],
+          "f1": 0.0,
+          "f1_95_ci": [
+            0.0,
+            0.0
+          ],
+          "baseline_majority_f1": 0.0,
+          "baseline_keyword_masked_f1": 0.0
+        }
+      }
+    },
+    "Untouched Test": {
+      "n_questions": 542,
+      "macro_precision": 0.1,
+      "macro_recall": 0.075,
+      "macro_f1": 0.0857,
+      "macro_f1_95_ci": [
+        0.0333,
+        0.1333
+      ],
+      "micro_f1": 0.2034,
+      "micro_f1_95_ci": [
+        0.069,
+        0.3438
+      ],
+      "baseline_majority_macro_f1": 0.0,
+      "baseline_keyword_masked_macro_f1": 0.0,
+      "per_skill": {
+        "Python": {
+          "n_positive": 2,
+          "n_total": 542,
+          "precision": 0.0,
+          "precision_95_ci": [
+            0.0,
+            0.0
+          ],
+          "recall": 0.0,
+          "recall_95_ci": [
+            0.0,
+            0.0
+          ],
+          "f1": 0.0,
+          "f1_95_ci": [
+            0.0,
+            0.0
+          ],
+          "baseline_majority_f1": 0.0,
+          "baseline_keyword_masked_f1": 0.0
+        },
+        "AWS": {
+          "n_positive": 10,
+          "n_total": 542,
+          "precision": 0.0,
+          "precision_95_ci": [
+            0.0,
+            0.0
+          ],
+          "recall": 0.0,
+          "recall_95_ci": [
+            0.0,
+            0.0
+          ],
+          "f1": 0.0,
+          "f1_95_ci": [
+            0.0,
+            0.0
+          ],
+          "baseline_majority_f1": 0.0,
+          "baseline_keyword_masked_f1": 0.0
+        },
+        "Kubernetes": {
+          "n_positive": 3,
+          "n_total": 542,
+          "precision": 0.0,
+          "precision_95_ci": [
+            0.0,
+            0.0
+          ],
+          "recall": 0.0,
+          "recall_95_ci": [
+            0.0,
+            0.0
+          ],
+          "f1": 0.0,
+          "f1_95_ci": [
+            0.0,
+            0.0
+          ],
+          "baseline_majority_f1": 0.0,
+          "baseline_keyword_masked_f1": 0.0
+        },
+        "Machine Learning": {
+          "n_positive": 16,
+          "n_total": 542,
+          "precision": 0.5,
+          "precision_95_ci": [
+            0.2,
+            0.8186
+          ],
+          "recall": 0.375,
+          "recall_95_ci": [
+            0.1333,
+            0.6154
+          ],
+          "f1": 0.4286,
+          "f1_95_ci": [
+            0.1667,
+            0.6667
+          ],
+          "baseline_majority_f1": 0.0,
+          "baseline_keyword_masked_f1": 0.0
+        },
+        "Algorithms": {
+          "n_positive": 10,
+          "n_total": 542,
+          "precision": 0.0,
+          "precision_95_ci": [
+            0.0,
+            0.0
+          ],
+          "recall": 0.0,
+          "recall_95_ci": [
+            0.0,
+            0.0
+          ],
+          "f1": 0.0,
+          "f1_95_ci": [
+            0.0,
+            0.0
+          ],
+          "baseline_majority_f1": 0.0,
+          "baseline_keyword_masked_f1": 0.0
+        }
+      }
+    }
+  }
+}

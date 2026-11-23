@@ -12,40 +12,68 @@ if env_path.exists():
 else:
     load_dotenv()
 
+USE_SQLITE = os.getenv("DB_FALLBACK_SQLITE", "").strip().lower() in ("true", "1", "yes")
+
 DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
 DB_USER = os.getenv("DB_USER", "root")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 DB_NAME = os.getenv("DB_NAME", "ai_interview_analyzer")
 
-# Determine DB port: default to DB_PORT env var, or test 3306 / 3307 if not explicitly set
-env_port = os.getenv("DB_PORT")
-if env_port:
-    DB_PORT = int(env_port)
-else:
-    # Auto-detect whether 3306 or 3307 accepts connection
-    DB_PORT = 3306
-    for port_candidate in [3306, 3307]:
-        try:
-            test_conn = pymysql.connect(
-                host=DB_HOST,
-                port=port_candidate,
-                user=DB_USER,
-                password=DB_PASSWORD,
-                connect_timeout=2
-            )
-            test_conn.close()
-            DB_PORT = port_candidate
-            break
-        except Exception:
-            continue
+DB_PORT = 3306
+if not USE_SQLITE:
+    env_port = os.getenv("DB_PORT")
+    if env_port:
+        DB_PORT = int(env_port)
+    else:
+        # Auto-detect whether 3306 or 3307 accepts connection
+        mysql_found = False
+        for port_candidate in [3306, 3307]:
+            try:
+                test_conn = pymysql.connect(
+                    host=DB_HOST,
+                    port=port_candidate,
+                    user=DB_USER,
+                    password=DB_PASSWORD,
+                    connect_timeout=1
+                )
+                test_conn.close()
+                DB_PORT = port_candidate
+                mysql_found = True
+                break
+            except Exception:
+                continue
+        if not mysql_found:
+            # Fall back to SQLite if MySQL is not reachable
+            USE_SQLITE = True
 
-# Database URL for SQLAlchemy + PyMySQL
-SQLALCHEMY_DATABASE_URL = (
-    f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?charset=utf8mb4"
-)
+if USE_SQLITE:
+    sqlite_path = Path(__file__).resolve().parent.parent.parent / "database" / "interview_analyzer.db"
+    sqlite_path.parent.mkdir(parents=True, exist_ok=True)
+    SQLALCHEMY_DATABASE_URL = f"sqlite:///{sqlite_path.as_posix()}"
+    engine = create_engine(
+        SQLALCHEMY_DATABASE_URL,
+        connect_args={"check_same_thread": False},
+        echo=False
+    )
+else:
+    # Database URL for SQLAlchemy + PyMySQL
+    SQLALCHEMY_DATABASE_URL = (
+        f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?charset=utf8mb4"
+    )
+    # Create SQLAlchemy engine with robust connection pooling
+    engine = create_engine(
+        SQLALCHEMY_DATABASE_URL,
+        pool_pre_ping=True,
+        pool_recycle=3600,
+        pool_size=10,
+        max_overflow=20,
+        echo=False
+    )
 
 def create_database_if_not_exists():
     """Ensure the target MySQL database exists prior to SQLAlchemy metadata creation."""
+    if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
+        return
     try:
         connection = pymysql.connect(
             host=DB_HOST,
@@ -66,6 +94,12 @@ def create_database_if_not_exists():
 
 def ensure_schema_updates():
     """Ensure existing tables have required columns (e.g. user_id column in interviews table)."""
+    if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
+        try:
+            Base.metadata.create_all(bind=engine)
+        except Exception as e:
+            print(f"SQLite schema init: {e}")
+        return
     try:
         connection = pymysql.connect(
             host=DB_HOST,
@@ -182,16 +216,6 @@ def ensure_schema_updates():
         connection.close()
     except Exception as e:
         print(f"Schema update notice: {e}")
-
-# Create SQLAlchemy engine with robust connection pooling
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    pool_pre_ping=True,
-    pool_recycle=3600,
-    pool_size=10,
-    max_overflow=20,
-    echo=False
-)
 
 # Session factory
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

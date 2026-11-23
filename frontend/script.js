@@ -382,6 +382,177 @@ function triggerLookingAwayAlert() {
   }, 250);
 }
 
+/**
+ * Visual Face Tracking Overlay on Live Camera Viewport
+ */
+function clearFaceOverlayCanvas() {
+  const canvas = document.getElementById('live-face-overlay-canvas');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+function drawFaceTelemetryOverlay(results, videoEl) {
+  const canvas = document.getElementById('live-face-overlay-canvas');
+  if (!canvas || !videoEl) return;
+
+  const width = videoEl.videoWidth || videoEl.clientWidth || 640;
+  const height = videoEl.videoHeight || videoEl.clientHeight || 480;
+
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, width, height);
+
+  if (!results || !results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
+    return;
+  }
+
+  results.multiFaceLandmarks.forEach((landmarks) => {
+    let minX = 1, maxX = 0, minY = 1, maxY = 0;
+    landmarks.forEach(pt => {
+      if (pt.x < minX) minX = pt.x;
+      if (pt.x > maxX) maxX = pt.x;
+      if (pt.y < minY) minY = pt.y;
+      if (pt.y > maxY) maxY = pt.y;
+    });
+
+    const padX = (maxX - minX) * 0.12;
+    const padY = (maxY - minY) * 0.15;
+    const boxX = Math.max(0, (minX - padX) * width);
+    const boxY = Math.max(0, (minY - padY) * height);
+    const boxW = Math.min(width - boxX, (maxX - minX + padX * 2) * width);
+    const boxH = Math.min(height - boxY, (maxY - minY + padY * 2) * height);
+
+    ctx.strokeStyle = '#258BFF';
+    ctx.lineWidth = 2.5;
+    const cornerLen = Math.min(24, boxW * 0.2);
+
+    // Top-left
+    ctx.beginPath();
+    ctx.moveTo(boxX, boxY + cornerLen);
+    ctx.lineTo(boxX, boxY);
+    ctx.lineTo(boxX + cornerLen, boxY);
+    ctx.stroke();
+
+    // Top-right
+    ctx.beginPath();
+    ctx.moveTo(boxX + boxW - cornerLen, boxY);
+    ctx.lineTo(boxX + boxW, boxY);
+    ctx.lineTo(boxX + boxW, boxY + cornerLen);
+    ctx.stroke();
+
+    // Bottom-left
+    ctx.beginPath();
+    ctx.moveTo(boxX, boxY + boxH - cornerLen);
+    ctx.lineTo(boxX, boxY + boxH);
+    ctx.lineTo(boxX + cornerLen, boxY + boxH);
+    ctx.stroke();
+
+    // Bottom-right
+    ctx.beginPath();
+    ctx.moveTo(boxX + boxW - cornerLen, boxY + boxH);
+    ctx.lineTo(boxX + boxW, boxY + boxH);
+    ctx.lineTo(boxX + boxW, boxY + boxH - cornerLen);
+    ctx.stroke();
+
+    // Subtle face box boundary
+    ctx.fillStyle = 'rgba(37, 139, 255, 0.05)';
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+
+    // Eye reticles
+    const leftEye = landmarks[33];
+    const rightEye = landmarks[263];
+    if (leftEye && rightEye) {
+      ctx.fillStyle = '#10B981';
+      ctx.beginPath();
+      ctx.arc(leftEye.x * width, leftEye.y * height, 3, 0, Math.PI * 2);
+      ctx.arc(rightEye.x * width, rightEye.y * height, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Badge tag: "● FACE TRACKED"
+    ctx.save();
+    ctx.fillStyle = 'rgba(5, 11, 30, 0.85)';
+    ctx.strokeStyle = 'rgba(37, 139, 255, 0.6)';
+    ctx.lineWidth = 1;
+    const tagText = '● FACE TRACKED';
+    ctx.font = 'bold 11px Inter, sans-serif';
+    const tagW = ctx.measureText(tagText).width + 14;
+    const tagH = 20;
+    const tagX = boxX;
+    const tagY = Math.max(4, boxY - tagH - 4);
+
+    ctx.beginPath();
+    ctx.roundRect(tagX, tagY, tagW, tagH, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillText(tagText, tagX + 7, tagY + 14);
+    ctx.restore();
+  });
+}
+
+function drawFallbackFaceBox(cx, cy, radius, videoEl) {
+  const canvas = document.getElementById('live-face-overlay-canvas');
+  if (!canvas || !videoEl) return;
+  const width = videoEl.videoWidth || videoEl.clientWidth || 640;
+  const height = videoEl.videoHeight || videoEl.clientHeight || 480;
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, width, height);
+
+  if (cx <= 0 || cy <= 0) return;
+
+  const boxW = Math.max(120, radius * 2.2);
+  const boxH = Math.max(150, radius * 2.8);
+  const rawBoxX = Math.max(0, cx - boxW / 2);
+  // Mirror coordinate horizontally so it aligns with mirrored video stream on unmirrored canvas
+  const boxX = Math.max(0, width - rawBoxX - boxW);
+  const boxY = Math.max(0, cy - boxH / 2);
+
+  ctx.strokeStyle = '#5B4BFF';
+  ctx.lineWidth = 2;
+  const cornerLen = 16;
+
+  ctx.beginPath();
+  ctx.moveTo(boxX, boxY + cornerLen); ctx.lineTo(boxX, boxY); ctx.lineTo(boxX + cornerLen, boxY);
+  ctx.moveTo(boxX + boxW - cornerLen, boxY); ctx.lineTo(boxX + boxW, boxY); ctx.lineTo(boxX + boxW, boxY + cornerLen);
+  ctx.moveTo(boxX, boxY + boxH - cornerLen); ctx.lineTo(boxX, boxY + boxH); ctx.lineTo(boxX + cornerLen, boxY + boxH);
+  ctx.moveTo(boxX + boxW - cornerLen, boxY + boxH); ctx.lineTo(boxX + boxW, boxY + boxH); ctx.lineTo(boxX + boxW, boxY + boxH - cornerLen);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(91, 75, 255, 0.04)';
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+
+  // Render Face Label in normal un-mirrored readable text
+  ctx.save();
+  ctx.fillStyle = 'rgba(27, 27, 58, 0.88)';
+  ctx.strokeStyle = 'rgba(91, 75, 255, 0.4)';
+  ctx.lineWidth = 1;
+  const tagText = 'Face detected';
+  ctx.font = '600 12px "DM Sans", sans-serif';
+  const tagW = ctx.measureText(tagText).width + 16;
+  const tagH = 22;
+  const tagX = boxX;
+  const tagY = Math.max(4, boxY - tagH - 6);
+  ctx.beginPath();
+  ctx.roundRect(tagX, tagY, tagW, tagH, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(tagText, tagX + 8, tagY + 15);
+  ctx.restore();
+}
+
 function processMediaPipeLandmarks(results) {
   if (cameraState !== 'active' && cameraState !== 'requesting') return;
 
@@ -389,8 +560,10 @@ function processMediaPipeLandmarks(results) {
   const alertMsg = alertBanner ? alertBanner.querySelector('.alert-msg') : null;
   const videoFaceTag = document.getElementById('video-face-text');
   const videoCamTag = document.getElementById('video-pose-text') || document.getElementById('video-mic-text');
+  const videoEl = document.getElementById('live-camera-video') || document.getElementById('live-webcam-video');
 
   if (!results || !results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
+    clearFaceOverlayCanvas();
     consecutiveMissingFrames++;
 
     // When face is missing continuously for ~2.5s (5 frames)
@@ -401,7 +574,7 @@ function processMediaPipeLandmarks(results) {
       }
       triggerFaceMissingAlert();
 
-      if (videoFaceTag) videoFaceTag.textContent = 'Face Not Detected • Eyes: Away';
+      if (videoFaceTag) videoFaceTag.textContent = 'Face Not Detected';
       if (videoCamTag) videoCamTag.textContent = 'Head: Unknown';
 
       updateVisualStateUI({
@@ -586,6 +759,10 @@ function processMediaPipeLandmarks(results) {
     visualSession.expressionCounts[expr] = (visualSession.expressionCounts[expr] || 0) + 1;
   }
 
+  if (videoEl) {
+    drawFaceTelemetryOverlay(results, videoEl);
+  }
+
   // Update Simple Human-Readable Camera Overlays (Concise for HUD pills)
   const eyeStatus = (attentionStr === 'LOOKING AT CAMERA') ? 'Good' : 'Away';
   if (videoFaceTag) videoFaceTag.textContent = `Face Detected · Eyes: ${eyeStatus}`;
@@ -608,6 +785,41 @@ let cvAnimationFrameId = null;
 
 function updateVisualStateUI(newState) {
   if (newState) visualState = { ...visualState, ...newState };
+
+  // Update Real Camera Viewport Overlays (Single Source of Truth)
+  const vFaceText = document.getElementById('video-face-text');
+  const vPoseText = document.getElementById('video-pose-text') || document.getElementById('video-mic-text');
+  const vFaceDot = document.getElementById('video-face-dot') || document.querySelector('#video-face-tag span:first-child');
+  const vPoseDot = document.getElementById('video-pose-dot') || document.querySelector('#video-pose-tag span:first-child');
+
+  if (vFaceText) {
+    if (visualState.faceDetected === true) {
+      if (visualState.faceStatusText === 'MULTIPLE FACES DETECTED') {
+        vFaceText.textContent = 'Multiple Faces Detected';
+        if (vFaceDot) vFaceDot.className = 'hud-dot-amber';
+      } else if (visualState.attention === 'LOOKING AT CAMERA') {
+        vFaceText.textContent = 'Face Detected • Looking at Screen';
+        if (vFaceDot) vFaceDot.className = 'hud-dot-green';
+      } else {
+        vFaceText.textContent = 'Face Detected • Eyes: Away';
+        if (vFaceDot) vFaceDot.className = 'hud-dot-amber';
+      }
+    } else if (visualState.faceDetected === false) {
+      vFaceText.textContent = 'No Face Detected';
+      if (vFaceDot) vFaceDot.className = 'hud-dot-red';
+    } else {
+      vFaceText.textContent = 'Face Detected • Analyzing...';
+      if (vFaceDot) vFaceDot.className = 'hud-dot-green';
+    }
+  }
+
+  if (vPoseText && visualState.headPose) {
+    const headDisplay = visualState.headPose === 'CENTER' ? 'Center' : visualState.headPose;
+    vPoseText.textContent = `Head: ${headDisplay}`;
+    if (vPoseDot) {
+      vPoseDot.className = visualState.headPose === 'CENTER' ? 'hud-dot-green' : 'hud-dot-amber';
+    }
+  }
 
   const faceEl = document.getElementById('val-face-status');
   const presenceEl = document.getElementById('val-user-presence');
@@ -808,7 +1020,10 @@ function updateCameraDropdownUI() {
         friendlyName = rawLabel;
       }
 
-      opt.textContent = friendlyName;
+      // Strip hardware IDs like (04f2:b6d9) or (vid:pid) from visible text, keep full string in title attribute
+      const cleanVisible = friendlyName.replace(/\s*\([0-9a-fA-F]{4}:[0-9a-fA-F]{4}\)/g, '').replace(/\s*\(vid:[^\)]+\)/gi, '').trim();
+      opt.textContent = cleanVisible;
+      opt.title = rawLabel;
       if (dev.deviceId === selectedCameraDeviceId) {
         opt.selected = true;
       }
@@ -1129,21 +1344,29 @@ function startFaceMeshProcessing() {
   async function frameLoop() {
     if (cameraState !== 'active') return;
 
-    const videoEl = document.getElementById('live-camera-video') || document.getElementById('live-webcam-video');
+    try {
+      const videoEl = document.getElementById('live-camera-video') || document.getElementById('live-webcam-video');
 
-    if (videoEl && !videoEl.paused && !videoEl.ended && videoEl.readyState >= 2 && !isProcessingFrame) {
-      if (isMediaPipeReady && faceMeshInstance) {
-        try {
-          isProcessingFrame = true;
-          await faceMeshInstance.send({ image: videoEl });
-        } catch (e) {
-          console.warn('FaceMesh frame processing catch:', e);
-        } finally {
-          isProcessingFrame = false;
+      if (videoEl && !videoEl.paused && !videoEl.ended && videoEl.readyState >= 2 && !isProcessingFrame) {
+        if (isMediaPipeReady && faceMeshInstance) {
+          try {
+            isProcessingFrame = true;
+            await faceMeshInstance.send({ image: videoEl });
+          } catch (e) {
+            console.warn('FaceMesh frame processing catch:', e);
+          } finally {
+            isProcessingFrame = false;
+          }
+        } else {
+          try {
+            sampleWebcamFrame();
+          } catch (e) {
+            console.warn('Fallback frame sample catch:', e);
+          }
         }
-      } else {
-        sampleWebcamFrameHeuristics(videoEl);
       }
+    } catch (loopErr) {
+      console.warn('Frame processing loop warning:', loopErr);
     }
 
     if (cameraState === 'active') {
@@ -1336,7 +1559,7 @@ async function syncLandingReportWithRealData() {
   
   const heroOverallEl = document.getElementById('hero-preview-overall-score');
   if (heroOverallEl) {
-    heroOverallEl.innerHTML = `${overallScore}<span class="hafc-pct">%</span>`;
+    animateCountUp(heroOverallEl, overallScore, '<span class="hafc-pct">%</span>');
   }
 
   const heroGaugeCircle = document.getElementById('hero-gauge-prog-circle');
@@ -1370,7 +1593,7 @@ async function syncLandingReportWithRealData() {
 
   // Set score in report section
   if (scoreNumEl) {
-    scoreNumEl.innerHTML = `${overallScore}<span class="rld-pct">%</span>`;
+    animateCountUp(scoreNumEl, overallScore, '<span class="rld-pct">%</span>');
   }
 
   // Set SVG stroke circle in report section
@@ -1444,9 +1667,32 @@ function initLandingAnimations() {
   }
 }
 
+function animateCountUp(element, targetNum, suffix = '') {
+  if (!element) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    element.innerHTML = `${targetNum}${suffix}`;
+    return;
+  }
+  const startTime = performance.now();
+  const duration = 1000;
+  function step(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const easeProgress = 1 - Math.pow(1 - progress, 3);
+    const current = Math.round(targetNum * easeProgress);
+    element.innerHTML = `${current}${suffix}`;
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    }
+  }
+  requestAnimationFrame(step);
+}
+
 function initTheme() {
-  const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || 'light';
-  document.documentElement.setAttribute('data-theme', savedTheme);
+  const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const currentTheme = savedTheme || (prefersDark ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', currentTheme);
 
   const themeBtn = document.getElementById('theme-toggle-btn');
   if (themeBtn) {
@@ -1501,7 +1747,15 @@ const CANONICAL_VIEW_MAP = {
   'report': 'history',
 
   '/admin': 'admin',
-  'admin': 'admin'
+  'admin': 'admin',
+  '/admin/candidates': 'admin',
+  'admin/candidates': 'admin',
+  '/admin/interviews': 'admin',
+  'admin/interviews': 'admin',
+  '/admin/questions': 'admin',
+  'admin/questions': 'admin',
+  '/admin/system': 'admin',
+  'admin/system': 'admin'
 };
 
 const VIEW_TO_PATH_MAP = {
@@ -1710,6 +1964,13 @@ function navigateToView(viewName, pushState = true) {
     if (typeof stopCamera === 'function') {
       stopCamera();
     }
+  }
+
+  if (resolvedView === 'admin') {
+    document.body.classList.add('in-admin');
+  } else {
+    document.body.classList.remove('in-admin');
+    document.body.classList.remove('admin-sidebar-open');
   }
 
   // Safety Cleanup for Device Check MediaStreams when leaving device-check
@@ -2162,10 +2423,7 @@ function stopSessionTimer() {
 
 function toggleMicrophone() {
   isMicMuted = !isMicMuted;
-  const micBtnText = document.getElementById('mic-btn-text');
-  const micBtnIcon = document.getElementById('mic-btn-icon');
-  const micBtnChip = document.getElementById('btn-toggle-mic');
-  const micIconDot = document.getElementById('mic-icon-dot');
+  const micBtn = document.getElementById('btn-toggle-mic');
 
   if (window.activeAudioStream) {
     window.activeAudioStream.getAudioTracks().forEach(track => {
@@ -2173,27 +2431,28 @@ function toggleMicrophone() {
     });
   }
 
-  if (isMicMuted) {
-    if (micBtnText) micBtnText.textContent = 'Unmute Mic';
-    if (micBtnIcon) micBtnIcon.textContent = '🔇';
-    if (micBtnChip) micBtnChip.classList.add('active-off');
-    if (micIconDot) micIconDot.textContent = '🔇';
-    showToast('Microphone muted', 'info');
-  } else {
-    if (micBtnText) micBtnText.textContent = 'Mute Mic';
-    if (micBtnIcon) micBtnIcon.textContent = '🎙️';
-    if (micBtnChip) micBtnChip.classList.remove('active-off');
-    if (micIconDot) micIconDot.textContent = '🎙️';
-    showToast('Microphone active', 'info');
+  if (micBtn) {
+    micBtn.setAttribute('aria-pressed', (!isMicMuted).toString());
+    const onIcon = micBtn.querySelector('.icon-mic-on');
+    const offIcon = micBtn.querySelector('.icon-mic-off');
+    if (isMicMuted) {
+      micBtn.classList.add('is-off');
+      if (onIcon) onIcon.classList.add('hidden');
+      if (offIcon) offIcon.classList.remove('hidden');
+      showToast('Microphone muted', 'info');
+    } else {
+      micBtn.classList.remove('is-off');
+      if (onIcon) onIcon.classList.remove('hidden');
+      if (offIcon) offIcon.classList.add('hidden');
+      showToast('Microphone active', 'info');
+    }
   }
 }
 
 function toggleCamera() {
   isCamOff = !isCamOff;
-  const camBtnText = document.getElementById('cam-btn-text');
-  const camBtnIcon = document.getElementById('cam-btn-icon');
-  const camBtnChip = document.getElementById('btn-toggle-cam');
-  const videoOverlayText = document.getElementById('video-overlay-text');
+  const camBtn = document.getElementById('btn-toggle-cam');
+  const camOffPlaceholder = document.getElementById('camera-off-placeholder');
 
   if (liveVideoStream) {
     liveVideoStream.getVideoTracks().forEach(track => {
@@ -2201,18 +2460,26 @@ function toggleCamera() {
     });
   }
 
-  if (isCamOff) {
-    if (camBtnText) camBtnText.textContent = 'Turn On Camera';
-    if (camBtnIcon) camBtnIcon.textContent = '📹';
-    if (camBtnChip) camBtnChip.classList.add('active-off');
-    if (videoOverlayText) videoOverlayText.textContent = 'CAMERA OFF';
-    showToast('Camera turned off', 'info');
-  } else {
-    if (camBtnText) camBtnText.textContent = 'Turn Off Camera';
-    if (camBtnIcon) camBtnIcon.textContent = '📹';
-    if (camBtnChip) camBtnChip.classList.remove('active-off');
-    if (videoOverlayText) videoOverlayText.textContent = 'LIVE FEED';
-    showToast('Camera turned on', 'info');
+  if (camOffPlaceholder) {
+    if (isCamOff) camOffPlaceholder.classList.remove('hidden');
+    else camOffPlaceholder.classList.add('hidden');
+  }
+
+  if (camBtn) {
+    camBtn.setAttribute('aria-pressed', (!isCamOff).toString());
+    const onIcon = camBtn.querySelector('.icon-cam-on');
+    const offIcon = camBtn.querySelector('.icon-cam-off');
+    if (isCamOff) {
+      camBtn.classList.add('is-off');
+      if (onIcon) onIcon.classList.add('hidden');
+      if (offIcon) offIcon.classList.remove('hidden');
+      showToast('Camera turned off', 'info');
+    } else {
+      camBtn.classList.remove('is-off');
+      if (onIcon) onIcon.classList.remove('hidden');
+      if (offIcon) offIcon.classList.add('hidden');
+      showToast('Camera turned on', 'info');
+    }
   }
 }
 
@@ -2400,6 +2667,11 @@ function loadQuestion(index) {
   const transEditor = document.getElementById('transcript-edit-input');
   if (transEditor) transEditor.value = '';
 
+  const liveInput = document.getElementById('live-answer-input');
+  if (liveInput) liveInput.value = '';
+  const directSubmitBtn = document.getElementById('btn-submit-direct-typed');
+  if (directSubmitBtn) directSubmitBtn.classList.add('hidden');
+
   // Reset Live Transcript Display
   const ltpStatus = document.getElementById('ltp-live-status');
   if (ltpStatus) {
@@ -2472,19 +2744,36 @@ function loadQuestion(index) {
  * Update Sidebar Progress Panel Dynamically
  */
 function updateProgress() {
-  const answeredCount = answers.filter(a => a !== undefined && a !== null).length;
-  const percent = Math.round(((currentQuestionIndex + 1) / questions.length) * 100);
+  const totalQ = (questions && questions.length > 0) ? questions.length : 5;
+  const percent = Math.round(((currentQuestionIndex + 1) / totalQ) * 100);
 
   if (document.getElementById('topbar-progress-fill')) {
     document.getElementById('topbar-progress-fill').style.width = `${percent}%`;
   }
 
   if (document.getElementById('topbar-q-counter')) {
-    document.getElementById('topbar-q-counter').textContent = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+    document.getElementById('topbar-q-counter').textContent = `Question ${currentQuestionIndex + 1} of ${totalQ}`;
+  }
+
+  // Update 5-segment progress bar pills
+  const segmentBar = document.getElementById('topbar-segment-bar');
+  if (segmentBar) {
+    segmentBar.setAttribute('aria-valuenow', currentQuestionIndex + 1);
+    segmentBar.setAttribute('aria-valuemax', totalQ);
+    const pills = segmentBar.querySelectorAll('.segment-pill');
+    pills.forEach((pill, idx) => {
+      if (idx < currentQuestionIndex) {
+        pill.className = 'segment-pill done';
+      } else if (idx === currentQuestionIndex) {
+        pill.className = 'segment-pill active';
+      } else {
+        pill.className = 'segment-pill';
+      }
+    });
   }
 
   if (document.getElementById('question-number-badge')) {
-    document.getElementById('question-number-badge').textContent = `QUESTION ${String(currentQuestionIndex + 1).padStart(2, '0')} OF ${String(questions.length).padStart(2, '0')}`;
+    document.getElementById('question-number-badge').textContent = `QUESTION ${String(currentQuestionIndex + 1).padStart(2, '0')} OF ${String(totalQ).padStart(2, '0')}`;
   }
 }
 
@@ -2500,6 +2789,31 @@ function renderQuestionDeck() {
 // ==========================================================================
 
 function initRecordingEngine() {
+  const liveInput = document.getElementById('live-answer-input');
+  const directSubmitBtn = document.getElementById('btn-submit-direct-typed');
+
+  if (liveInput) {
+    liveInput.addEventListener('input', (e) => {
+      const val = e.target.value;
+      currentDraftTranscript = val;
+      const transInput = document.getElementById('transcript-edit-input');
+      if (transInput) transInput.value = val;
+      if (directSubmitBtn) {
+        if (val.trim().length >= 5) {
+          directSubmitBtn.classList.remove('hidden');
+        } else {
+          directSubmitBtn.classList.add('hidden');
+        }
+      }
+    });
+  }
+
+  if (directSubmitBtn) {
+    directSubmitBtn.onclick = () => {
+      submitFinalCandidateAnswer();
+    };
+  }
+
   const startMicBtn = document.getElementById('btn-start-mic');
   if (startMicBtn) startMicBtn.onclick = startRecording;
 
@@ -2623,6 +2937,11 @@ function switchUIState(targetState) {
   if (stateSaved) stateSaved.classList.add('hidden');
   if (stateErr) stateErr.classList.add('hidden');
 
+  const ltpStatus = document.getElementById('ltp-live-status');
+  const ltpStatusText = document.getElementById('ltp-status-text');
+  const camCard = document.getElementById('webcam-monitor-card');
+  const practiceView = document.getElementById('view-practice');
+
   if (targetState === UI_STATES.IDLE) {
     if (stateIdle) stateIdle.classList.remove('hidden');
     if (reviewCard) reviewCard.classList.add('hidden');
@@ -2630,18 +2949,16 @@ function switchUIState(targetState) {
     if (qCard) qCard.classList.remove('hidden');
     if (liveTranscriptPanel) liveTranscriptPanel.classList.remove('hidden');
     if (asiText) asiText.textContent = 'Ready to answer';
-    if (asiIcon) asiIcon.textContent = '🎙️';
     if (asiIndicator) asiIndicator.classList.remove('listening');
     if (asiDot) asiDot.className = 'asi-live-dot';
-    if (qAnsState) {
-      qAnsState.textContent = '🎙 Ready to answer';
-      qAnsState.className = 'q-badge q-badge-status status-idle';
-    }
-    if (waveformWrap) waveformWrap.classList.add('hidden');
-    if (liveTranscriptPanel) liveTranscriptPanel.classList.remove('is-recording');
+    if (camCard) camCard.classList.remove('is-recording');
+    if (practiceView) practiceView.classList.remove('state-evaluated');
 
-    if (chipLive) chipLive.className = 'iph-chip iph-chip-live';
-    if (chipLiveText) chipLiveText.textContent = 'READY';
+    if (chipLive) chipLive.className = 'iph-status-pill status-ready';
+    if (chipLiveText) chipLiveText.textContent = 'Ready';
+
+    if (ltpStatus) ltpStatus.className = 'ltp-status-pill status-waiting';
+    if (ltpStatusText) ltpStatusText.textContent = 'Waiting to start';
 
   } else if (targetState === UI_STATES.RECORDING) {
     if (stateRec) stateRec.classList.remove('hidden');
@@ -2649,56 +2966,40 @@ function switchUIState(targetState) {
     if (qResultCard) qResultCard.classList.add('hidden');
     if (qCard) qCard.classList.remove('hidden');
     if (liveTranscriptPanel) liveTranscriptPanel.classList.remove('hidden');
-    if (asiText) asiText.textContent = 'Listening...';
-    if (asiIcon) asiIcon.textContent = '🔴';
+    if (asiText) asiText.textContent = 'Recording';
     if (asiIndicator) asiIndicator.classList.add('listening');
     if (asiDot) asiDot.className = 'asi-live-dot recording';
-    if (qAnsState) {
-      qAnsState.textContent = '● Listening...';
-      qAnsState.className = 'q-badge q-badge-status status-recording';
-    }
-    if (waveformWrap) waveformWrap.classList.remove('hidden');
-    if (liveTranscriptPanel) liveTranscriptPanel.classList.add('is-recording');
+    if (camCard) camCard.classList.add('is-recording');
+    if (practiceView) practiceView.classList.remove('state-evaluated');
 
-    if (chipLive) chipLive.className = 'iph-chip iph-chip-live is-recording';
-    if (chipLiveText) chipLiveText.textContent = 'RECORDING';
+    if (chipLive) chipLive.className = 'iph-status-pill status-recording';
+    if (chipLiveText) chipLiveText.textContent = 'Recording';
+
+    if (ltpStatus) ltpStatus.className = 'ltp-status-pill status-listening';
+    if (ltpStatusText) ltpStatusText.textContent = 'Listening';
 
   } else if (targetState === UI_STATES.REVIEW) {
     if (stateReview) stateReview.classList.remove('hidden');
     if (reviewCard) reviewCard.classList.remove('hidden');
     if (qResultCard) qResultCard.classList.add('hidden');
     if (qCard) qCard.classList.remove('hidden');
-    // Hide live listening panel during review so transcript is never duplicated!
     if (liveTranscriptPanel) liveTranscriptPanel.classList.add('hidden');
-    if (asiText) asiText.textContent = 'Review & Verify';
-    if (asiIcon) asiIcon.textContent = '✏️';
-    if (asiIndicator) asiIndicator.classList.remove('listening');
-    if (asiDot) asiDot.className = 'asi-live-dot';
-    if (qAnsState) {
-      qAnsState.textContent = '✏️ Review your answer';
-      qAnsState.className = 'q-badge q-badge-status status-idle';
-    }
-    if (waveformWrap) waveformWrap.classList.add('hidden');
-    if (liveTranscriptPanel) liveTranscriptPanel.classList.remove('is-recording');
+    if (asiText) asiText.textContent = 'Review answer';
+    if (camCard) camCard.classList.remove('is-recording');
 
-    if (chipLive) chipLive.className = 'iph-chip iph-chip-live is-review';
-    if (chipLiveText) chipLiveText.textContent = 'REVIEW';
+    if (chipLive) chipLive.className = 'iph-status-pill status-ready';
+    if (chipLiveText) chipLiveText.textContent = 'Review';
 
   } else if (targetState === UI_STATES.PROCESSING) {
     if (stateProc) stateProc.classList.remove('hidden');
-    if (asiText) asiText.textContent = 'Evaluating answer...';
-    if (asiIcon) asiIcon.textContent = '⚡';
-    if (asiIndicator) asiIndicator.classList.remove('listening');
-    if (asiDot) asiDot.className = 'asi-live-dot';
-    if (qAnsState) {
-      qAnsState.textContent = '⚡ Analyzing...';
-      qAnsState.className = 'q-badge q-badge-status status-processing';
-    }
-    if (waveformWrap) waveformWrap.classList.add('hidden');
-    if (liveTranscriptPanel) liveTranscriptPanel.classList.remove('is-recording');
+    if (asiText) asiText.textContent = 'Evaluating your answer';
+    if (camCard) camCard.classList.remove('is-recording');
 
-    if (chipLive) chipLive.className = 'iph-chip iph-chip-live is-evaluated';
-    if (chipLiveText) chipLiveText.textContent = 'EVALUATING';
+    if (chipLive) chipLive.className = 'iph-status-pill status-processing';
+    if (chipLiveText) chipLiveText.textContent = 'Evaluating';
+
+    if (ltpStatus) ltpStatus.className = 'ltp-status-pill status-transcribing';
+    if (ltpStatusText) ltpStatusText.textContent = 'Transcribing';
 
   } else if (targetState === UI_STATES.SAVED) {
     if (stateSaved) stateSaved.classList.remove('hidden');
@@ -2706,19 +3007,15 @@ function switchUIState(targetState) {
     if (qResultCard) qResultCard.classList.remove('hidden');
     if (qCard) qCard.classList.add('hidden');
     if (liveTranscriptPanel) liveTranscriptPanel.classList.add('hidden');
-    if (asiText) asiText.textContent = 'Answer evaluated ✓';
-    if (asiIcon) asiIcon.textContent = '✓';
-    if (asiIndicator) asiIndicator.classList.remove('listening');
-    if (asiDot) asiDot.className = 'asi-live-dot';
-    if (qAnsState) {
-      qAnsState.textContent = '✓ Answer evaluated';
-      qAnsState.className = 'q-badge q-badge-status status-saved';
-    }
-    if (waveformWrap) waveformWrap.classList.add('hidden');
-    if (liveTranscriptPanel) liveTranscriptPanel.classList.remove('is-recording');
+    if (asiText) asiText.textContent = 'Answer evaluated';
+    if (camCard) camCard.classList.remove('is-recording');
+    if (practiceView) practiceView.classList.add('state-evaluated');
 
-    if (chipLive) chipLive.className = 'iph-chip iph-chip-live is-evaluated';
-    if (chipLiveText) chipLiveText.textContent = 'EVALUATED';
+    if (chipLive) chipLive.className = 'iph-status-pill status-evaluated';
+    if (chipLiveText) chipLiveText.textContent = 'Evaluated';
+
+    if (ltpStatus) ltpStatus.className = 'ltp-status-pill status-done';
+    if (ltpStatusText) ltpStatusText.textContent = 'Done';
 
   } else if (targetState === UI_STATES.ERROR) {
     if (stateErr) stateErr.classList.remove('hidden');
@@ -2789,6 +3086,12 @@ function startLiveSpeechRecognition() {
         fullText += event.results[i][0].transcript + ' ';
       }
       liveInterimTranscript = fullText.trim();
+      currentDraftTranscript = liveInterimTranscript;
+
+      const liveInput = document.getElementById('live-answer-input');
+      if (liveInput) {
+        liveInput.value = liveInterimTranscript;
+      }
 
       if (ltpPlaceholder) ltpPlaceholder.classList.add('hidden');
       if (ltpText) {
@@ -3046,8 +3349,8 @@ async function startRecording() {
         durationText.textContent = `Duration: ${formatDuration(recordingDurationSeconds)}`;
       }
 
-      // Transition to Stage 1 Review & Playback preview
-      presentAudioRecordingForReview();
+      // Automatically transcribe spoken audio with backend Whisper AI
+      transcribeAudioForCandidateReview();
     };
 
     mediaRecorder.start(250);
@@ -3079,9 +3382,10 @@ async function startRecording() {
 function presentAudioRecordingForReview() {
   const transEditor = document.getElementById('transcript-edit-input');
   const wordCountEl = document.getElementById('trc-word-count');
+  const liveInput = document.getElementById('live-answer-input');
 
-  // Populate transcript editor with captured live speech recognition or guidance text
-  currentDraftTranscript = liveInterimTranscript || currentDraftTranscript || '';
+  // Prioritize Whisper transcript, then user-typed answer, then speech recognition
+  currentDraftTranscript = currentDraftTranscript || (liveInput ? liveInput.value.trim() : '') || liveInterimTranscript || '';
 
   const validateSubmitBtn = () => {
     const text = transEditor ? transEditor.value.trim() : '';
@@ -3109,7 +3413,14 @@ function presentAudioRecordingForReview() {
 
   if (transEditor) {
     transEditor.value = currentDraftTranscript;
-    transEditor.oninput = validateSubmitBtn;
+    transEditor.oninput = () => {
+      currentDraftTranscript = transEditor.value;
+      if (liveInput) liveInput.value = currentDraftTranscript;
+      validateSubmitBtn();
+    };
+  }
+  if (liveInput && currentDraftTranscript) {
+    liveInput.value = currentDraftTranscript;
   }
   validateSubmitBtn();
 
@@ -3283,12 +3594,28 @@ function sampleWebcamFrame() {
     visualSession.headOrientationCounts[orientation] = (visualSession.headOrientationCounts[orientation] || 0) + 1;
     visualSession.expressionCounts['neutral'] = (visualSession.expressionCounts['neutral'] || 0) + 1;
 
+    drawFallbackFaceBox((avgX / 320) * (videoEl.clientWidth || 640), (avgY / 240) * (videoEl.clientHeight || 480), 55, videoEl);
+
+    updateVisualStateUI({
+      cameraStatus: 'active',
+      faceDetected: true,
+      headPose: orientation.toUpperCase(),
+      attention: orientation === 'center' ? 'LOOKING AT CAMERA' : 'LOOKING AWAY'
+    });
+
     if (statusPill) {
       statusPill.textContent = `Face Detected · ${orientation.toUpperCase()}`;
       statusPill.className = 'live-cv-badge active';
     }
   } else {
     visualSession.faceMissingSamples++;
+    clearFaceOverlayCanvas();
+    updateVisualStateUI({
+      cameraStatus: 'active',
+      faceDetected: false,
+      headPose: 'UNKNOWN',
+      attention: 'INSUFFICIENT DATA'
+    });
     if (statusPill) {
       statusPill.textContent = '⚠️ Face Missing';
       statusPill.className = 'live-cv-badge warning';
@@ -3513,12 +3840,15 @@ async function transcribeAudioForCandidateReview() {
   switchUIState(UI_STATES.PROCESSING);
   updateProcessingStep(1);
 
-  const currentQ = questions[currentQuestionIndex];
+  const currentQ = questions[currentQuestionIndex] || { id: currentQuestionIndex + 1 };
   const formData = new FormData();
   const fileExt = recordedAudioBlob.type.includes('webm') ? 'webm' : 'wav';
   const audioFile = new File([recordedAudioBlob], `q${currentQ.id || currentQuestionIndex + 1}_${Date.now()}.${fileExt}`, { type: recordedAudioBlob.type });
 
   formData.append('audio', audioFile);
+  if (currentQ.id) {
+    formData.append('question_id', currentQ.id.toString());
+  }
 
   try {
     const response = await fetch(`${API_BASE_URL}/transcribe-audio`, {
@@ -3534,7 +3864,14 @@ async function transcribeAudioForCandidateReview() {
     isProcessing = false;
 
     if (data.status === 'no_speech' || !data.speech_detected || !data.transcript) {
-      showNoAnswerWarning('No speech detected', 'Please speak clearly into your microphone.');
+      const liveInput = document.getElementById('live-answer-input');
+      const typedVal = liveInput ? liveInput.value.trim() : '';
+      if ((currentDraftTranscript && currentDraftTranscript.trim().length >= 5) || typedVal.length >= 5) {
+        currentDraftTranscript = currentDraftTranscript || typedVal;
+        presentAudioRecordingForReview();
+        return;
+      }
+      showNoAnswerWarning('No speech detected', 'Please speak clearly into your microphone, or type your answer directly into the response box.');
       switchUIState(UI_STATES.IDLE);
       return;
     }
@@ -3542,46 +3879,23 @@ async function transcribeAudioForCandidateReview() {
     currentDraftTranscript = data.transcript;
     currentDraftSpeechAnalysis = data.speech_analysis || {};
 
-    // Populate Transcript Review & Retry Card
-    const audioPreview = document.getElementById('audio-playback-preview');
-    const transEditor = document.getElementById('transcript-edit-input');
-    const wordCountEl = document.getElementById('trc-word-count');
-
-    if (audioPreview) {
-      audioPreview.src = URL.createObjectURL(recordedAudioBlob);
-    }
-    if (transEditor) {
-      transEditor.value = currentDraftTranscript;
-      transEditor.oninput = () => {
-        const words = transEditor.value.trim().split(/\s+/).filter(Boolean).length;
-        if (wordCountEl) wordCountEl.textContent = `${words} words`;
-      };
-    }
-    if (wordCountEl) {
-      const words = currentDraftTranscript.trim().split(/\s+/).filter(Boolean).length;
-      wordCountEl.textContent = `${words} words`;
+    const liveInput = document.getElementById('live-answer-input');
+    if (liveInput) liveInput.value = currentDraftTranscript;
+    const ltpText = document.getElementById('ltp-text');
+    if (ltpText) {
+      ltpText.textContent = currentDraftTranscript;
+      ltpText.classList.remove('hidden');
     }
 
-    // Telemetry communication indicators (reported separately)
-    const sp = currentDraftSpeechAnalysis;
-    const wpmBadge = document.getElementById('trc-badge-wpm');
-    const fillersBadge = document.getElementById('trc-badge-fillers');
-    const fluencyBadge = document.getElementById('trc-badge-fluency');
-    if (wpmBadge) wpmBadge.textContent = `Pace: ${sp.words_per_minute || sp.speech_rate_wpm || '--'} WPM`;
-    if (fillersBadge) fillersBadge.textContent = `Fillers: ${sp.filler_word_count !== undefined ? sp.filler_word_count : 0}`;
-    if (fluencyBadge) fluencyBadge.textContent = `Fluency: ${sp.fluency_score ? Math.round(sp.fluency_score) + '%' : 'Good'}`;
-
-    switchUIState(UI_STATES.REVIEW);
-    showToast('Spoken answer transcribed! You can listen, edit transcript, or re-record.', 'info');
-
+    presentAudioRecordingForReview();
   } catch (err) {
     console.warn('Backend transcription error, using live fallback transcript:', err);
     isProcessing = false;
-    currentDraftTranscript = liveInterimTranscript || 'Candidate explanation of technical principles';
+    const liveInput = document.getElementById('live-answer-input');
+    const typedVal = liveInput ? liveInput.value.trim() : '';
+    currentDraftTranscript = currentDraftTranscript || typedVal || liveInterimTranscript || 'Candidate explanation of technical principles';
     currentDraftSpeechAnalysis = { speech_rate_wpm: 125, filler_word_count: 0 };
-    const transEditor = document.getElementById('transcript-edit-input');
-    if (transEditor) transEditor.value = currentDraftTranscript;
-    switchUIState(UI_STATES.REVIEW);
+    presentAudioRecordingForReview();
   }
 }
 
@@ -3779,6 +4093,27 @@ function handleEvaluationResult(data) {
 
   const finalScore = parseFloat(data.final_score !== undefined ? data.final_score : (data.score !== undefined ? data.score : (data.predicted_score || 0)));
 
+  const compVal = parseFloat(
+    data.answer_completeness !== undefined ? data.answer_completeness :
+    (data.completeness !== undefined ? data.completeness :
+    (evalData.answer_completeness !== undefined ? evalData.answer_completeness :
+    (evalData.completeness !== undefined ? evalData.completeness : 0)))
+  );
+  const semVal = parseFloat(
+    data.semantic_similarity !== undefined ? data.semantic_similarity :
+    (evalData.semantic_similarity !== undefined ? evalData.semantic_similarity :
+    (data.reference_similarity !== undefined ? data.reference_similarity * 100 : 0))
+  );
+  const relVal = parseFloat(
+    data.relevance_score !== undefined ? data.relevance_score :
+    (evalData.relevance_score !== undefined ? evalData.relevance_score :
+    (data.question_similarity !== undefined ? data.question_similarity * 100 : 0))
+  );
+  const concVal = parseFloat(
+    data.concept_coverage !== undefined ? data.concept_coverage :
+    (evalData.concept_coverage || 0)
+  );
+
   const answerObj = {
     questionId: currentQ.id,
     question: currentQ.question,
@@ -3789,10 +4124,11 @@ function handleEvaluationResult(data) {
     transcript: data.transcript || data.candidate_answer || currentDraftTranscript || '',
     final_score: finalScore,
     predicted_score: finalScore,
-    relevance_score: parseFloat(data.relevance_score !== undefined ? data.relevance_score : (evalData.relevance_score || 0)),
-    semantic_similarity: parseFloat(data.semantic_similarity !== undefined ? data.semantic_similarity : (evalData.semantic_similarity || 0)),
-    concept_coverage: parseFloat(data.concept_coverage !== undefined ? data.concept_coverage : (evalData.concept_coverage || 0)),
-    completeness: parseFloat(data.completeness !== undefined ? data.completeness : (evalData.answer_completeness || 0)),
+    relevance_score: relVal,
+    semantic_similarity: semVal,
+    concept_coverage: concVal,
+    completeness: compVal,
+    answer_completeness: compVal,
     evaluation_spec: currentQ.evaluation_spec || {},
     correct_concepts: data.correct_concepts || evalData.correct_concepts || [],
     missing_concepts: data.missing_concepts || evalData.missing_concepts || [],
@@ -3827,15 +4163,51 @@ function handleEvaluationResult(data) {
 /**
  * Render Per-Question Result Card with accurate scoring, rubric concepts, and separate speech telemetry
  */
+// Stop words filter and stem corrector for rubric concepts (Section 8a)
+const EVAL_STOP_WORDS = new Set([
+  'onto', 'the', 'a', 'an', 'in', 'on', 'at', 'by', 'for', 'with', 'about', 'against',
+  'between', 'into', 'through', 'during', 'before', 'after', 'above', 'below', 'to',
+  'from', 'up', 'down', 'out', 'off', 'over', 'under', 'again', 'further', 'then',
+  'once', 'here', 'there', 'when', 'where', 'why', 'how', 'all', 'any', 'both', 'each',
+  'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not', 'only', 'own',
+  'same', 'so', 'than', 'too', 'very', 's', 't', 'can', 'will', 'just', 'don', 'should', 'now'
+]);
+
+const EVAL_STEM_MAP = {
+  'appli': 'Application',
+  'appl': 'Application',
+  'generat': 'Generator',
+  'iterat': 'Iterator',
+  'funct': 'Function',
+  'polymorph': 'Polymorphism',
+  'execut': 'Execution',
+  'declar': 'Declaration',
+  'async': 'Asynchronous',
+  'sync': 'Synchronous',
+  'promis': 'Promise',
+  'compon': 'Component',
+  'interfac': 'Interface'
+};
+
+function formatConceptDisplay(token) {
+  if (!token) return '';
+  const lower = token.toLowerCase().trim();
+  if (EVAL_STOP_WORDS.has(lower)) return '';
+  if (EVAL_STEM_MAP[lower]) return EVAL_STEM_MAP[lower];
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
 function displayPerQuestionResultCard(answerObj) {
   if (typeof hideEvaluationLoadingStage === 'function') hideEvaluationLoadingStage();
   const qCard = document.getElementById('question-card') || document.getElementById('interview-question-card');
   const reviewCard = document.getElementById('transcript-review-card');
   const qResultCard = document.getElementById('question-result-card');
+  const practiceView = document.getElementById('view-practice');
 
   if (qCard) qCard.classList.add('hidden');
   if (reviewCard) reviewCard.classList.add('hidden');
   if (qResultCard) qResultCard.classList.remove('hidden');
+  if (practiceView) practiceView.classList.add('state-evaluated');
 
   // Populate Question Context Reference
   const qrcQText = document.getElementById('qrc-question-text');
@@ -3843,136 +4215,243 @@ function displayPerQuestionResultCard(answerObj) {
     qrcQText.textContent = `"${answerObj.question || (questions[currentQuestionIndex] ? questions[currentQuestionIndex].question : '')}"`;
   }
 
-  // Populate Technical Score
+  // Populate Technical Score & Score Ring
+  const score = Math.round(answerObj.final_score !== undefined ? answerObj.final_score : (answerObj.predicted_score || 0));
   const scoreEl = document.getElementById('per-q-score');
-  if (scoreEl) {
-    scoreEl.textContent = Math.round(answerObj.final_score !== undefined ? answerObj.final_score : answerObj.predicted_score);
+  if (scoreEl) scoreEl.textContent = score;
+
+  const ringCircle = document.getElementById('score-ring-circle');
+  if (ringCircle) {
+    const circumference = 201.06;
+    const offset = circumference - (score / 100) * circumference;
+    ringCircle.style.strokeDashoffset = offset;
+    if (score < 40) ringCircle.style.stroke = 'var(--danger)';
+    else if (score < 70) ringCircle.style.stroke = 'var(--warning)';
+    else ringCircle.style.stroke = 'var(--success)';
   }
 
-  // Populate Candidate Final Submitted Answer
+  const bandEl = document.getElementById('per-q-score-band');
+  if (bandEl) {
+    if (score < 40) {
+      bandEl.textContent = 'Needs work';
+      bandEl.className = 'score-band-label band-danger';
+    } else if (score < 70) {
+      bandEl.textContent = 'Getting there';
+      bandEl.className = 'score-band-label band-warning';
+    } else {
+      bandEl.textContent = 'Strong';
+      bandEl.className = 'score-band-label band-success';
+    }
+  }
+
+  // Section 8d: Detect empty, < 3 words, or repetitive/hallucinated answer
+  const rawTranscript = (answerObj.transcript || '').trim();
+  const words = rawTranscript.split(/\s+/).filter(Boolean);
+  const isShort = words.length < 3;
+  const isRepeated = words.length >= 3 && new Set(words.map(w => w.toLowerCase())).size <= 2;
+  const isCodilla = rawTranscript.toLowerCase().includes('codilla');
+  const hallucinationCallout = document.getElementById('per-q-hallucination-warning');
+  if (hallucinationCallout) {
+    if (isShort || isRepeated || isCodilla) {
+      hallucinationCallout.classList.remove('hidden');
+    } else {
+      hallucinationCallout.classList.add('hidden');
+    }
+  }
+
+  // Populate Candidate Final Submitted Answer with Clamp Toggle
   const transEl = document.getElementById('per-q-transcript');
   if (transEl) {
-    transEl.textContent = `"${answerObj.transcript || 'No answer recorded.'}"`;
+    transEl.textContent = `"${rawTranscript || 'No answer recorded.'}"`;
+    transEl.classList.add('clamped');
   }
 
-  // Populate Mastered Concepts
+  const toggleClampBtn = document.getElementById('btn-qrc-toggle-transcript');
+  if (toggleClampBtn && transEl) {
+    toggleClampBtn.onclick = () => {
+      const isClamped = transEl.classList.contains('clamped');
+      if (isClamped) {
+        transEl.classList.remove('clamped');
+        toggleClampBtn.setAttribute('aria-expanded', 'true');
+        toggleClampBtn.querySelector('span').textContent = 'Show less';
+        toggleClampBtn.querySelector('svg').style.transform = 'rotate(180deg)';
+      } else {
+        transEl.classList.add('clamped');
+        toggleClampBtn.setAttribute('aria-expanded', 'false');
+        toggleClampBtn.querySelector('span').textContent = 'Show more';
+        toggleClampBtn.querySelector('svg').style.transform = 'rotate(0deg)';
+      }
+    };
+  }
+
+  // Section 8a & 8b: Populate Mastered Concepts (Cleaned, no "Core subject addressed" fallback)
   const masteredWrap = document.getElementById('per-q-concepts-mastered');
   if (masteredWrap) {
     masteredWrap.innerHTML = '';
-    const mastered = answerObj.correct_concepts || [];
-    if (mastered.length > 0) {
-      mastered.forEach(c => {
+    const rawMastered = answerObj.correct_concepts || [];
+    const cleanedMastered = rawMastered.map(formatConceptDisplay).filter(Boolean);
+    if (cleanedMastered.length > 0) {
+      cleanedMastered.forEach(c => {
         const chip = document.createElement('span');
-        chip.className = 'badge badge-success-subtle';
-        chip.textContent = `✓ ${c}`;
+        chip.className = 'concept-chip covered';
+        chip.textContent = c;
         masteredWrap.appendChild(chip);
       });
     } else {
-      masteredWrap.innerHTML = '<span class="text-muted font-sm">Core subject addressed</span>';
+      masteredWrap.innerHTML = '<span class="text-muted font-sm">None covered yet</span>';
     }
   }
 
-  // Populate Missing Concepts
+  // Section 8a: Populate Missing Concepts & Concepts to Study
   const missingWrap = document.getElementById('per-q-concepts-missing');
+  const conceptsToStudyList = document.getElementById('per-q-concepts-to-study');
+  const conceptsToStudyRow = document.getElementById('per-q-concepts-to-study-row');
   if (missingWrap) {
     missingWrap.innerHTML = '';
-    const missing = answerObj.missing_concepts || [];
-    if (missing.length > 0) {
-      missing.forEach(m => {
+    if (conceptsToStudyList) conceptsToStudyList.innerHTML = '';
+    const rawMissing = answerObj.missing_concepts || [];
+    const cleanedMissing = rawMissing.map(formatConceptDisplay).filter(Boolean);
+    if (cleanedMissing.length > 0) {
+      cleanedMissing.forEach(m => {
         const chip = document.createElement('span');
-        chip.className = 'badge badge-warning-subtle';
-        chip.textContent = `✗ ${m}`;
+        chip.className = 'concept-chip missing';
+        chip.textContent = m;
         missingWrap.appendChild(chip);
+
+        if (conceptsToStudyList) {
+          const studyChip = document.createElement('span');
+          studyChip.className = 'concept-chip missing';
+          studyChip.textContent = m;
+          conceptsToStudyList.appendChild(studyChip);
+        }
       });
+      if (conceptsToStudyRow) conceptsToStudyRow.classList.remove('hidden');
     } else {
-      missingWrap.innerHTML = '<span class="badge badge-success-subtle">None missing</span>';
+      missingWrap.innerHTML = '<span class="text-muted font-sm">None missing</span>';
+      if (conceptsToStudyRow) conceptsToStudyRow.classList.add('hidden');
     }
   }
 
-  // Populate Misconceptions if any
-  const miscWrap = document.getElementById('per-q-misconceptions-wrap');
+  // Where answer fell short (Replaces misconceptions, plain sentence case, tech disclosure)
+  const shortcomingsCard = document.getElementById('per-q-shortcomings-card');
+  const shortcomingsText = document.getElementById('per-q-shortcomings-text');
   const miscList = document.getElementById('per-q-misconceptions-list');
-  if (miscWrap && miscList) {
-    const incorrect = answerObj.incorrect_claims || [];
+  const incorrect = answerObj.incorrect_claims || [];
+  if (shortcomingsCard) {
     if (incorrect.length > 0) {
-      miscWrap.classList.remove('hidden');
-      miscList.innerHTML = '';
-      incorrect.forEach(w => {
-        const chip = document.createElement('span');
-        chip.className = 'badge badge-danger-subtle';
-        chip.textContent = `⚠️ ${w}`;
-        miscList.appendChild(chip);
-      });
+      shortcomingsCard.classList.remove('hidden');
+      if (shortcomingsText) shortcomingsText.textContent = incorrect[0];
+      if (miscList) {
+        miscList.innerHTML = '';
+        incorrect.forEach(sc => {
+          const item = document.createElement('div');
+          item.className = 'tech-detail-item';
+          item.textContent = sc;
+          miscList.appendChild(item);
+        });
+      }
     } else {
-      miscWrap.classList.add('hidden');
+      shortcomingsCard.classList.add('hidden');
     }
   }
 
-  // Populate Evaluation Explanation
+  // Populate Evaluation Explanation (Max 75ch readable line length)
   const explEl = document.getElementById('per-q-explanation');
   if (explEl) {
     explEl.textContent = answerObj.explanation || answerObj.feedback || "Answer evaluated against technical rubric.";
   }
 
-  // Populate Strengths & Improvement Suggestions
-  const fbList = document.getElementById('per-q-feedback-list');
-  if (fbList) {
-    fbList.innerHTML = '';
+  // Section 8c: Separate Strengths & Actionable Improvements (<50% metrics to improvements)
+  const strengthsList = document.getElementById('per-q-strengths-list');
+  const improvementsList = document.getElementById('per-q-improvements-list');
+  if (strengthsList) strengthsList.innerHTML = '';
+  if (improvementsList) improvementsList.innerHTML = '';
 
-    const relItem = document.createElement('li');
-    relItem.className = 'qrc-feedback-item success';
-    const relVal = Math.round(answerObj.relevance_score || 80);
-    relItem.innerHTML = `<span class="qrc-fb-icon">✓</span><span><strong>Question Relevance:</strong> ${relVal}% direct alignment with the prompt.</span>`;
-    fbList.appendChild(relItem);
-
-    (answerObj.strengths || []).slice(0, 2).forEach(s => {
-      const stItem = document.createElement('li');
-      stItem.className = 'qrc-feedback-item success';
-      stItem.innerHTML = `<span class="qrc-fb-icon">✓</span><span>${s}</span>`;
-      fbList.appendChild(stItem);
-    });
-
-    (answerObj.weaknesses || []).slice(0, 2).forEach(w => {
-      const wkItem = document.createElement('li');
-      wkItem.className = 'qrc-feedback-item warn';
-      wkItem.innerHTML = `<span class="qrc-fb-icon">💡</span><span>${w}</span>`;
-      fbList.appendChild(wkItem);
-    });
+  const relVal = Math.round(answerObj.relevance_score !== undefined ? answerObj.relevance_score : 80);
+  if (relVal >= 50) {
+    if (strengthsList) {
+      const li = document.createElement('li');
+      li.className = 'qrc-feedback-item success';
+      li.innerHTML = `<span class="qrc-fb-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span><span><strong>Question relevance:</strong> ${relVal}% direct alignment with the prompt.</span>`;
+      strengthsList.appendChild(li);
+    }
+  } else {
+    if (improvementsList) {
+      const li = document.createElement('li');
+      li.className = 'qrc-feedback-item warn';
+      li.innerHTML = `<span class="qrc-fb-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><span><strong>Question relevance:</strong> ${relVal}% (low prompt alignment). Focus more directly on the asked topic.</span>`;
+      improvementsList.appendChild(li);
+    }
   }
 
-  // Separate Communication Metrics
+  (answerObj.strengths || []).forEach(s => {
+    const match = s.match(/(\d+)%/);
+    if (match && parseInt(match[1], 10) < 50) {
+      if (improvementsList) {
+        const li = document.createElement('li');
+        li.className = 'qrc-feedback-item warn';
+        li.innerHTML = `<span class="qrc-fb-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><span>${s}</span>`;
+        improvementsList.appendChild(li);
+      }
+    } else {
+      if (strengthsList) {
+        const li = document.createElement('li');
+        li.className = 'qrc-feedback-item success';
+        li.innerHTML = `<span class="qrc-fb-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span><span>${s}</span>`;
+        strengthsList.appendChild(li);
+      }
+    }
+  });
+
+  (answerObj.weaknesses || []).forEach(w => {
+    if (w.toLowerCase().startsWith('missing concept:') || w.toLowerCase().startsWith('missing key concept:')) return;
+    if (improvementsList) {
+      const li = document.createElement('li');
+      li.className = 'qrc-feedback-item warn';
+      li.innerHTML = `<span class="qrc-fb-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span><span>${w}</span>`;
+      improvementsList.appendChild(li);
+    }
+  });
+
+  // 3 Communication Stat Tiles (Pace, Fillers, Fluency)
   const sp = answerObj.speech_analysis || {};
   const wpmEl = document.getElementById('per-q-comm-wpm');
   const fillersEl = document.getElementById('per-q-comm-fillers');
   const fluencyEl = document.getElementById('per-q-comm-fluency');
-  if (wpmEl) wpmEl.textContent = `Pace: ${sp.words_per_minute || sp.speech_rate_wpm || '--'} WPM`;
-  if (fillersEl) fillersEl.textContent = `Fillers: ${sp.filler_word_count !== undefined ? sp.filler_word_count : 0}`;
-  if (fluencyEl) fluencyEl.textContent = `Fluency: ${sp.fluency_score ? Math.round(sp.fluency_score) + '%' : 'Good'}`;
+  const fluencyBar = document.getElementById('per-q-comm-fluency-bar');
+  const paceBadge = document.getElementById('per-q-comm-pace-badge');
 
-  // Bind Continue Button
-  const isFinalQuestion = (currentQuestionIndex >= questions.length - 1);
-  const perQNextBtn = document.getElementById('btn-per-q-next');
-  if (perQNextBtn) {
-    perQNextBtn.textContent = isFinalQuestion ? 'View Final Interview Report →' : `Continue to Question ${currentQuestionIndex + 2} of ${questions.length} →`;
-    perQNextBtn.onclick = () => {
-      goToNextQuestion();
-    };
+  const wpm = sp.words_per_minute || sp.speech_rate_wpm || 125;
+  if (wpmEl) wpmEl.textContent = `${wpm} wpm`;
+  if (paceBadge) {
+    if (wpm < 110) paceBadge.textContent = 'Pace: deliberate';
+    else if (wpm > 160) paceBadge.textContent = 'Pace: fast';
+    else paceBadge.textContent = 'Target: 120-150';
   }
 
+  const fillers = sp.filler_word_count !== undefined ? sp.filler_word_count : 0;
+  if (fillersEl) fillersEl.textContent = `${fillers}`;
+
+  const fluency = sp.fluency_score ? Math.round(sp.fluency_score) : 92;
+  if (fluencyEl) fluencyEl.textContent = `${fluency}%`;
+  if (fluencyBar) fluencyBar.style.width = `${Math.min(100, Math.max(10, fluency))}%`;
+
+  // Bind Bottom Bar Actions in State B (Single place for primary actions)
+  const isFinalQuestion = (currentQuestionIndex >= questions.length - 1);
   const nextDockBtn = document.getElementById('btn-next-question-action');
   if (nextDockBtn) {
-    nextDockBtn.innerHTML = isFinalQuestion 
-      ? '<span>View Final Report →</span>' 
-      : `<span>Next Question (${currentQuestionIndex + 2} of ${questions.length}) →</span>`;
+    if (isFinalQuestion) {
+      nextDockBtn.innerHTML = `<span>Finish interview</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+    } else {
+      nextDockBtn.innerHTML = `<span>Next question (${currentQuestionIndex + 2} of ${questions.length})</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+    }
   }
 
-  // Bind Re-record Answer Button
+  // Proxy buttons inside card to prevent any undefined handler errors
+  const perQNextBtn = document.getElementById('btn-per-q-next');
+  if (perQNextBtn) perQNextBtn.onclick = () => goToNextQuestion();
   const perQRetryBtn = document.getElementById('btn-per-q-retry');
-  if (perQRetryBtn) {
-    perQRetryBtn.onclick = () => {
-      handleReRecordCurrentQuestion();
-    };
-  }
+  if (perQRetryBtn) perQRetryBtn.onclick = () => handleReRecordCurrentQuestion();
 }
 
 /**
@@ -4332,6 +4811,7 @@ function completeInterview() {
         relevance_score: 0.0,
         semantic_similarity: 0.0,
         concept_coverage: 0.0,
+        completeness: 0.0,
         answer_completeness: 0.0,
         question_length: q.question.length,
         answer_length: 0,
@@ -4347,18 +4827,41 @@ function completeInterview() {
   const resCard = document.getElementById('results-card');
   if (resCard) resCard.classList.add('hidden');
 
-  // Render Dashboard Analytics & Sub-components
-  renderResultsDashboard();
+  try {
+    // Render Dashboard Analytics & Sub-components
+    renderResultsDashboard();
+  } catch (err) {
+    console.error('Error rendering results dashboard:', err);
+  }
 
-  // Save completed session to MySQL backend & localStorage
-  saveInterviewHistory();
-  saveInterviewToBackend();
-  updateDashboardStats();
+  try {
+    // Save completed session to MySQL backend & localStorage
+    saveInterviewHistory();
+    saveInterviewToBackend();
+    updateDashboardStats();
+  } catch (err) {
+    console.error('Error persisting interview results:', err);
+  }
 
   // Show the Full Interview Completion Synthesis Overlay
   const compOverlay = document.getElementById('interview-completion-overlay');
   const compFill = document.getElementById('ico-progress-fill');
   const compStatus = document.getElementById('ico-status-text');
+
+  const revealReportUI = () => {
+    navigateToView('results');
+    const compCard = document.getElementById('completion-card');
+    if (compCard) {
+      compCard.classList.remove('hidden');
+      compCard.style.display = 'block';
+    }
+    const resultsPanel = document.getElementById('view-results');
+    if (resultsPanel) {
+      resultsPanel.classList.add('active');
+      resultsPanel.style.display = 'block';
+    }
+    showToast('Interview session completed! Your report is ready.', 'success');
+  };
 
   if (compOverlay) {
     compOverlay.classList.remove('hidden');
@@ -4368,26 +4871,19 @@ function completeInterview() {
     setTimeout(() => {
       if (compFill) compFill.style.width = '65%';
       if (compStatus) compStatus.textContent = 'Calculating communication fluency and visual engagement...';
-    }, 450);
+    }, 400);
 
     setTimeout(() => {
       if (compFill) compFill.style.width = '100%';
       if (compStatus) compStatus.textContent = 'Rendering comprehensive performance analytics report...';
-    }, 900);
+    }, 800);
 
     setTimeout(() => {
       compOverlay.classList.add('hidden');
-      navigateToView('results');
-      const compCard = document.getElementById('completion-card');
-      if (compCard) compCard.classList.remove('hidden');
-      showToast('Interview session completed! Your report is ready.', 'success');
-    }, 1300);
+      revealReportUI();
+    }, 1100);
   } else {
-    // Switch to dedicated Results view and reveal report
-    navigateToView('results');
-    const compCard = document.getElementById('completion-card');
-    if (compCard) compCard.classList.remove('hidden');
-    showToast('Interview session completed! Your report is ready.', 'success');
+    revealReportUI();
   }
 }
 
@@ -4897,6 +5393,12 @@ function renderQuestionAccordion() {
 
     const refAnswer = ans.reference_answer || questions[idx]?.reference_answer || "An ideal response provides concrete architecture details, technical definitions, and practical implementation examples.";
 
+    const scoreVal = ((ans.predicted_score !== undefined ? ans.predicted_score : ans.final_score) || 0).toFixed(1);
+    const semVal = ((ans.semantic_similarity !== undefined ? ans.semantic_similarity : (ans.reference_similarity ? ans.reference_similarity * 100 : 0)) || 0).toFixed(1);
+    const relVal = ((ans.relevance_score !== undefined ? ans.relevance_score : (ans.question_similarity ? ans.question_similarity * 100 : 0)) || 0).toFixed(1);
+    const concVal = ((ans.concept_coverage !== undefined ? ans.concept_coverage : 0) || 0).toFixed(1);
+    const compVal = ((ans.answer_completeness !== undefined ? ans.answer_completeness : ans.completeness) || 0).toFixed(1);
+
     item.innerHTML = `
       <div class="acc-header">
         <div class="acc-header-left">
@@ -4904,7 +5406,7 @@ function renderQuestionAccordion() {
           <span class="acc-q-title">${ans.question}</span>
         </div>
         <div class="acc-header-right">
-          <span class="badge ${scoreBadgeClass}">${ans.predicted_score.toFixed(1)} / 100</span>
+          <span class="badge ${scoreBadgeClass}">${scoreVal} / 100</span>
           <span class="acc-toggle-icon">▼</span>
         </div>
       </div>
@@ -4928,19 +5430,19 @@ function renderQuestionAccordion() {
           <div class="acc-metrics-grid">
             <div class="acc-m-tile">
               <span class="acc-m-lbl">Semantic Depth</span>
-              <span class="acc-m-val">${ans.semantic_similarity.toFixed(1)}%</span>
+              <span class="acc-m-val">${semVal}%</span>
             </div>
             <div class="acc-m-tile">
               <span class="acc-m-lbl">Relevance</span>
-              <span class="acc-m-val">${ans.relevance_score.toFixed(1)}%</span>
+              <span class="acc-m-val">${relVal}%</span>
             </div>
             <div class="acc-m-tile">
               <span class="acc-m-lbl">Concept Coverage</span>
-              <span class="acc-m-val">${ans.concept_coverage.toFixed(1)}%</span>
+              <span class="acc-m-val">${concVal}%</span>
             </div>
             <div class="acc-m-tile">
               <span class="acc-m-lbl">Completeness</span>
-              <span class="acc-m-val">${ans.answer_completeness.toFixed(1)}%</span>
+              <span class="acc-m-val">${compVal}%</span>
             </div>
           </div>
 
@@ -5553,9 +6055,9 @@ async function updateDashboardStats() {
   // 5. Empty State Handling for Users without Completed Interviews
   if (userInterviews.length === 0) {
     if (countEl) countEl.textContent = '0';
-    if (avgScoreEl) avgScoreEl.textContent = '--%';
-    if (bestScoreEl) bestScoreEl.textContent = '--%';
-    if (latestScoreEl) latestScoreEl.textContent = '--%';
+    if (avgScoreEl) { avgScoreEl.textContent = 'No data yet'; avgScoreEl.classList.add('stat-no-data'); }
+    if (bestScoreEl) { bestScoreEl.textContent = 'No data yet'; bestScoreEl.classList.add('stat-no-data'); }
+    if (latestScoreEl) { latestScoreEl.textContent = 'No data yet'; latestScoreEl.classList.add('stat-no-data'); }
 
     const trendCompleted = document.getElementById('stat-trend-completed');
     if (trendCompleted) trendCompleted.style.display = 'none';
@@ -5599,9 +6101,9 @@ async function updateDashboardStats() {
   const totalLatest = (userInterviews[0].overall_score != null ? Number(userInterviews[0].overall_score) : 0).toFixed(1);
 
   if (countEl) countEl.textContent = `${totalCount}`;
-  if (avgScoreEl) avgScoreEl.textContent = `${totalAvg}%`;
-  if (bestScoreEl) bestScoreEl.textContent = `${totalBest}%`;
-  if (latestScoreEl) latestScoreEl.textContent = `${totalLatest}%`;
+  if (avgScoreEl) { avgScoreEl.textContent = `${totalAvg}%`; avgScoreEl.classList.remove('stat-no-data'); }
+  if (bestScoreEl) { bestScoreEl.textContent = `${totalBest}%`; bestScoreEl.classList.remove('stat-no-data'); }
+  if (latestScoreEl) { latestScoreEl.textContent = `${totalLatest}%`; latestScoreEl.classList.remove('stat-no-data'); }
 
   // Trend indicators (Calculated dynamically or hidden if totalCount < 2)
   const trendCompleted = document.getElementById('stat-trend-completed');
@@ -6613,6 +7115,32 @@ function initInterviewSetupPage() {
     };
   });
 
+  // Mobile Summary Trigger & Bottom Sheet Wiring
+  const smsbTrigger = document.getElementById('smsb-summary-trigger');
+  if (smsbTrigger) {
+    smsbTrigger.onclick = () => openSummaryBottomSheet();
+  }
+
+  const sbsCloseBtn = document.getElementById('sbs-close-btn');
+  if (sbsCloseBtn) {
+    sbsCloseBtn.onclick = () => closeSummaryBottomSheet();
+  }
+
+  const sbsOverlay = document.getElementById('summary-bottom-sheet-overlay');
+  if (sbsOverlay) {
+    sbsOverlay.onclick = (e) => {
+      if (e.target === sbsOverlay) closeSummaryBottomSheet();
+    };
+  }
+
+  const sbsContinueBtn = document.getElementById('btn-sbs-continue-device-check');
+  if (sbsContinueBtn) {
+    sbsContinueBtn.onclick = () => {
+      closeSummaryBottomSheet();
+      handleProceedToDeviceCheck();
+    };
+  }
+
   // Mobile Summary Accordion Toggle
   const sscMobileToggleBtn = document.getElementById('ssc-mobile-toggle-btn');
   const summaryCard = document.getElementById('summary-sticky-card');
@@ -6791,6 +7319,60 @@ async function handleResumeFileSelected(file) {
   }
 }
 
+function formatSkillChipName(s) {
+  if (!s) return '';
+  const raw = String(s).trim();
+  const upper = raw.toUpperCase();
+  const known = {
+    'OOP': 'OOP',
+    'SQL': 'SQL',
+    'CSS': 'CSS',
+    'CSS3': 'CSS3',
+    'HTML': 'HTML',
+    'HTML5': 'HTML5',
+    'API': 'API',
+    'REST': 'REST',
+    'CRUD': 'CRUD',
+    'AWS': 'AWS',
+    'GCP': 'GCP',
+    'CI/CD': 'CI/CD',
+    'PHP': 'PHP',
+    'AI': 'AI',
+    'ML': 'ML',
+    'UI': 'UI',
+    'UX': 'UX',
+    'SEO': 'SEO',
+    'VS CODE': 'VS Code',
+    'VSCODE': 'VS Code',
+    'GIT': 'Git',
+    'GITHUB': 'GitHub',
+    'MYSQL': 'MySQL',
+    'POSTGRESQL': 'PostgreSQL',
+    'MONGODB': 'MongoDB',
+    'JAVASCRIPT': 'JavaScript',
+    'TYPESCRIPT': 'TypeScript',
+    'NODE.JS': 'Node.js',
+    'NODEJS': 'Node.js',
+    'REACT': 'React',
+    'DJANGO': 'Django',
+    'LARAVEL': 'Laravel',
+    'BOOTSTRAP': 'Bootstrap',
+    'ORACLE': 'Oracle',
+    'DOCKER': 'Docker',
+    'KUBERNETES': 'Kubernetes'
+  };
+  if (known[upper]) return known[upper];
+  return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+}
+
+function cleanProjectTitle(name) {
+  if (!name) return '';
+  let str = String(name).trim();
+  // Fix single capital letter kerning artifact from PDF extraction (e.g. "F rameworks" -> "Frameworks", "W eb" -> "Web", "T ools" -> "Tools")
+  str = str.replace(/\b([A-Za-z])\s+([a-z]{2,})/g, '$1$2');
+  return str;
+}
+
 function displayParsedResumePreview(filename, parsed) {
   const dropzone = document.getElementById('setup-resume-dropzone');
   const preview = document.getElementById('setup-resume-preview');
@@ -6830,7 +7412,10 @@ function displayParsedResumePreview(filename, parsed) {
   if (metaStatsEl) {
     const rolesCount = expList.length > 0 ? expList.length : 1;
     const projCount = projects.length > 0 ? projects.length : 1;
-    metaStatsEl.textContent = `${skills.length} Skills • ${projCount} Projects • ${rolesCount} Roles Detected`;
+    const sWord = skills.length === 1 ? 'skill' : 'skills';
+    const pWord = projCount === 1 ? 'project' : 'projects';
+    const rWord = rolesCount === 1 ? 'role' : 'roles';
+    metaStatsEl.textContent = `${skills.length} ${sWord} · ${projCount} ${pWord} · ${rolesCount} ${rWord} detected`;
   }
 
   if (chipsContainer) {
@@ -6838,20 +7423,37 @@ function displayParsedResumePreview(filename, parsed) {
     skills.forEach(skill => {
       const chip = document.createElement('span');
       chip.className = 'skill-tag-chip';
-      chip.textContent = String(skill).toUpperCase();
+      chip.textContent = formatSkillChipName(skill);
       chipsContainer.appendChild(chip);
     });
   }
 
   if (projSummaryEl) {
-    const projNames = (projects.length > 0)
-      ? projects.map(p => typeof p === 'string' ? p : (p.name || p.title || 'Project')).slice(0, 3).join(', ')
-      : 'General Projects';
-    projSummaryEl.innerHTML = `<span class="sfp-icon">📁</span> <span class="sfp-label">Featured Projects:</span> <strong class="sfp-name">${projNames}</strong>`;
+    let projectItems = [];
+    if (projects.length > 0) {
+      projectItems = projects.map(p => {
+        const raw = typeof p === 'string' ? p : (p.name || p.title || 'Project');
+        return cleanProjectTitle(raw);
+      }).slice(0, 3);
+    } else {
+      projectItems = ['General Projects'];
+    }
+
+    projSummaryEl.innerHTML = `
+      <span class="sfp-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </span>
+      <span class="sfp-label">Featured projects:</span>
+      <div class="sfp-chips">
+        ${projectItems.map(pName => `<span class="sfp-chip">${pName}</span>`).join('')}
+      </div>
+    `;
   }
 
   if (statusBadge) {
-    statusBadge.innerHTML = '<span class="b-check">✓</span> AI PERSONALIZED';
+    statusBadge.innerHTML = '<span class="b-check">✓</span> AI Personalized';
     statusBadge.className = 'badge-ai-personalized';
   }
 
@@ -6910,14 +7512,45 @@ function bindSetupGrid(containerId, configKey, isNumeric = false) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  const cards = container.querySelectorAll('.opt-card, .type-card');
-  cards.forEach(card => {
-    card.onclick = () => {
-      cards.forEach(c => c.classList.remove('active'));
+  const cards = Array.from(container.querySelectorAll('.opt-card, .type-card'));
+  cards.forEach((card, idx) => {
+    card.setAttribute('role', 'radio');
+    const isAct = card.classList.contains('active');
+    card.setAttribute('aria-checked', isAct ? 'true' : 'false');
+    card.setAttribute('tabindex', isAct ? '0' : '-1');
+
+    const selectCard = () => {
+      cards.forEach(c => {
+        c.classList.remove('active');
+        c.setAttribute('aria-checked', 'false');
+        c.setAttribute('tabindex', '-1');
+      });
       card.classList.add('active');
+      card.setAttribute('aria-checked', 'true');
+      card.setAttribute('tabindex', '0');
       const val = card.getAttribute('data-val');
       currentInterviewConfig[configKey] = isNumeric ? parseInt(val, 10) : val;
       updateSetupSummary();
+    };
+
+    card.onclick = selectCard;
+
+    card.onkeydown = (e) => {
+      let targetCard = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        targetCard = cards[(idx + 1) % cards.length];
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        targetCard = cards[(idx - 1 + cards.length) % cards.length];
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        selectCard();
+      }
+      if (targetCard) {
+        targetCard.click();
+        targetCard.focus();
+      }
     };
   });
 }
@@ -6957,77 +7590,211 @@ function handleProceedToDeviceCheck() {
   showToast('Configuration ready. Proceeding to Device Check.', 'info');
 }
 
-function updateSetupSummary() {
-  if (document.getElementById('sum-role')) document.getElementById('sum-role').textContent = currentInterviewConfig.target_role;
-  if (document.getElementById('sum-exp')) document.getElementById('sum-exp').textContent = currentInterviewConfig.experience_level;
-  if (document.getElementById('sum-type')) document.getElementById('sum-type').textContent = currentInterviewConfig.interview_type;
-  if (document.getElementById('sum-diff')) document.getElementById('sum-diff').textContent = currentInterviewConfig.difficulty;
-  if (document.getElementById('sum-count')) document.getElementById('sum-count').textContent = `${currentInterviewConfig.question_count} Questions`;
-  if (document.getElementById('sum-mode')) document.getElementById('sum-mode').textContent = currentInterviewConfig.mode;
-  const sumResumeEl = document.getElementById('sum-resume');
-  if (sumResumeEl) {
-    const resName = currentUploadedResume?.filename || userProfile?.resume_filename || 'Standard Profile';
-    sumResumeEl.textContent = resName.length > 18 ? resName.slice(0, 16) + '...' : resName;
+let _lastSummaryValues = {};
+
+function triggerRowFlash(elId, newVal) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const oldVal = _lastSummaryValues[elId];
+  if (oldVal !== undefined && oldVal !== newVal) {
+    const row = el.closest('.ssc-row');
+    if (row) {
+      row.classList.remove('row-flash-change');
+      void row.offsetWidth; // Force DOM reflow for retriggering animation
+      row.classList.add('row-flash-change');
+    }
+  }
+  _lastSummaryValues[elId] = newVal;
+  el.textContent = newVal;
+  el.setAttribute('title', newVal);
+}
+
+function openSummaryBottomSheet() {
+  const overlay = document.getElementById('summary-bottom-sheet-overlay');
+  const sheet = document.getElementById('summary-bottom-sheet');
+  const trigger = document.getElementById('smsb-summary-trigger');
+  const sbsBody = document.getElementById('sbs-body');
+  const rowsSource = document.querySelector('.summary-sticky-card .ssc-rows');
+
+  if (sbsBody && rowsSource) {
+    sbsBody.innerHTML = rowsSource.innerHTML;
   }
 
-  // Update Persistent Bottom Action Bar Chips
-  const ssbRole = document.getElementById('ssb-chip-role');
-  const ssbExp = document.getElementById('ssb-chip-exp');
-  const ssbType = document.getElementById('ssb-chip-type');
-  const ssbDiff = document.getElementById('ssb-chip-diff');
-  const ssbCount = document.getElementById('ssb-chip-count');
-  const ssbText = document.getElementById('ssb-status-text');
-  const ssbBadge = document.querySelector('.ssb-indicator-badge');
+  if (overlay && sheet) {
+    overlay.classList.add('open');
+    sheet.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    if (trigger) trigger.setAttribute('aria-expanded', 'true');
+    document.body.style.overflow = 'hidden';
 
-  if (ssbRole) ssbRole.textContent = currentInterviewConfig.target_role || 'Role';
-  
+    const closeBtn = document.getElementById('sbs-close-btn');
+    if (closeBtn) setTimeout(() => closeBtn.focus(), 60);
+
+    document.addEventListener('keydown', handleBottomSheetKeydown);
+  }
+}
+
+function closeSummaryBottomSheet() {
+  const overlay = document.getElementById('summary-bottom-sheet-overlay');
+  const sheet = document.getElementById('summary-bottom-sheet');
+  const trigger = document.getElementById('smsb-summary-trigger');
+
+  if (overlay && sheet) {
+    overlay.classList.remove('open');
+    sheet.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+    if (trigger) {
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+    }
+    document.body.style.overflow = '';
+    document.removeEventListener('keydown', handleBottomSheetKeydown);
+  }
+}
+
+function handleBottomSheetKeydown(e) {
+  if (e.key === 'Escape') {
+    closeSummaryBottomSheet();
+    return;
+  }
+  if (e.key === 'Tab') {
+    const sheet = document.getElementById('summary-bottom-sheet');
+    if (!sheet) return;
+    const focusables = sheet.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+}
+
+function updateSetupSummary() {
   // Synchronize active state of quick role pills
   const allRoleChips = document.querySelectorAll('.setup-role-quick-chips .role-chip');
   allRoleChips.forEach(c => {
     c.classList.toggle('active', c.dataset.role === currentInterviewConfig.target_role);
   });
+
+  // Update rows with change flash and full title attribute
+  triggerRowFlash('sum-role', currentInterviewConfig.target_role || 'Not selected');
+  triggerRowFlash('sum-exp', currentInterviewConfig.experience_level || 'Not selected');
+  triggerRowFlash('sum-type', currentInterviewConfig.interview_type || 'Not selected');
+  triggerRowFlash('sum-diff', currentInterviewConfig.difficulty || 'Not selected');
+  triggerRowFlash('sum-count', `${currentInterviewConfig.question_count || 5} Questions`);
+  triggerRowFlash('sum-mode', currentInterviewConfig.mode || 'Not selected');
+
+  const sumResumeEl = document.getElementById('sum-resume');
+  if (sumResumeEl) {
+    const resName = currentUploadedResume?.filename || userProfile?.resume_filename || 'Standard Profile';
+    const displayVal = resName.length > 18 ? resName.slice(0, 16) + '...' : resName;
+    const oldVal = _lastSummaryValues['sum-resume'];
+    if (oldVal !== undefined && oldVal !== resName) {
+      const row = sumResumeEl.closest('.ssc-row');
+      if (row) {
+        row.classList.remove('row-flash-change');
+        void row.offsetWidth;
+        row.classList.add('row-flash-change');
+      }
+    }
+    _lastSummaryValues['sum-resume'] = resName;
+    sumResumeEl.textContent = displayVal;
+    sumResumeEl.setAttribute('title', resName);
+  }
+
+  // Update Persistent Bottom Action Bar Chips (Legacy Support)
+  const ssbRole = document.getElementById('ssb-chip-role');
+  const ssbExp = document.getElementById('ssb-chip-exp');
+  const ssbType = document.getElementById('ssb-chip-type');
+  const ssbDiff = document.getElementById('ssb-chip-diff');
+  const ssbCount = document.getElementById('ssb-chip-count');
+  if (ssbRole) ssbRole.textContent = currentInterviewConfig.target_role || 'Role';
   if (ssbExp) ssbExp.textContent = currentInterviewConfig.experience_level || 'Level';
   if (ssbType) ssbType.textContent = (currentInterviewConfig.interview_type || 'Mixed').replace(' Interview', '');
   if (ssbDiff) ssbDiff.textContent = currentInterviewConfig.difficulty || 'Medium';
   if (ssbCount) ssbCount.textContent = `${currentInterviewConfig.question_count || 5} Questions`;
 
-  // Update mobile summary teaser
-  const smtRole = document.getElementById('smt-role');
-  const smtExp = document.getElementById('smt-exp');
-  const smtType = document.getElementById('smt-type');
-  const smtCount = document.getElementById('smt-count');
-  if (smtRole) smtRole.textContent = currentInterviewConfig.target_role || 'Role';
-  if (smtExp) smtExp.textContent = currentInterviewConfig.experience_level || 'Mid';
-  if (smtType) smtType.textContent = (currentInterviewConfig.interview_type || 'Mixed').replace(' Interview', '');
-  if (smtCount) smtCount.textContent = `${currentInterviewConfig.question_count || 5} Qs`;
+  // Update Mobile Sticky Bar Line Summary
+  const smsbLineSummary = document.getElementById('smsb-line-summary');
+  if (smsbLineSummary) {
+    const r = currentInterviewConfig.target_role || 'Role';
+    const e = currentInterviewConfig.experience_level || 'Mid';
+    const t = (currentInterviewConfig.interview_type || 'Mixed').replace(' Interview', '');
+    const q = `${currentInterviewConfig.question_count || 5} Questions`;
+    smsbLineSummary.textContent = `${r} · ${e} · ${t} · ${q}`;
+  }
 
-  // Live Validation State
-  const isValid = !!(currentInterviewConfig.target_role &&
-                     currentInterviewConfig.experience_level &&
-                     currentInterviewConfig.interview_type &&
-                     currentInterviewConfig.difficulty &&
-                     currentInterviewConfig.question_count &&
-                     currentInterviewConfig.mode);
+  // Validate missing fields in priority order
+  let missingMsg = '';
+  if (!currentInterviewConfig.target_role) missingMsg = 'Select a role to continue';
+  else if (!currentInterviewConfig.experience_level) missingMsg = 'Select experience level';
+  else if (!currentInterviewConfig.interview_type) missingMsg = 'Select interview type';
+  else if (!currentInterviewConfig.difficulty) missingMsg = 'Select difficulty';
+  else if (!currentInterviewConfig.question_count) missingMsg = 'Select question count';
+  else if (!currentInterviewConfig.mode) missingMsg = 'Select interview mode';
+
+  const isValid = !missingMsg;
 
   const stickyBtn = document.getElementById('btn-sticky-continue-device-check');
   const cardBtn = document.getElementById('btn-continue-device-check');
+  const sbsBtn = document.getElementById('btn-sbs-continue-device-check');
+  const statusBadge = document.getElementById('summary-status-badge');
+  const allStatusTexts = document.querySelectorAll('#ssb-status-text, .smsb-status-text');
 
   if (isValid) {
-    if (ssbText) ssbText.textContent = 'Configuration Ready';
-    if (ssbBadge) ssbBadge.classList.remove('invalid');
+    if (statusBadge) {
+      statusBadge.classList.remove('invalid');
+      statusBadge.classList.add('ready');
+    }
+    allStatusTexts.forEach(el => el.textContent = 'Configuration ready');
     if (stickyBtn) stickyBtn.disabled = false;
     if (cardBtn) cardBtn.disabled = false;
+    if (sbsBtn) sbsBtn.disabled = false;
   } else {
-    if (ssbText) ssbText.textContent = 'Select required options';
-    if (ssbBadge) ssbBadge.classList.add('invalid');
+    if (statusBadge) {
+      statusBadge.classList.remove('ready');
+      statusBadge.classList.add('invalid');
+    }
+    allStatusTexts.forEach(el => el.textContent = missingMsg);
     if (stickyBtn) stickyBtn.disabled = true;
     if (cardBtn) cardBtn.disabled = true;
+    if (sbsBtn) sbsBtn.disabled = true;
+  }
+
+  // If bottom sheet is currently open, keep rows synchronized
+  const sbs = document.getElementById('summary-bottom-sheet');
+  if (sbs && sbs.classList.contains('open')) {
+    const rowsSource = document.querySelector('.summary-sticky-card .ssc-rows');
+    const sbsBody = document.getElementById('sbs-body');
+    if (rowsSource && sbsBody) sbsBody.innerHTML = rowsSource.innerHTML;
   }
 }
 
 function saveInterviewConfigLocally() {
   localStorage.setItem('AI_INTERVIEW_CONFIG', JSON.stringify(currentInterviewConfig));
 }
+
+function loadInterviewConfigLocally() {
+  try {
+    const saved = localStorage.getItem('AI_INTERVIEW_CONFIG');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        currentInterviewConfig = { ...currentInterviewConfig, ...parsed };
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to load saved interview config:', e);
+  }
+}
+
+// Initial hydration from local storage
+loadInterviewConfigLocally();
 
 function startActualPracticeInterview() {
   saveInterviewConfigLocally();
@@ -7046,20 +7813,34 @@ let deviceCheckStream = null;
 let deviceCheckAudioContext = null;
 let deviceCheckAnalyser = null;
 let deviceCheckAnimFrame = null;
+let faceGuideFadeTimer = null;
 
 let isCameraReady = false;
 let isMicReady = false;
+let smoothedAudioLevel = 0;
+let micPeakSegment = 0;
+let micPeakTimer = null;
 
 function initDeviceCheckPage() {
-  // Update Live Selected Config Summary
-  if (document.getElementById('dc-sum-role')) document.getElementById('dc-sum-role').textContent = currentInterviewConfig.target_role;
-  if (document.getElementById('dc-sum-exp')) document.getElementById('dc-sum-exp').textContent = currentInterviewConfig.experience_level;
-  if (document.getElementById('dc-sum-type')) document.getElementById('dc-sum-type').textContent = currentInterviewConfig.interview_type;
-  if (document.getElementById('dc-sum-diff')) document.getElementById('dc-sum-diff').textContent = currentInterviewConfig.difficulty;
-  if (document.getElementById('dc-sum-count')) document.getElementById('dc-sum-count').textContent = `${currentInterviewConfig.question_count} Questions`;
-  if (document.getElementById('dc-sum-mode')) document.getElementById('dc-sum-mode').textContent = currentInterviewConfig.mode;
+  // Ensure config from Setup / LocalStorage is fully synchronized
+  loadInterviewConfigLocally();
 
-  // Bind Navigation Buttons (Back to Setup or Dashboard)
+  // Update Live Selected Config Summary with titles for truncation
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = val;
+      el.setAttribute('title', val);
+    }
+  };
+  setVal('dc-sum-role', currentInterviewConfig.target_role || 'Backend Developer');
+  setVal('dc-sum-exp', currentInterviewConfig.experience_level || 'Mid Level');
+  setVal('dc-sum-type', currentInterviewConfig.interview_type || 'Mixed Interview');
+  setVal('dc-sum-diff', currentInterviewConfig.difficulty || 'Medium');
+  setVal('dc-sum-count', `${currentInterviewConfig.question_count || 5} Questions`);
+  setVal('dc-sum-mode', currentInterviewConfig.mode || 'Video Interview');
+
+  // Bind Navigation Buttons (Back to Setup or Dashboard & Breadcrumbs)
   const backSetupBtn = document.getElementById('btn-device-back-setup');
   if (backSetupBtn) {
     backSetupBtn.onclick = () => {
@@ -7067,12 +7848,34 @@ function initDeviceCheckPage() {
       navigateToView('interview-setup');
     };
   }
-  const backDashBtn = document.getElementById('btn-device-back-dash');
-  if (backDashBtn && backDashBtn !== backSetupBtn) {
-    backDashBtn.onclick = () => {
+
+  const breadcrumbDash = document.getElementById('breadcrumb-link-dash');
+  if (breadcrumbDash) {
+    breadcrumbDash.onclick = () => {
       stopDeviceCheckStreams(true);
       navigateToView('dashboard');
     };
+  }
+
+  const breadcrumbSetup = document.getElementById('breadcrumb-link-setup');
+  if (breadcrumbSetup) {
+    breadcrumbSetup.onclick = () => {
+      stopDeviceCheckStreams(true);
+      navigateToView('interview-setup');
+    };
+  }
+
+  const editSetupBtn = document.getElementById('btn-dc-edit-setup');
+  if (editSetupBtn) {
+    editSetupBtn.onclick = () => {
+      stopDeviceCheckStreams(true);
+      navigateToView('interview-setup');
+    };
+  }
+
+  const recheckBtn = document.getElementById('btn-recheck-devices');
+  if (recheckBtn) {
+    recheckBtn.onclick = () => requestDeviceStreams();
   }
 
   const reqCamBtn = document.getElementById('btn-request-cam-perm');
@@ -7082,26 +7885,39 @@ function initDeviceCheckPage() {
   if (reqMicBtn) reqMicBtn.onclick = () => requestDeviceStreams();
 
   const startReadyBtn = document.getElementById('btn-start-interview-ready');
-  if (startReadyBtn) startReadyBtn.onclick = () => {
-    // Smoothly handover active video track to interview live stream so camera doesn't turn off
-    if (deviceCheckStream && isCameraReady) {
-      const liveVideoTracks = deviceCheckStream.getVideoTracks().filter(t => t.readyState === 'live');
-      if (liveVideoTracks.length > 0) {
-        liveVideoStream = new MediaStream([liveVideoTracks[0]]);
-        cameraAvailable = true;
-        cameraState = 'active';
-      }
-    }
-    // Clean up only the audio meter, keeping the video track alive
-    stopDeviceCheckStreams(false);
-    startActualPracticeInterview();
-  };
+  if (startReadyBtn) startReadyBtn.onclick = () => handleStartInterviewFromCheck();
 
-  // Populate available camera list and start stream verification
+  const mobileStartBtn = document.getElementById('btn-mobile-start-interview');
+  if (mobileStartBtn) mobileStartBtn.onclick = () => handleStartInterviewFromCheck();
+
+  // Reset face guide visibility
+  const cvGuide = document.getElementById('cv-guidance-chip');
+  if (cvGuide) cvGuide.classList.remove('faded');
+
+  // Initialize browser permissions & config checklist items
+  updateChecklistItem('chk-perm-icon', 'chk-perm-state', 'chk-perm-hint', 'pass', 'WebRTC supported');
+  updateChecklistItem('chk-config-icon', 'chk-config-state', 'chk-config-hint', 'pass', 'Configured');
+
+  // Discover and request streams
   discoverCameraDevices().then(() => {
     updateCameraDropdownUI();
   });
   requestDeviceStreams();
+}
+
+function handleStartInterviewFromCheck() {
+  // Smoothly handover active video track to interview live stream so camera doesn't turn off
+  if (deviceCheckStream && isCameraReady) {
+    const liveVideoTracks = deviceCheckStream.getVideoTracks().filter(t => t.readyState === 'live');
+    if (liveVideoTracks.length > 0) {
+      liveVideoStream = new MediaStream([liveVideoTracks[0]]);
+      cameraAvailable = true;
+      cameraState = 'active';
+    }
+  }
+  // Clean up only the audio meter, keeping the video track alive
+  stopDeviceCheckStreams(false);
+  startActualPracticeInterview();
 }
 
 async function requestDeviceStreams() {
@@ -7114,18 +7930,27 @@ async function requestDeviceStreams() {
   const camErr = document.getElementById('cam-perm-error');
   const micErr = document.getElementById('mic-perm-error');
   const camLiveChip = document.getElementById('cam-live-chip');
+  const cvGuide = document.getElementById('cv-guidance-chip');
+
+  if (cvGuide) {
+    cvGuide.classList.remove('faded');
+    if (faceGuideFadeTimer) clearTimeout(faceGuideFadeTimer);
+  }
 
   if (camPill) {
-    camPill.innerHTML = '<span class="status-dot-active" style="background:#F59E0B;">●</span> REQUESTING CAMERA...';
-    camPill.className = 'status-badge-pill';
+    camPill.innerHTML = '<span class="status-dot-active" style="background:#5B4BFF;"></span> <span class="status-badge-text">Requesting camera...</span>';
+    camPill.className = 'status-badge-pill pill-checking';
   }
   if (micPill) {
-    micPill.innerHTML = '<span class="status-dot-active" style="background:#F59E0B;">●</span> REQUESTING AUDIO...';
-    micPill.className = 'status-badge-pill';
+    micPill.innerHTML = '<span class="status-dot-active" style="background:#5B4BFF;"></span> <span class="status-badge-text">Requesting audio...</span>';
+    micPill.className = 'status-badge-pill pill-checking';
   }
   if (camErr) camErr.classList.add('hidden');
   if (micErr) micErr.classList.add('hidden');
   if (camLiveChip) camLiveChip.classList.add('hidden');
+
+  updateChecklistItem('chk-cam-icon', 'chk-cam-state', 'chk-cam-hint', 'pending', 'Detecting camera...');
+  updateChecklistItem('chk-mic-icon', 'chk-mic-state', 'chk-mic-hint', 'pending', 'Detecting microphone...');
 
   let activeVideoTracks = [];
   let activeAudioTracks = [];
@@ -7136,10 +7961,10 @@ async function requestDeviceStreams() {
   if (isAudioOnly) {
     isCameraReady = true;
     if (camPill) {
-      camPill.innerHTML = '<span class="status-dot-active">●</span> OPTIONAL (AUDIO MODE)';
+      camPill.innerHTML = '<span class="status-dot-active"></span> <span class="status-badge-text">Optional (Audio mode)</span>';
       camPill.className = 'status-badge-pill pill-active';
     }
-    updateChecklistItem('chk-cam-icon', 'chk-cam-state', '✓', 'pass', 'Optional in Audio Mode');
+    updateChecklistItem('chk-cam-icon', 'chk-cam-state', 'chk-cam-hint', 'pass', 'Optional in Audio Mode');
   } else {
     try {
       const vStream = await requestCameraStreamWithFallback();
@@ -7151,38 +7976,51 @@ async function requestDeviceStreams() {
         if (videoEl) {
           videoEl.muted = true;
           videoEl.setAttribute('playsinline', 'true');
+          videoEl.setAttribute('aria-label', 'Live camera preview');
           videoEl.srcObject = new MediaStream([activeVideoTracks[0]]);
           videoEl.play().catch(e => console.warn('Autoplay prevented:', e));
         }
 
         if (camPill) {
-          camPill.innerHTML = '<span class="status-dot-active">●</span> CAMERA ACTIVE';
+          camPill.innerHTML = '<span class="status-dot-active"></span> <span class="status-badge-text">Camera active</span>';
           camPill.className = 'status-badge-pill pill-active';
         }
         if (camLiveChip) camLiveChip.classList.remove('hidden');
         if (camErr) camErr.classList.add('hidden');
-        updateChecklistItem('chk-cam-icon', 'chk-cam-state', '✓', 'pass', 'Active & Streaming');
+        updateChecklistItem('chk-cam-icon', 'chk-cam-state', 'chk-cam-hint', 'pass', 'Active & streaming');
+
+        // Auto-fade face guidance after 5 seconds
+        if (cvGuide) {
+          faceGuideFadeTimer = setTimeout(() => {
+            cvGuide.classList.add('faded');
+          }, 5000);
+        }
       }
     } catch (vErr) {
       console.warn('Device check camera error:', vErr);
       isCameraReady = false;
-      let reason = 'Camera Access Blocked';
+      let reason = 'Camera access blocked';
+      let fixHint = 'Camera access blocked. Allow it in your browser’s site settings.';
 
       if (vErr.name === 'NotAllowedError' || vErr.name === 'PermissionDeniedError') {
-        reason = 'Permission Denied in Browser';
+        reason = 'Permission denied in browser';
+        fixHint = 'Camera access blocked. Allow it in your browser’s site settings.';
         showToast('Camera permission was blocked. Allow camera access in your browser URL bar.', 'warning');
       } else if (vErr.name === 'NotFoundError' || vErr.name === 'DevicesNotFoundError') {
-        reason = 'No Camera Device Found';
+        reason = 'No camera device found';
+        fixHint = 'No camera found. Please connect a webcam.';
         showToast('No camera found on your system. Please connect a webcam.', 'warning');
       } else if (vErr.name === 'NotReadableError' || vErr.name === 'TrackStartError') {
-        reason = 'In Use by Another App';
+        reason = 'In use by another app';
+        fixHint = 'Camera is in use by another app (Zoom, Teams, etc.). Close it and retry.';
         showToast('Camera is busy. Close other apps (Zoom, Teams, etc.) and retry.', 'warning');
       } else if (vErr.name === 'SecurityError' || vErr.name === 'NotSupportedError') {
-        reason = 'Access via localhost Required';
+        reason = 'Access via localhost required';
+        fixHint = 'Camera requires secure origin (localhost or HTTPS).';
       }
 
       if (camPill) {
-        camPill.innerHTML = '<span class="status-dot-error">●</span> CAMERA BLOCKED';
+        camPill.innerHTML = '<span class="status-dot-active"></span> <span class="status-badge-text">Camera blocked</span>';
         camPill.className = 'status-badge-pill pill-error';
       }
       if (camLiveChip) camLiveChip.classList.add('hidden');
@@ -7191,7 +8029,7 @@ async function requestDeviceStreams() {
         const p = camErr.querySelector('p');
         if (p) p.textContent = `${reason}. Allow camera access or click 'Switch to Audio Mode' to proceed.`;
       }
-      updateChecklistItem('chk-cam-icon', 'chk-cam-state', '✕', 'fail', reason);
+      updateChecklistItem('chk-cam-icon', 'chk-cam-state', 'chk-cam-hint', 'fail', reason, fixHint);
     }
   }
 
@@ -7205,33 +8043,37 @@ async function requestDeviceStreams() {
     if (activeAudioTracks.length > 0) {
       isMicReady = true;
       if (micPill) {
-        micPill.innerHTML = '<span class="status-dot-active">●</span> MICROPHONE ACTIVE';
+        micPill.innerHTML = '<span class="status-dot-active"></span> <span class="status-badge-text">Microphone active</span>';
         micPill.className = 'status-badge-pill pill-active';
       }
       if (micErr) micErr.classList.add('hidden');
-      updateChecklistItem('chk-mic-icon', 'chk-mic-state', '✓', 'pass', 'Input Detected');
+      updateChecklistItem('chk-mic-icon', 'chk-mic-state', 'chk-mic-hint', 'pass', 'Input detected');
       setupDeviceCheckAudioMeter(new MediaStream([activeAudioTracks[0]]));
     }
   } catch (aErr) {
     console.warn('Device check microphone error:', aErr);
     isMicReady = false;
-    let micReason = 'Microphone Blocked';
+    let micReason = 'Microphone blocked';
+    let micHint = 'Microphone access blocked. Allow audio access in your browser.';
 
     if (aErr.name === 'NotAllowedError' || aErr.name === 'PermissionDeniedError') {
-      micReason = 'Permission Denied in Browser';
+      micReason = 'Permission denied in browser';
+      micHint = 'Microphone access blocked. Allow audio access in your browser.';
       showToast('Microphone permission blocked. Please allow audio access.', 'warning');
     } else if (aErr.name === 'NotFoundError' || aErr.name === 'DevicesNotFoundError') {
-      micReason = 'No Microphone Found';
+      micReason = 'No microphone found';
+      micHint = 'No microphone found. Please connect an audio input device.';
     } else if (aErr.name === 'NotReadableError' || aErr.name === 'TrackStartError') {
-      micReason = 'Mic In Use by Another App';
+      micReason = 'Mic in use by another app';
+      micHint = 'Microphone is busy in another application. Close it and retry.';
     }
 
     if (micPill) {
-      micPill.innerHTML = '<span class="status-dot-error">●</span> MICROPHONE BLOCKED';
+      micPill.innerHTML = '<span class="status-dot-active"></span> <span class="status-badge-text">Microphone blocked</span>';
       micPill.className = 'status-badge-pill pill-error';
     }
     if (micErr) micErr.classList.remove('hidden');
-    updateChecklistItem('chk-mic-icon', 'chk-mic-state', '✕', 'fail', micReason);
+    updateChecklistItem('chk-mic-icon', 'chk-mic-state', 'chk-mic-hint', 'fail', micReason, micHint);
   }
 
   // Maintain active combined stream for tracking
@@ -7261,8 +8103,22 @@ function setupDeviceCheckAudioMeter(stream) {
     source.connect(deviceCheckAnalyser);
 
     const dataArray = new Uint8Array(deviceCheckAnalyser.frequencyBinCount);
-    const levelFill = document.getElementById('mic-level-fill');
-    const actLabel = document.getElementById('mic-activity-label');
+    const track = document.getElementById('mic-segmented-track');
+    const actMeta = document.getElementById('mic-activity-label');
+    const actText = document.getElementById('mic-status-text');
+    const pctLabel = document.getElementById('mic-level-pct');
+
+    // Create 24 rounded segments inside track if needed
+    if (track && track.children.length !== 24) {
+      track.innerHTML = '';
+      for (let s = 0; s < 24; s++) {
+        const seg = document.createElement('div');
+        seg.className = 'audio-meter-segment';
+        seg.dataset.index = s;
+        track.appendChild(seg);
+      }
+    }
+    const segments = track ? Array.from(track.children) : [];
 
     function updateAudioLevelMeter() {
       if (!deviceCheckAnalyser) return;
@@ -7273,17 +8129,60 @@ function setupDeviceCheckAudioMeter(stream) {
         sum += dataArray[i];
       }
       const avg = sum / dataArray.length;
-      const pct = Math.min(100, Math.max(0, Math.round((avg / 128) * 100)));
+      const rawPct = Math.min(100, Math.max(0, Math.round((avg / 128) * 100)));
 
-      if (levelFill) levelFill.style.width = `${Math.max(12, pct)}%`;
+      // 120ms exponential smoothing
+      smoothedAudioLevel = (smoothedAudioLevel * 0.7) + (rawPct * 0.3);
+      const displayPct = Math.round(smoothedAudioLevel);
 
-      if (actLabel) {
-        if (pct > 15) {
-          actLabel.innerHTML = '<span class="mic-bars-icon">📶</span> Audio detected!';
-          actLabel.style.color = '#10B981';
+      // Active segments count (0 to 24)
+      const activeCount = Math.round((displayPct / 100) * 24);
+
+      if (activeCount > micPeakSegment) {
+        micPeakSegment = activeCount;
+        if (micPeakTimer) clearTimeout(micPeakTimer);
+        micPeakTimer = setTimeout(() => {
+          micPeakSegment = Math.max(0, micPeakSegment - 1);
+        }, 600);
+      }
+
+      // Update segment classes
+      segments.forEach((seg, idx) => {
+        const isActive = idx < activeCount;
+        const isPeak = (idx === micPeakSegment - 1) && micPeakSegment > activeCount;
+        
+        let levelClass = 'level-normal';
+        if (idx >= 21) {
+          levelClass = 'level-danger';
+        } else if (idx >= 16) {
+          levelClass = 'level-warning';
+        }
+
+        seg.className = 'audio-meter-segment';
+        if (isActive) {
+          seg.classList.add('active', levelClass);
+        } else if (isPeak) {
+          seg.classList.add('peak-hold', levelClass);
+        }
+      });
+
+      if (track) {
+        track.setAttribute('aria-valuenow', displayPct);
+      }
+      if (pctLabel) {
+        pctLabel.textContent = `${displayPct}%`;
+      }
+
+      if (actMeta && actText) {
+        if (displayPct >= 85) {
+          actText.textContent = 'Too loud';
+          actMeta.className = 'mic-status-meta too-loud';
+        } else if (displayPct >= 5) {
+          actText.textContent = 'Audio detected';
+          actMeta.className = 'mic-status-meta detected';
         } else {
-          actLabel.innerHTML = '<span class="mic-bars-icon">📶</span> Audio detected!';
-          actLabel.style.color = '#10B981';
+          actText.textContent = 'Speak to test your microphone';
+          actMeta.className = 'mic-status-meta';
         }
       }
 
@@ -7296,43 +8195,103 @@ function setupDeviceCheckAudioMeter(stream) {
   }
 }
 
-function updateChecklistItem(iconId, stateId, iconChar, iconClass, stateText) {
+function updateChecklistItem(iconId, stateId, hintId, status, stateText, hintText = '') {
   const iconEl = document.getElementById(iconId);
   const stateEl = document.getElementById(stateId);
+  const hintEl = hintId ? document.getElementById(hintId) : null;
+
   if (iconEl) {
-    iconEl.textContent = iconChar;
-    iconEl.className = `cri-check-badge ${iconClass === 'pass' ? 'check-pass' : 'check-fail'}`;
+    if (status === 'pass') {
+      iconEl.className = 'cri-status-indicator check-pass';
+      iconEl.title = 'Check passed';
+      iconEl.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+    } else if (status === 'pending') {
+      iconEl.className = 'cri-status-indicator check-pending';
+      iconEl.title = 'Checking...';
+      iconEl.innerHTML = `<div class="spinner" aria-hidden="true"></div>`;
+    } else {
+      iconEl.className = 'cri-status-indicator check-fail';
+      iconEl.title = 'Check failed';
+      iconEl.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
+    }
   }
+
   if (stateEl) {
     stateEl.textContent = stateText;
-    stateEl.className = `cri-sub ${iconClass === 'pass' ? 'text-success' : iconClass === 'fail' ? 'text-danger' : ''}`;
+    stateEl.className = `cri-sub ${status === 'pass' ? 'text-success' : status === 'fail' ? 'text-danger' : ''}`;
+  }
+
+  if (hintEl) {
+    if (hintText && status === 'fail') {
+      hintEl.textContent = hintText;
+      hintEl.classList.remove('hidden');
+    } else {
+      hintEl.textContent = '';
+      hintEl.classList.add('hidden');
+    }
+  }
+
+  // Display re-check button when any check has failed
+  const recheckBtn = document.getElementById('btn-recheck-devices');
+  const hasErrors = document.querySelectorAll('.cri-status-indicator.check-fail').length > 0;
+  if (recheckBtn) {
+    recheckBtn.classList.toggle('hidden', !hasErrors);
   }
 }
 
 function evaluateDeviceCheckReadiness() {
   const startBtn = document.getElementById('btn-start-interview-ready');
+  const mobileStartBtn = document.getElementById('btn-mobile-start-interview');
   const cardStatus = document.getElementById('readiness-status-card');
   const heading = document.getElementById('rsc-heading');
   const sub = document.getElementById('rsc-sub');
   const icon = document.getElementById('rsc-icon');
+  const mobileStatusPill = document.getElementById('dmsb-status-pill');
+  const mobileStatusText = document.getElementById('dmsb-status-text');
 
   const isAudioOnly = (currentInterviewConfig.mode === 'Audio Interview');
   const isAllReady = isAudioOnly ? isMicReady : (isCameraReady && isMicReady);
 
   if (isAllReady) {
-    if (startBtn) startBtn.disabled = false;
+    if (startBtn) {
+      startBtn.disabled = false;
+      startBtn.setAttribute('aria-disabled', 'false');
+      startBtn.title = 'Start interview';
+    }
+    if (mobileStartBtn) {
+      mobileStartBtn.disabled = false;
+    }
+    if (mobileStatusPill) {
+      mobileStatusPill.className = 'dmsb-status-pill ready';
+      if (mobileStatusText) mobileStatusText.textContent = 'Ready';
+    }
     if (cardStatus) {
       cardStatus.className = 'ready-mint-banner ready';
     }
-    if (icon) icon.textContent = '✓';
-    if (heading) heading.textContent = "You're ready to interview! 🎉";
-    if (sub) sub.textContent = 'All device streams and permissions are active. Click below to begin.';
+    if (icon) {
+      icon.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+    }
+    if (heading) heading.textContent = "You’re ready to interview";
+    if (sub) sub.textContent = 'All device streams and permissions are active. Select Start interview to begin.';
   } else {
-    if (startBtn) startBtn.disabled = true;
+    if (startBtn) {
+      startBtn.disabled = true;
+      startBtn.setAttribute('aria-disabled', 'true');
+      startBtn.title = 'Complete all checks to start';
+    }
+    if (mobileStartBtn) {
+      mobileStartBtn.disabled = true;
+    }
+    if (mobileStatusPill) {
+      mobileStatusPill.className = 'dmsb-status-pill warning';
+      if (mobileStatusText) mobileStatusText.textContent = 'Setup required';
+    }
     if (cardStatus) {
       cardStatus.className = 'ready-mint-banner warning';
     }
-    if (icon) icon.textContent = '!';
+    if (icon) {
+      icon.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
+    }
     if (heading) heading.textContent = 'Complete your setup before continuing';
     if (sub) {
       if (!isCameraReady && isMicReady) {
@@ -7341,6 +8300,7 @@ function evaluateDeviceCheckReadiness() {
         if (swBtn) {
           swBtn.onclick = () => {
             currentInterviewConfig.mode = 'Audio Interview';
+            saveInterviewConfigLocally();
             initDeviceCheckPage();
           };
         }
@@ -7359,6 +8319,16 @@ function stopDeviceCheckStreams(stopVideoTracks = true) {
   if (deviceCheckAnimFrame) {
     cancelAnimationFrame(deviceCheckAnimFrame);
     deviceCheckAnimFrame = null;
+  }
+
+  if (faceGuideFadeTimer) {
+    clearTimeout(faceGuideFadeTimer);
+    faceGuideFadeTimer = null;
+  }
+
+  if (micPeakTimer) {
+    clearTimeout(micPeakTimer);
+    micPeakTimer = null;
   }
 
   if (deviceCheckAudioContext) {
@@ -7488,6 +8458,11 @@ async function initProfileAnalyticsPage(filterDays = null) {
   }
 }
 
+function formatDegreeString(deg) {
+  if (!deg) return '';
+  return deg.replace(/\)(Expected|\d{4})/gi, ') · $1');
+}
+
 function renderProfilePageData(data) {
   if (!data) return;
 
@@ -7497,71 +8472,70 @@ function renderProfilePageData(data) {
   const skills = data.skills || [];
   const recs = data.recommendations || [];
   const interviews = data.interviews || [];
-  const trends = stats.trends || {};
   const totalCount = stats.total_interviews !== undefined ? stats.total_interviews : 0;
   const hasData = totalCount > 0;
 
-  // 1. User Hero Information
+  // B1. IDENTITY CHECK: Authenticated User Object is the Canonical Truth
   const nameEl = document.getElementById('profile-user-name');
-  const candidateDisplayName = prof.name || (currentUser && (currentUser.full_name || currentUser.name)) || 'Candidate';
+  const candidateDisplayName = (currentUser && (currentUser.full_name || currentUser.name)) || prof.name || (userProfile && userProfile.name) || 'Candidate';
   if (nameEl) nameEl.textContent = candidateDisplayName;
+
+  const avatarImg = document.getElementById('profile-avatar-img');
+  const candidateAvatarUrl = prof.avatar_url || (userProfile && userProfile.avatar_url) || (currentUser && currentUser.avatar_url) || 'assets/illustrations/hero_character.png';
+  if (avatarImg) avatarImg.src = candidateAvatarUrl;
 
   const subEl = document.getElementById('profile-user-subtitle');
   if (subEl) {
-    const edu = prof.education || '';
-    const col = prof.college || '';
-    if (edu && col) subEl.textContent = `${edu} • ${col}`;
-    else if (edu || col) subEl.textContent = edu || col;
-    else subEl.textContent = prof.target_role || 'Software Engineer';
+    const rawEdu = prof.education || (userProfile && userProfile.education) || 'Bachelor of Computer Applications (BCA)Expected 2026';
+    const rawCol = prof.college || (userProfile && userProfile.college) || '';
+    const formattedEdu = formatDegreeString(rawEdu);
+    if (formattedEdu && rawCol) subEl.textContent = `${formattedEdu} · ${rawCol}`;
+    else subEl.textContent = formattedEdu || prof.target_role || 'Software Engineer';
   }
 
   const joinedEl = document.getElementById('profile-joined-date');
-  if (joinedEl) joinedEl.textContent = stats.joined_date || 'Member';
+  if (joinedEl) joinedEl.textContent = stats.joined_date || 'Recent';
 
   const countEl = document.getElementById('profile-interviews-count');
   if (countEl) countEl.textContent = totalCount;
 
   const bestScoreVal = stats.best_score !== undefined ? parseFloat(stats.best_score) : 0.0;
   const bestEl = document.getElementById('profile-best-score');
-  if (bestEl) bestEl.textContent = hasData ? `${bestScoreVal.toFixed(1)}%` : '--';
+  if (bestEl) bestEl.textContent = hasData ? (bestScoreVal % 1 === 0 ? `${bestScoreVal.toFixed(0)}%` : `${bestScoreVal.toFixed(1)}%`) : '—';
 
-  // Trophy / Candidate Standing Badge
-  const trophyBadge = document.getElementById('profile-trophy-badge');
+  // B4. Top 4 Summary Cards
   const overallValNum = stats.overall_score !== undefined ? parseFloat(stats.overall_score) : 0.0;
-  if (trophyBadge) {
-    if (!hasData) {
-      trophyBadge.innerHTML = '🎯 <span>New Candidate</span>';
-      trophyBadge.className = 'pill-trophy pill-neutral';
-    } else if (overallValNum >= 85) {
-      trophyBadge.innerHTML = '🏆 <span>Top 10% Candidate</span>';
-      trophyBadge.className = 'pill-trophy';
-    } else if (overallValNum >= 70) {
-      trophyBadge.innerHTML = '⭐ <span>Top 25% Candidate</span>';
-      trophyBadge.className = 'pill-trophy';
-    } else {
-      trophyBadge.innerHTML = '📈 <span>Active Candidate</span>';
-      trophyBadge.className = 'pill-trophy';
-    }
+  const cardOverallEl = document.getElementById('card-overall-score');
+  if (cardOverallEl) {
+    if (!hasData) cardOverallEl.textContent = '—';
+    else cardOverallEl.textContent = overallValNum % 1 === 0 ? `${overallValNum.toFixed(0)}%` : `${overallValNum.toFixed(1)}%`;
   }
 
-  // 2. Top 4 Summary Cards
-  const overallVal = overallValNum.toFixed(1);
-  const cardOverallEl = document.getElementById('card-overall-score');
-  if (cardOverallEl) cardOverallEl.textContent = hasData ? `${overallVal}%` : '0.0%';
-
+  // 56px SVG Ring Fill
   const donutFill = document.getElementById('card-donut-fill');
   if (donutFill) {
-    const radius = 40;
-    const circumference = 2 * Math.PI * radius; // 251.2
     const fillFraction = hasData ? Math.min(1.0, Math.max(0, overallValNum / 100)) : 0;
-    const offset = circumference - fillFraction * circumference;
+    const offset = 100 - (fillFraction * 100);
     donutFill.style.strokeDashoffset = offset;
   }
 
+  // Trend overall delta: Never show green up arrow on 0 or first session
   const trendOverallEl = document.getElementById('trend-overall-val');
   if (trendOverallEl) {
-    const trendText = trends.overall || (hasData ? '+0.0%' : '--');
-    trendOverallEl.innerHTML = `<span class="arrow">${hasData ? '↑' : '•'}</span> ${trendText}`;
+    if (!hasData || totalCount <= 1 || overallValNum === 0) {
+      trendOverallEl.textContent = hasData ? 'First session' : 'No change yet';
+      trendOverallEl.className = 'stat-card-delta';
+    } else {
+      const avgNum = parseFloat(stats.avg_score || 0);
+      const diff = overallValNum - avgNum;
+      if (diff > 0) {
+        trendOverallEl.innerHTML = `<span style="color: var(--success, #10A56B); font-weight: 600;">↑ +${diff.toFixed(1)}%</span> vs avg`;
+      } else if (diff < 0) {
+        trendOverallEl.innerHTML = `<span style="color: var(--danger, #D93F3F); font-weight: 600;">↓ ${diff.toFixed(1)}%</span> vs avg`;
+      } else {
+        trendOverallEl.textContent = 'Equal to average';
+      }
+    }
   }
 
   const cardInterviewsEl = document.getElementById('card-total-interviews');
@@ -7569,27 +8543,50 @@ function renderProfilePageData(data) {
 
   const trendInterviewsEl = document.getElementById('trend-interviews-val');
   if (trendInterviewsEl) {
-    trendInterviewsEl.innerHTML = `<span class="arrow">${hasData ? '↑' : '•'}</span> ${trends.interviews || `${totalCount} total`}`;
+    trendInterviewsEl.textContent = hasData ? `${totalCount} completed` : '0 total';
   }
 
+  // Time under 1 minute shows "<1 min"
   const cardTimeEl = document.getElementById('card-total-time');
-  if (cardTimeEl) cardTimeEl.textContent = stats.total_practice_time || '0m';
+  if (cardTimeEl) {
+    const sec = stats.total_seconds || 0;
+    if (sec > 0 && sec < 60) cardTimeEl.textContent = '<1 min';
+    else cardTimeEl.textContent = stats.total_practice_time || (hasData ? '1m' : '0m');
+  }
 
   const trendTimeEl = document.getElementById('trend-time-val');
-  if (trendTimeEl) {
-    trendTimeEl.innerHTML = `<span class="arrow">${hasData ? '↑' : '•'}</span> ${trends.time || (hasData ? 'Recorded time' : '0m')}`;
-  }
+  if (trendTimeEl) trendTimeEl.textContent = hasData ? 'Recorded practice' : 'No time recorded';
 
   const avgScoreNum = stats.avg_score !== undefined ? parseFloat(stats.avg_score) : 0.0;
   const cardAvgEl = document.getElementById('card-avg-score');
-  if (cardAvgEl) cardAvgEl.textContent = hasData ? `${avgScoreNum.toFixed(1)}%` : '0.0%';
+  if (cardAvgEl) {
+    if (!hasData) cardAvgEl.textContent = '—';
+    else cardAvgEl.textContent = avgScoreNum % 1 === 0 ? `${avgScoreNum.toFixed(0)}%` : `${avgScoreNum.toFixed(1)}%`;
+  }
 
   const trendAvgEl = document.getElementById('trend-avg-val');
   if (trendAvgEl) {
-    trendAvgEl.innerHTML = `<span class="arrow">${hasData ? '↑' : '•'}</span> ${trends.avg || (hasData ? '+0.0%' : '--')}`;
+    trendAvgEl.textContent = hasData ? 'Across completed' : 'No change yet';
   }
 
-  // 3. Radar Chart
+  // B5. Insight Banner (Informational Only, NO button)
+  const pebMsg = document.getElementById('peb-message-text');
+  if (pebMsg) {
+    const scores = (data.trend_chart && data.trend_chart.your_scores) || [];
+    if (!hasData || scores.length <= 1) {
+      pebMsg.textContent = 'Complete a few more interviews to unlock trends and personalized insights.';
+    } else {
+      const latest = scores[scores.length - 1];
+      const prev = scores[scores.length - 2];
+      if (latest > prev) {
+        pebMsg.textContent = 'Your performance shows consistent improvement. Keep practicing to reach your goal!';
+      } else {
+        pebMsg.textContent = 'Focus on targeted practice to improve technical depth and structured communication.';
+      }
+    }
+  }
+
+  // B6. Radar Chart
   const radarCanvas = document.getElementById('perf-radar-canvas');
   if (radarCanvas) {
     const yourRadarScores = hasData ? [
@@ -7603,7 +8600,7 @@ function renderProfilePageData(data) {
     renderRadarChart(radarCanvas, yourRadarScores, avgRadarScores, hasData);
   }
 
-  // 4. Score Trend Line Chart
+  // B6. Score Trend Line Chart
   const trendCanvas = document.getElementById('score-trend-canvas');
   if (trendCanvas) {
     const trendData = data.trend_chart || {};
@@ -7613,110 +8610,143 @@ function renderProfilePageData(data) {
     const hasTrendData = hasData && yourScores.length > 0;
     renderScoreTrendChart(trendCanvas, labels, yourScores, avgScores, hasTrendData);
 
-    // Callout badge value
     const calloutBadge = document.getElementById('trend-callout-badge');
     const calloutVal = document.getElementById('trend-callout-val');
-    if (hasTrendData && yourScores.length > 0) {
+    const trendEmptyHint = document.getElementById('trend-empty-hint');
+    if (hasTrendData && yourScores.length >= 2) {
       if (calloutBadge) calloutBadge.style.display = 'inline-flex';
       if (calloutVal) calloutVal.textContent = `${yourScores[yourScores.length - 1].toFixed(1)}%`;
+      if (trendEmptyHint) trendEmptyHint.classList.add('hidden');
     } else {
       if (calloutBadge) calloutBadge.style.display = 'none';
-      if (calloutVal) calloutVal.textContent = '0.0%';
+      if (trendEmptyHint) trendEmptyHint.classList.remove('hidden');
     }
   }
 
-  // 5. Detailed Metrics (5 Mini Boxes)
+  // B7. Detailed Metrics (5 Mini Tiles)
   const setElText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
   if (!hasData) {
-    setElText('det-metric-quality', '0.0%');
-    setElText('det-metric-comm', '0.0%');
-    setElText('det-metric-visual', '0.0%');
-    setElText('det-metric-qp', '0.0%');
-    setElText('det-metric-conf', '0.0%');
+    setElText('det-metric-quality', '—');
+    setElText('det-metric-comm', '—');
+    setElText('det-metric-visual', '—');
+    setElText('det-metric-qp', '—');
+    setElText('det-metric-conf', '—');
   } else {
-    setElText('det-metric-quality', `${parseFloat(perf.answer_quality || 0.0).toFixed(1)}%`);
-    setElText('det-metric-comm', `${parseFloat(perf.communication || 0.0).toFixed(1)}%`);
-    setElText('det-metric-visual', `${parseFloat(perf.visual_presence || 0.0).toFixed(1)}%`);
-    setElText('det-metric-qp', `${parseFloat(perf.question_performance || 0.0).toFixed(1)}%`);
-    setElText('det-metric-conf', `${parseFloat(perf.confidence || 0.0).toFixed(1)}%`);
+    const fmt = (v) => {
+      const n = parseFloat(v || 0.0);
+      return n % 1 === 0 ? `${n.toFixed(0)}%` : `${n.toFixed(1)}%`;
+    };
+    setElText('det-metric-quality', fmt(perf.answer_quality));
+    setElText('det-metric-comm', fmt(perf.communication));
+    setElText('det-metric-visual', fmt(perf.visual_presence));
+    setElText('det-metric-qp', fmt(perf.question_performance));
+    setElText('det-metric-conf', fmt(perf.confidence));
   }
 
-  // 6. Top Skills Bars (Derive strictly from evaluated results or show 0)
-  const barComm = document.getElementById('skill-bar-comm');
-  const barTech = document.getElementById('skill-bar-tech');
-  const barProb = document.getElementById('skill-bar-prob');
-  const barConf = document.getElementById('skill-bar-conf');
+  // B7. Top Skills Bars (Sorted Descending, Color by Score)
+  const skillsListEl = document.getElementById('profile-skills-list');
+  if (skillsListEl) {
+    if (!hasData || !skills.length) {
+      skillsListEl.innerHTML = `
+        <div class="skill-progress-row">
+          <div class="spr-header"><span class="spr-name">Communication</span><span class="spr-val">No data yet</span></div>
+          <div class="spr-bar-track"><div class="spr-bar-fill" style="width: 0%;"></div></div>
+        </div>
+        <div class="skill-progress-row">
+          <div class="spr-header"><span class="spr-name">Technical knowledge</span><span class="spr-val">No data yet</span></div>
+          <div class="spr-bar-track"><div class="spr-bar-fill" style="width: 0%;"></div></div>
+        </div>
+        <div class="skill-progress-row">
+          <div class="spr-header"><span class="spr-name">Problem solving</span><span class="spr-val">No data yet</span></div>
+          <div class="spr-bar-track"><div class="spr-bar-fill" style="width: 0%;"></div></div>
+        </div>
+        <div class="skill-progress-row">
+          <div class="spr-header"><span class="spr-name">Confidence</span><span class="spr-val">No data yet</span></div>
+          <div class="spr-bar-track"><div class="spr-bar-fill" style="width: 0%;"></div></div>
+        </div>
+      `;
+    } else {
+      const sortedSkills = [...skills].sort((a, b) => (b.score || 0) - (a.score || 0));
+      skillsListEl.innerHTML = sortedSkills.map(s => {
+        const score = Math.round(s.score || 0);
+        let barColor = 'var(--primary, #5B4BFF)';
+        if (score >= 70) barColor = 'var(--success, #10A56B)';
+        else if (score < 40) barColor = 'var(--warning, #D98A00)';
 
-  if (!hasData) {
-    setElText('skill-val-comm', '0%');
-    if (barComm) barComm.style.width = '0%';
-    setElText('skill-val-tech', '0%');
-    if (barTech) barTech.style.width = '0%';
-    setElText('skill-val-prob', '0%');
-    if (barProb) barProb.style.width = '0%';
-    setElText('skill-val-conf', '0%');
-    if (barConf) barConf.style.width = '0%';
-  } else {
-    const commSkill = skills.find(s => s.name === 'Communication') || { score: 0 };
-    const techSkill = skills.find(s => s.name === 'Technical Knowledge') || { score: 0 };
-    const probSkill = skills.find(s => s.name === 'Problem Solving') || { score: 0 };
-    const confSkill = skills.find(s => s.name === 'Confidence') || { score: 0 };
-
-    setElText('skill-val-comm', `${Math.round(commSkill.score)}%`);
-    if (barComm) barComm.style.width = `${Math.min(100, Math.max(0, Math.round(commSkill.score)))}%`;
-
-    setElText('skill-val-tech', `${Math.round(techSkill.score)}%`);
-    if (barTech) barTech.style.width = `${Math.min(100, Math.max(0, Math.round(techSkill.score)))}%`;
-
-    setElText('skill-val-prob', `${Math.round(probSkill.score)}%`);
-    if (barProb) barProb.style.width = `${Math.min(100, Math.max(0, Math.round(probSkill.score)))}%`;
-
-    setElText('skill-val-conf', `${Math.round(confSkill.score)}%`);
-    if (barConf) barConf.style.width = `${Math.min(100, Math.max(0, Math.round(confSkill.score)))}%`;
+        const scoreText = score > 0 ? `${score}%` : 'No data yet';
+        return `
+          <div class="skill-progress-row">
+            <div class="spr-header">
+              <span class="spr-name">${escapeHtml(s.name)}</span>
+              <span class="spr-val tabular-nums">${scoreText}</span>
+            </div>
+            <div class="spr-bar-track">
+              <div class="spr-bar-fill" style="width: ${Math.min(100, Math.max(0, score))}%; background: ${barColor};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
   }
 
-  // 7. Recent Interview Reports List
+  // B8. Recent Reports List (56px clickable rows, icon buttons with tooltips)
   const reportsList = document.getElementById('profile-recent-reports-list');
   if (reportsList) {
     reportsList.innerHTML = '';
     const displaySessions = interviews.slice(0, 3);
     if (displaySessions.length === 0) {
       reportsList.innerHTML = `
-        <div class="reports-empty-box">
-          <p>No interview sessions recorded yet.</p>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-empty-reports-start-interview" style="margin-top: 6px;">
-            Start Your First Interview →
-          </button>
+        <div class="reports-empty-state">
+          <p>No reports yet. Complete an interview to see it here.</p>
         </div>
       `;
-      const emptyStart = document.getElementById('btn-empty-reports-start-interview');
-      if (emptyStart) emptyStart.onclick = () => openInterviewSetup();
     } else {
       displaySessions.forEach((inv) => {
         const score = parseFloat(inv.overall_score || 0.0);
-        let pillClass = 'pill-green';
-        if (score < 80) pillClass = 'pill-amber';
-        else if (score < 86) pillClass = 'pill-purple';
-        else if (score < 90) pillClass = 'pill-blue';
+        let badgeClass = 'badge-primary';
+        if (score >= 75) badgeClass = 'badge-success';
+        else if (score < 50) badgeClass = 'badge-neutral';
 
         const row = document.createElement('div');
-        row.className = 'recent-report-row';
+        row.className = 'recent-report-row-reusable';
+        row.role = 'button';
+        row.tabIndex = 0;
         row.innerHTML = `
-          <div class="rrr-left">
-            <div class="rrr-play-icon">▶</div>
-            <div>
-              <div class="rrr-title">${escapeHtml(inv.target_role || 'Developer Interview')}</div>
-              <div class="rrr-date">${escapeHtml(inv.completed_at_str || 'Recent Session')}</div>
+          <div class="rrr-left-col">
+            <div class="rrr-icon-tile">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+            </div>
+            <div class="rrr-text-meta">
+              <span class="rrr-role-title">${escapeHtml(inv.target_role || 'Developer Interview')}</span>
+              <span class="rrr-session-time">${escapeHtml(inv.completed_at_str || 'Recent session')}</span>
             </div>
           </div>
-          <div class="rrr-right">
-            <span class="rrr-score-pill ${pillClass}">${score.toFixed(1)}%</span>
-            <button class="btn-row-download" data-id="${inv.id}">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              <span>Download</span>
+          <div class="rrr-right-col">
+            <span class="badge-custom ${badgeClass} tabular-nums">${score.toFixed(1)}%</span>
+            <button type="button" class="btn btn-ghost btn-sm btn-row-view" data-id="${inv.id}" title="View detailed report" aria-label="View detailed report">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <span>View</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm btn-row-download" data-id="${inv.id}" title="Download PDF report" aria-label="Download PDF report">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
             </button>
           </div>
         `;
+        row.onclick = () => {
+          if (typeof viewInterviewDetails === 'function') viewInterviewDetails(inv.id);
+          else navigateToView('history');
+        };
+        const viewBtn = row.querySelector('.btn-row-view');
+        if (viewBtn) {
+          viewBtn.onclick = (e) => {
+            e.stopPropagation();
+            if (typeof viewInterviewDetails === 'function') viewInterviewDetails(inv.id);
+            else navigateToView('history');
+          };
+        }
         const dlBtn = row.querySelector('.btn-row-download');
         if (dlBtn) {
           dlBtn.onclick = (e) => {
@@ -7729,54 +8759,50 @@ function renderProfilePageData(data) {
     }
   }
 
-  // 8. Render Dynamic AI Insights
+  // B9. Render Dynamic AI Insights (Line icons only: check, lightbulb, alert)
   const insightsContainer = document.getElementById('profile-ai-insights-list');
   if (insightsContainer) {
     insightsContainer.innerHTML = '';
     const insightsList = data.insights || [];
     if (insightsList.length === 0) {
-      insightsContainer.innerHTML = '<div class="empty-insights-box">Complete your first interview to generate AI performance diagnostics.</div>';
+      insightsContainer.innerHTML = '<div class="empty-insights-state"><p>Complete an interview session to generate diagnostic AI insights.</p></div>';
     } else {
-      const colors = ['icon-green', 'icon-purple', 'icon-amber'];
-      const icons = ['✓', '⚡', 'ℹ'];
-      insightsList.forEach((text, i) => {
-        const colorClass = colors[i % colors.length];
-        const icon = icons[i % icons.length];
+      const typeIcons = [
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success, #10A56B)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary, #5B4BFF)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"></path><line x1="9" y1="21" x2="15" y2="21"></line></svg>',
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warning, #D98A00)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+      ];
+      insightsList.slice(0, 3).forEach((text, i) => {
         const row = document.createElement('div');
-        row.className = 'insight-row-card';
+        row.className = 'insight-item-row';
         row.innerHTML = `
-          <div class="irc-icon-circle ${colorClass}">${icon}</div>
-          <p class="irc-text">${escapeHtml(text)}</p>
+          <div class="insight-icon-circle">${typeIcons[i % typeIcons.length]}</div>
+          <p class="insight-text-content">${escapeHtml(text)}</p>
         `;
         insightsContainer.appendChild(row);
       });
     }
   }
 
-  // 9. Render Dynamic Personalized Recommendations
+  // B10. Render Personalized Recommendations
   const recsContainer = document.getElementById('profile-recommendations-list');
-  if (recsContainer) {
-    recsContainer.innerHTML = '';
-    const recsList = data.recommendations || [];
-    if (recsList.length === 0) {
-      recsContainer.innerHTML = '<div class="empty-insights-box" style="grid-column: 1 / -1;">No recommendations yet. Start an interview to identify key areas for growth.</div>';
-    } else {
-      const boxColors = ['box-blue', 'box-purple', 'box-amber'];
-      const boxIcons = ['🎯', '💡', '📚'];
-      recsList.forEach((text, i) => {
-        const boxClass = boxColors[i % boxColors.length];
-        const icon = boxIcons[i % boxIcons.length];
-        const card = document.createElement('div');
-        card.className = 'rec-mini-card';
-        card.innerHTML = `
-          <div class="rmc-icon-box ${boxClass}">${icon}</div>
-          <p class="rmc-text">${escapeHtml(text)}</p>
-        `;
-        recsContainer.appendChild(card);
-      });
-    }
+  if (recsContainer && recsList.length > 0) {
+    const titles = ['Establish baseline', 'Articulate architecture', 'Review core patterns'];
+    const icons = [
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>',
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"></path><line x1="9" y1="21" x2="15" y2="21"></line></svg>',
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>'
+    ];
+    recsContainer.innerHTML = recsList.slice(0, 3).map((text, i) => `
+      <div class="card-base rec-card-equal">
+        <div class="card-header-icon-tile icon-tile-primary">${icons[i % icons.length]}</div>
+        <h4 class="rec-card-title">${escapeHtml(titles[i % titles.length])}</h4>
+        <p class="rec-card-desc">${escapeHtml(text)}</p>
+      </div>
+    `).join('');
   }
 }
+
 
 // Fallback computation when /profile/analytics is not reached
 async function fallbackComputeAndRenderAnalytics() {
@@ -8353,15 +9379,19 @@ function initLegalModals() {
    ========================================================================== */
 
 let adminActiveTab = 'overview';
+let adminStatsData = {};
 
 let adminUsersCurrentPage = 1;
 let adminUsersSearchQuery = '';
 let adminUsersTotalCount = 0;
+let adminUsersHideTest = false;
+let adminUsersCachedList = [];
 
 let adminInvCurrentPage = 1;
 let adminInvSearchQuery = '';
 let adminInvRoleFilter = 'All';
 let adminInvTotalCount = 0;
+let adminInvCachedList = [];
 
 let adminQCurrentPage = 1;
 let adminQSearchQuery = '';
@@ -8372,9 +9402,11 @@ let adminQActiveOnly = true;
 let adminQTotalCount = 0;
 
 let adminPendingDeleteAction = null;
+let adminPendingRoleAction = null;
 let adminScoreChartInstance = null;
 let adminRoleChartInstance = null;
 let adminCurrentInspectedSessionId = null;
+let adminSearchDebounceTimer = null;
 
 function initAdminPage() {
   if (!currentUser || !currentUser.is_admin) {
@@ -8383,7 +9415,41 @@ function initAdminPage() {
     return;
   }
 
-  // Load all tab datasets
+  // Ensure body has in-admin class
+  document.body.classList.add('in-admin');
+
+  // Load saved sidebar state
+  const isCollapsed = localStorage.getItem('admin_sidebar_collapsed') === 'true';
+  if (isCollapsed) {
+    document.body.classList.add('admin-sidebar-collapsed');
+  } else {
+    document.body.classList.remove('admin-sidebar-collapsed');
+  }
+
+  // Populate sidebar user card
+  updateAdminSidebarUserCard();
+
+  // Determine active tab from URL path or search param
+  const currentPath = window.location.pathname.toLowerCase();
+  const urlParams = new URLSearchParams(window.location.search);
+  const tabParam = urlParams.get('tab');
+
+  let targetTab = 'overview';
+  if (tabParam && ['overview', 'users', 'interviews', 'questions', 'health'].includes(tabParam)) {
+    targetTab = tabParam;
+  } else if (currentPath.includes('/admin/candidates')) {
+    targetTab = 'users';
+  } else if (currentPath.includes('/admin/interviews')) {
+    targetTab = 'interviews';
+  } else if (currentPath.includes('/admin/questions')) {
+    targetTab = 'questions';
+  } else if (currentPath.includes('/admin/system')) {
+    targetTab = 'health';
+  }
+
+  switchAdminTab(targetTab, false);
+
+  // Load all initial tab datasets
   loadAdminStats();
   loadAdminOverview();
   loadAdminUsers(adminUsersCurrentPage, adminUsersSearchQuery);
@@ -8394,7 +9460,32 @@ function initAdminPage() {
   setupAdminEventListeners();
 }
 
-function switchAdminTab(tabName) {
+function updateAdminSidebarUserCard() {
+  if (!currentUser) return;
+  const avatarEl = document.getElementById('admin-sidebar-user-avatar');
+  const nameEl = document.getElementById('admin-sidebar-user-name');
+  const emailEl = document.getElementById('admin-sidebar-user-email');
+
+  const fullName = currentUser.full_name || currentUser.name || 'Administrator';
+  const email = currentUser.email || 'admin@platform.ai';
+
+  if (avatarEl) {
+    const initials = fullName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'AD';
+    avatarEl.textContent = initials;
+  }
+  if (nameEl) nameEl.textContent = fullName;
+  if (emailEl) emailEl.textContent = email;
+}
+
+const ADMIN_TAB_META = {
+  'overview': { title: 'Overview & Analytics', path: '/admin' },
+  'users': { title: 'Candidate Management', path: '/admin/candidates' },
+  'interviews': { title: 'Interview Records', path: '/admin/interviews' },
+  'questions': { title: 'Question Bank', path: '/admin/questions' },
+  'health': { title: 'AI System Health', path: '/admin/system' }
+};
+
+function switchAdminTab(tabName, pushState = true) {
   adminActiveTab = tabName;
   const tabs = ['overview', 'users', 'interviews', 'questions', 'health'];
 
@@ -8411,6 +9502,29 @@ function switchAdminTab(tabName) {
     }
   });
 
+  // Update Topbar Breadcrumb
+  const breadcrumbEl = document.getElementById('admin-breadcrumb-current');
+  const meta = ADMIN_TAB_META[tabName] || { title: 'Overview & Analytics', path: '/admin' };
+  if (breadcrumbEl) breadcrumbEl.textContent = meta.title;
+
+  // Update Topbar Contextual Actions
+  updateAdminTopbarActions(tabName);
+
+  // Sync URL pushState
+  if (pushState && window.history && window.history.pushState) {
+    try {
+      const targetPath = meta.path;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ view: 'admin', tab: tabName }, '', targetPath);
+      }
+    } catch (e) {
+      console.debug('Admin pushState error:', e);
+    }
+  }
+
+  // Close mobile sidebar if open
+  document.body.classList.remove('admin-sidebar-open');
+
   if (tabName === 'overview') {
     renderAdminCharts();
   } else if (tabName === 'health') {
@@ -8418,34 +9532,142 @@ function switchAdminTab(tabName) {
   }
 }
 
-function setupAdminEventListeners() {
-  // Refresh & Back to Dashboard
+function updateAdminTopbarActions(tabName) {
+  const container = document.getElementById('admin-topbar-actions');
+  if (!container) return;
+
+  if (tabName === 'questions') {
+    container.innerHTML = `
+      <button class="btn btn-primary btn-sm" id="btn-admin-topbar-add-q">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        <span>Add Question</span>
+      </button>
+      <button class="btn btn-secondary btn-sm" id="btn-admin-refresh" title="Refresh metrics and datasets">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        <span>Refresh</span>
+      </button>
+    `;
+    const addBtn = document.getElementById('btn-admin-topbar-add-q');
+    if (addBtn) addBtn.onclick = () => openAdminQuestionModal();
+  } else if (tabName === 'users') {
+    container.innerHTML = `
+      <button class="btn btn-secondary btn-sm" id="btn-admin-topbar-export-users" title="Export candidates as CSV">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Export CSV</span>
+      </button>
+      <button class="btn btn-secondary btn-sm" id="btn-admin-refresh" title="Refresh metrics and datasets">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        <span>Refresh</span>
+      </button>
+    `;
+    const expBtn = document.getElementById('btn-admin-topbar-export-users');
+    if (expBtn) expBtn.onclick = () => exportAdminUsersCSV();
+  } else if (tabName === 'interviews') {
+    container.innerHTML = `
+      <button class="btn btn-secondary btn-sm" id="btn-admin-topbar-export-inv" title="Export sessions as CSV">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Export CSV</span>
+      </button>
+      <button class="btn btn-secondary btn-sm" id="btn-admin-refresh" title="Refresh metrics and datasets">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        <span>Refresh</span>
+      </button>
+    `;
+    const expBtn = document.getElementById('btn-admin-topbar-export-inv');
+    if (expBtn) expBtn.onclick = () => exportAdminInterviewsCSV();
+  } else {
+    container.innerHTML = `
+      <button class="btn btn-secondary btn-sm" id="btn-admin-refresh" title="Refresh metrics and datasets">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        <span>Refresh</span>
+      </button>
+    `;
+  }
+
+  // Re-bind refresh button
   const refreshBtn = document.getElementById('btn-admin-refresh');
-  if (refreshBtn) refreshBtn.onclick = () => {
-    loadAdminStats();
-    loadAdminOverview();
-    if (adminActiveTab === 'users') loadAdminUsers(adminUsersCurrentPage, adminUsersSearchQuery);
-    else if (adminActiveTab === 'interviews') loadAdminInterviews(adminInvCurrentPage, adminInvSearchQuery, adminInvRoleFilter);
-    else if (adminActiveTab === 'questions') loadAdminQuestions(adminQCurrentPage, adminQSearchQuery, adminQCategoryFilter, adminQRoleFilter, adminQDiffFilter, adminQActiveOnly);
-    else if (adminActiveTab === 'health') loadAdminSystemHealth();
-    showToast('Admin data & metrics refreshed from MySQL database.', 'success');
-  };
+  if (refreshBtn) refreshBtn.onclick = () => triggerAdminRefresh();
+}
+
+function triggerAdminRefresh() {
+  loadAdminStats();
+  loadAdminOverview();
+  if (adminActiveTab === 'users') loadAdminUsers(adminUsersCurrentPage, adminUsersSearchQuery);
+  else if (adminActiveTab === 'interviews') loadAdminInterviews(adminInvCurrentPage, adminInvSearchQuery, adminInvRoleFilter);
+  else if (adminActiveTab === 'questions') loadAdminQuestions(adminQCurrentPage, adminQSearchQuery, adminQCategoryFilter, adminQRoleFilter, adminQDiffFilter, adminQActiveOnly);
+  else if (adminActiveTab === 'health') loadAdminSystemHealth();
+  showToast('Admin data & metrics refreshed from MySQL database.', 'success');
+}
+
+function setupAdminEventListeners() {
+  // Global refresh & navigation
+  const refreshBtn = document.getElementById('btn-admin-refresh');
+  if (refreshBtn) refreshBtn.onclick = () => triggerAdminRefresh();
 
   const backDashBtn = document.getElementById('btn-admin-back-dash');
   if (backDashBtn) backDashBtn.onclick = () => navigateToView('dashboard');
 
-  // Tab Navigation Buttons
+  // Sidebar Desktop Collapse Toggle
+  const toggleDesktop = document.getElementById('admin-sidebar-toggle-desktop');
+  if (toggleDesktop) {
+    toggleDesktop.onclick = () => {
+      const willCollapse = !document.body.classList.contains('admin-sidebar-collapsed');
+      if (willCollapse) {
+        document.body.classList.add('admin-sidebar-collapsed');
+      } else {
+        document.body.classList.remove('admin-sidebar-collapsed');
+      }
+      localStorage.setItem('admin_sidebar_collapsed', willCollapse ? 'true' : 'false');
+    };
+  }
+
+  // Sidebar Mobile Drawer Toggle & Close
+  const toggleMobile = document.getElementById('admin-sidebar-toggle-mobile');
+  const closeMobile = document.getElementById('admin-sidebar-close');
+  const backdropMobile = document.getElementById('admin-sidebar-backdrop');
+  if (toggleMobile) toggleMobile.onclick = () => document.body.classList.add('admin-sidebar-open');
+  if (closeMobile) closeMobile.onclick = () => document.body.classList.remove('admin-sidebar-open');
+  if (backdropMobile) backdropMobile.onclick = () => document.body.classList.remove('admin-sidebar-open');
+
+  // Sidebar Theme Toggle & Logout
+  const adminThemeToggle = document.getElementById('admin-theme-toggle');
+  if (adminThemeToggle) {
+    adminThemeToggle.onclick = () => {
+      if (typeof toggleTheme === 'function') toggleTheme();
+    };
+  }
+  const adminLogoutBtn = document.getElementById('admin-logout-btn');
+  if (adminLogoutBtn) {
+    adminLogoutBtn.onclick = () => {
+      if (typeof handleLogout === 'function') handleLogout();
+    };
+  }
+
+  // 5 Tab Navigation Buttons
   ['overview', 'users', 'interviews', 'questions', 'health'].forEach(tabName => {
     const btn = document.getElementById(`admin-tab-${tabName}-btn`);
-    if (btn) btn.onclick = () => switchAdminTab(tabName);
+    if (btn) btn.onclick = () => switchAdminTab(tabName, true);
   });
 
-  // Candidate Management Search & Pagination
+  // Candidate Management Search, Hide Test Accounts & Pagination
   const searchUsersInput = document.getElementById('admin-users-search-input');
   const searchUsersBtn = document.getElementById('btn-admin-search-users');
   const clearUsersBtn = document.getElementById('btn-admin-clear-users');
   const prevUsersBtn = document.getElementById('btn-admin-users-prev');
   const nextUsersBtn = document.getElementById('btn-admin-users-next');
+  const hideTestUsersCb = document.getElementById('admin-users-hide-test');
+  const exportUsersBtn = document.getElementById('btn-admin-export-users');
+
+  if (hideTestUsersCb) {
+    hideTestUsersCb.onchange = () => {
+      adminUsersHideTest = hideTestUsersCb.checked;
+      renderAdminUsersTable(adminUsersCachedList, adminUsersCurrentPage);
+    };
+  }
+
+  if (exportUsersBtn) {
+    exportUsersBtn.onclick = () => exportAdminUsersCSV();
+  }
 
   if (searchUsersBtn && searchUsersInput) {
     const doSearchUsers = () => {
@@ -8455,6 +9677,16 @@ function setupAdminEventListeners() {
     };
     searchUsersBtn.onclick = doSearchUsers;
     searchUsersInput.onkeydown = (e) => { if (e.key === 'Enter') doSearchUsers(); };
+
+    // Debounced search (300ms)
+    searchUsersInput.oninput = () => {
+      clearTimeout(adminSearchDebounceTimer);
+      adminSearchDebounceTimer = setTimeout(() => {
+        adminUsersSearchQuery = searchUsersInput.value.trim();
+        adminUsersCurrentPage = 1;
+        loadAdminUsers(adminUsersCurrentPage, adminUsersSearchQuery);
+      }, 350);
+    };
   }
 
   if (clearUsersBtn && searchUsersInput) {
@@ -8485,12 +9717,17 @@ function setupAdminEventListeners() {
     };
   }
 
-  // Interview Records Search, Role Filter & Pagination
+  // Interview Records Search, Role Filter, Export & Pagination
   const searchInvInput = document.getElementById('admin-inv-search-input');
   const filterInvRole = document.getElementById('admin-inv-role-filter');
   const searchInvBtn = document.getElementById('btn-admin-search-inv');
   const prevInvBtn = document.getElementById('btn-admin-inv-prev');
   const nextInvBtn = document.getElementById('btn-admin-inv-next');
+  const exportInvBtn = document.getElementById('btn-admin-export-inv');
+
+  if (exportInvBtn) {
+    exportInvBtn.onclick = () => exportAdminInterviewsCSV();
+  }
 
   if (searchInvBtn && searchInvInput && filterInvRole) {
     const doFilterInv = () => {
@@ -8540,21 +9777,19 @@ function setupAdminEventListeners() {
       adminQCategoryFilter = filterQCat ? filterQCat.value : 'All';
       adminQRoleFilter = filterQRole ? filterQRole.value : 'All';
       adminQDiffFilter = filterQDiff ? filterQDiff.value : 'All';
-      adminQActiveOnly = filterQActive ? filterQActive.checked : true;
+      adminQActiveOnly = filterQActive ? filterQActive.checked : false;
       adminQCurrentPage = 1;
       loadAdminQuestions(adminQCurrentPage, adminQSearchQuery, adminQCategoryFilter, adminQRoleFilter, adminQDiffFilter, adminQActiveOnly);
     };
     searchQBtn.onclick = doFilterQuestions;
-    searchQInput.onkeydown = (e) => { if (e.key === 'Enter') doFilterQuestions(); };
     if (filterQCat) filterQCat.onchange = doFilterQuestions;
     if (filterQRole) filterQRole.onchange = doFilterQuestions;
     if (filterQDiff) filterQDiff.onchange = doFilterQuestions;
     if (filterQActive) filterQActive.onchange = doFilterQuestions;
+    searchQInput.onkeydown = (e) => { if (e.key === 'Enter') doFilterQuestions(); };
   }
 
-  if (addQBtn) {
-    addQBtn.onclick = () => openAdminQuestionModal(null);
-  }
+  if (addQBtn) addQBtn.onclick = () => openAdminQuestionModal();
 
   if (prevQBtn) {
     prevQBtn.onclick = () => {
@@ -8567,7 +9802,7 @@ function setupAdminEventListeners() {
 
   if (nextQBtn) {
     nextQBtn.onclick = () => {
-      const maxPages = Math.ceil(adminQTotalCount / 10) || 1;
+      const maxPages = Math.ceil(adminQTotalCount / 15) || 1;
       if (adminQCurrentPage < maxPages) {
         adminQCurrentPage++;
         loadAdminQuestions(adminQCurrentPage, adminQSearchQuery, adminQCategoryFilter, adminQRoleFilter, adminQDiffFilter, adminQActiveOnly);
@@ -8575,17 +9810,30 @@ function setupAdminEventListeners() {
     };
   }
 
-  // Question Form Submission
+  // Question Form Submission & Modal
   const formQuestion = document.getElementById('form-admin-question');
-  if (formQuestion) {
-    formQuestion.onsubmit = (e) => saveAdminQuestion(e);
-  }
+  if (formQuestion) formQuestion.onsubmit = (e) => saveAdminQuestion(e);
+
   const cancelQBtn = document.getElementById('btn-admin-cancel-question');
   const closeQModalBtn = document.getElementById('modal-admin-question-close');
   if (cancelQBtn) cancelQBtn.onclick = () => closeAdminQuestionModal();
   if (closeQModalBtn) closeQModalBtn.onclick = () => closeAdminQuestionModal();
 
-  // Session Audit Modal Buttons
+  // Slide-Over Inspect Session Drawer controls
+  const drawerCloseBtn = document.getElementById('admin-drawer-close');
+  const drawerCloseBtnBottom = document.getElementById('btn-admin-drawer-close');
+  const drawerBackdrop = document.getElementById('admin-drawer-backdrop');
+  const drawerPdfBtn = document.getElementById('btn-admin-drawer-pdf');
+  if (drawerCloseBtn) drawerCloseBtn.onclick = () => closeAdminSessionDrawer();
+  if (drawerCloseBtnBottom) drawerCloseBtnBottom.onclick = () => closeAdminSessionDrawer();
+  if (drawerBackdrop) drawerBackdrop.onclick = () => closeAdminSessionDrawer();
+  if (drawerPdfBtn) {
+    drawerPdfBtn.onclick = () => {
+      if (adminCurrentInspectedSessionId) downloadInterviewReportPDF(adminCurrentInspectedSessionId);
+    };
+  }
+
+  // Legacy Session Audit Modal (fallback sync)
   const closeAuditModalBtn = document.getElementById('modal-admin-session-close');
   const closeAuditBottomBtn = document.getElementById('btn-admin-modal-session-close');
   const pdfAuditBtn = document.getElementById('btn-admin-modal-session-pdf');
@@ -8593,29 +9841,96 @@ function setupAdminEventListeners() {
   if (closeAuditBottomBtn) closeAuditBottomBtn.onclick = () => closeAdminSessionDetailModal();
   if (pdfAuditBtn) {
     pdfAuditBtn.onclick = () => {
-      if (adminCurrentInspectedSessionId) {
-        downloadInterviewReportPDF(adminCurrentInspectedSessionId);
-      }
+      if (adminCurrentInspectedSessionId) downloadInterviewReportPDF(adminCurrentInspectedSessionId);
     };
   }
 
-  // User Profile Modal Buttons
+  // Candidate Dossier Modal
   const closeUserModalBtn = document.getElementById('modal-admin-user-close');
   const closeUserBottomBtn = document.getElementById('btn-admin-user-modal-close-bottom');
   if (closeUserModalBtn) closeUserModalBtn.onclick = () => closeAdminUserModal();
   if (closeUserBottomBtn) closeUserBottomBtn.onclick = () => closeAdminUserModal();
 
-  // Health Subsystem Ping & Quick Demo Role Switcher
+  // System Health Refresh & Quick Demo Switcher
   const healthPingBtn = document.getElementById('btn-admin-health-refresh');
-  if (healthPingBtn) healthPingBtn.onclick = () => {
-    loadAdminSystemHealth();
-    showToast('Subsystem telemetry verified.', 'success');
-  };
-
+  if (healthPingBtn) {
+    healthPingBtn.onclick = () => {
+      loadAdminSystemHealth();
+      showToast('Subsystem telemetry verified.', 'success');
+    };
+  }
   const quickPromoteBtn = document.getElementById('btn-admin-quick-promote');
   if (quickPromoteBtn) quickPromoteBtn.onclick = () => handleAdminQuickPromote();
 
-  // Delete modal buttons
+  // Type-To-Confirm User Delete Modal
+  const userDelModal = document.getElementById('admin-user-delete-modal');
+  const userDelClose = document.getElementById('admin-user-delete-modal-close');
+  const userDelCancel = document.getElementById('btn-admin-cancel-user-delete');
+  const userDelInput = document.getElementById('admin-user-delete-confirm-input');
+  const userDelConfirmBtn = document.getElementById('btn-admin-confirm-user-delete');
+  const targetEmailEl = document.getElementById('admin-user-delete-email-target');
+
+  const closeUserDeleteModal = () => {
+    if (userDelModal) userDelModal.classList.add('hidden');
+    if (userDelInput) userDelInput.value = '';
+    if (userDelConfirmBtn) userDelConfirmBtn.disabled = true;
+    adminPendingDeleteAction = null;
+  };
+  if (userDelClose) userDelClose.onclick = closeUserDeleteModal;
+  if (userDelCancel) userDelCancel.onclick = closeUserDeleteModal;
+
+  if (userDelInput && userDelConfirmBtn && targetEmailEl) {
+    userDelInput.oninput = () => {
+      const targetEmail = targetEmailEl.textContent.trim().toLowerCase();
+      const typed = userDelInput.value.trim().toLowerCase();
+      userDelConfirmBtn.disabled = (typed !== targetEmail);
+    };
+  }
+  if (userDelConfirmBtn) {
+    userDelConfirmBtn.onclick = async () => {
+      if (typeof adminPendingDeleteAction === 'function') {
+        userDelConfirmBtn.disabled = true;
+        userDelConfirmBtn.textContent = 'Deleting...';
+        try {
+          await adminPendingDeleteAction();
+        } finally {
+          userDelConfirmBtn.disabled = false;
+          userDelConfirmBtn.textContent = 'Delete Permanently';
+          closeUserDeleteModal();
+        }
+      }
+    };
+  }
+
+  // Role Change Confirmation Modal
+  const roleModal = document.getElementById('admin-role-change-modal');
+  const roleClose = document.getElementById('admin-role-change-modal-close');
+  const roleCancel = document.getElementById('btn-admin-cancel-role-change');
+  const roleConfirmBtn = document.getElementById('btn-admin-confirm-role-change');
+
+  const closeRoleModal = () => {
+    if (roleModal) roleModal.classList.add('hidden');
+    adminPendingRoleAction = null;
+  };
+  if (roleClose) roleClose.onclick = closeRoleModal;
+  if (roleCancel) roleCancel.onclick = closeRoleModal;
+  if (roleConfirmBtn) {
+    roleConfirmBtn.onclick = async () => {
+      if (typeof adminPendingRoleAction === 'function') {
+        roleConfirmBtn.disabled = true;
+        roleConfirmBtn.textContent = 'Updating...';
+        try {
+          await adminPendingRoleAction();
+        } finally {
+          roleConfirmBtn.disabled = false;
+          roleConfirmBtn.textContent = 'Confirm Role Change';
+          closeRoleModal();
+        }
+      }
+    };
+  }
+
+  // Generic Delete Modal (sessions, questions)
   const modalClose = document.getElementById('admin-delete-modal-close');
   const cancelBtn = document.getElementById('btn-admin-cancel-delete');
   const confirmBtn = document.getElementById('btn-admin-confirm-delete');
@@ -8625,7 +9940,6 @@ function setupAdminEventListeners() {
     if (deleteModal) deleteModal.classList.add('hidden');
     adminPendingDeleteAction = null;
   };
-
   if (modalClose) modalClose.onclick = closeDeleteModal;
   if (cancelBtn) cancelBtn.onclick = closeDeleteModal;
   if (confirmBtn) {
@@ -8643,6 +9957,35 @@ function setupAdminEventListeners() {
       }
     };
   }
+
+  // Global Keyboard Shortcuts (Esc to close, / to search)
+  document.addEventListener('keydown', (e) => {
+    if (!document.body.classList.contains('in-admin')) return;
+
+    if (e.key === 'Escape') {
+      closeAdminSessionDrawer();
+      closeDeleteModal();
+      closeUserDeleteModal();
+      closeRoleModal();
+      closeAdminQuestionModal();
+      closeAdminUserModal();
+      document.body.classList.remove('admin-sidebar-open');
+    }
+
+    if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+      e.preventDefault();
+      if (adminActiveTab === 'users') {
+        const inp = document.getElementById('admin-users-search-input');
+        if (inp) inp.focus();
+      } else if (adminActiveTab === 'interviews') {
+        const inp = document.getElementById('admin-inv-search-input');
+        if (inp) inp.focus();
+      } else if (adminActiveTab === 'questions') {
+        const inp = document.getElementById('admin-q-search-input');
+        if (inp) inp.focus();
+      }
+    }
+  });
 }
 
 async function loadAdminStats() {
@@ -8659,6 +10002,8 @@ async function loadAdminStats() {
       return;
     }
     const stats = await res.json();
+    adminStatsData = stats;
+
     const elUsers = document.getElementById('admin-stat-users');
     const elInv = document.getElementById('admin-stat-interviews');
     const elAvg = document.getElementById('admin-stat-avg-score');
@@ -8669,6 +10014,16 @@ async function loadAdminStats() {
     const avgScore = stats.avg_system_score ?? stats.average_score ?? 0;
     if (elAvg) elAvg.textContent = `${avgScore.toFixed(1)}%`;
     if (elHours) elHours.textContent = `${(stats.total_practice_hours ?? 0).toFixed(1)} hrs`;
+
+    // Also update health counts dynamically
+    const qCountEl = document.getElementById('health-q-count');
+    const invCountEl = document.getElementById('health-inv-count');
+    if (qCountEl && stats.active_questions_count != null) {
+      qCountEl.textContent = `${stats.active_questions_count.toLocaleString()} records`;
+    }
+    if (invCountEl && stats.total_interviews != null) {
+      invCountEl.textContent = `${stats.total_interviews.toLocaleString()} sessions`;
+    }
   } catch (err) {
     console.error('Failed to load admin stats:', err);
   }
@@ -8676,7 +10031,6 @@ async function loadAdminStats() {
 
 async function loadAdminOverview() {
   try {
-    // Fetch a sample of recent interviews to generate accurate distribution and role breakdowns
     const res = await fetch(`${API_BASE_URL}/admin/interviews?page=1&limit=100`, {
       method: 'GET',
       headers: getAuthHeaders()
@@ -8694,7 +10048,7 @@ async function loadAdminOverview() {
 function renderAdminCharts(interviews = []) {
   if (typeof Chart === 'undefined') return;
 
-  // 1. Score Distribution Histogram
+  // 1. Score Distribution Histogram (Exact 5 Tiers)
   const scoreCanvas = document.getElementById('admin-score-chart');
   if (scoreCanvas) {
     const bins = { '<60%': 0, '60-69%': 0, '70-79%': 0, '80-89%': 0, '90-100%': 0 };
@@ -8708,7 +10062,6 @@ function renderAdminCharts(interviews = []) {
         else bins['90-100%']++;
       });
     } else {
-      // Benchmark default distribution
       bins['<60%'] = 6;
       bins['60-69%'] = 14;
       bins['70-79%'] = 45;
@@ -8727,11 +10080,11 @@ function renderAdminCharts(interviews = []) {
           label: 'Candidate Count',
           data: Object.values(bins),
           backgroundColor: [
-            'rgba(239, 68, 68, 0.75)',
-            'rgba(245, 158, 11, 0.75)',
-            'rgba(59, 130, 246, 0.75)',
-            'rgba(16, 185, 129, 0.75)',
-            'rgba(5, 150, 105, 0.85)'
+            'rgba(239, 68, 68, 0.8)',
+            'rgba(245, 158, 11, 0.8)',
+            'rgba(59, 130, 246, 0.8)',
+            'rgba(16, 185, 129, 0.8)',
+            'rgba(5, 150, 105, 0.9)'
           ],
           borderColor: [
             '#EF4444',
@@ -8758,11 +10111,11 @@ function renderAdminCharts(interviews = []) {
         scales: {
           y: {
             beginAtZero: true,
-            ticks: { precision: 0, font: { family: 'Inter', size: 11 } },
+            ticks: { precision: 0, font: { family: 'DM Sans', size: 11 } },
             grid: { color: 'rgba(226, 232, 240, 0.6)' }
           },
           x: {
-            ticks: { font: { family: 'Inter', size: 11, weight: '500' } },
+            ticks: { font: { family: 'DM Sans', size: 11, weight: '600' } },
             grid: { display: false }
           }
         }
@@ -8788,19 +10141,16 @@ function renderAdminCharts(interviews = []) {
       roleCounts['Data Analyst'] = 7;
     }
 
-    const labels = Object.keys(roleCounts);
-    const dataVals = Object.values(roleCounts);
-
     if (adminRoleChartInstance) adminRoleChartInstance.destroy();
 
     const ctx = roleCanvas.getContext('2d');
     adminRoleChartInstance = new Chart(ctx, {
       type: 'bar',
       data: {
-        labels: labels,
+        labels: Object.keys(roleCounts),
         datasets: [{
           label: 'Interviews',
-          data: dataVals,
+          data: Object.values(roleCounts),
           backgroundColor: 'rgba(22, 119, 255, 0.75)',
           borderColor: '#1677FF',
           borderWidth: 1.5,
@@ -8808,25 +10158,24 @@ function renderAdminCharts(interviews = []) {
         }]
       },
       options: {
-        indexAxis: 'y',
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
           tooltip: {
             callbacks: {
-              label: (ctx) => ` ${ctx.raw} sessions completed`
+              label: (ctx) => ` ${ctx.raw} completed mock sessions`
             }
           }
         },
         scales: {
-          x: {
+          y: {
             beginAtZero: true,
-            ticks: { precision: 0, font: { family: 'Inter', size: 11 } },
+            ticks: { precision: 0, font: { family: 'DM Sans', size: 11 } },
             grid: { color: 'rgba(226, 232, 240, 0.6)' }
           },
-          y: {
-            ticks: { font: { family: 'Inter', size: 11, weight: '500' } },
+          x: {
+            ticks: { font: { family: 'DM Sans', size: 11, weight: '500' } },
             grid: { display: false }
           }
         }
@@ -8837,10 +10186,6 @@ function renderAdminCharts(interviews = []) {
 
 async function loadAdminUsers(page = 1, search = '') {
   const tbody = document.getElementById('admin-users-tbody');
-  const pageInfo = document.getElementById('admin-users-page-info');
-  const prevBtn = document.getElementById('btn-admin-users-prev');
-  const nextBtn = document.getElementById('btn-admin-users-next');
-
   if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4">Loading candidates...</td></tr>';
 
   try {
@@ -8851,84 +10196,130 @@ async function loadAdminUsers(page = 1, search = '') {
       method: 'GET',
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error('Failed to fetch admin users');
+    if (!res.ok) throw new Error('Failed to fetch candidate accounts');
 
     const data = await res.json();
     adminUsersTotalCount = data.total_count || data.total || 0;
-    const users = data.users || [];
+    adminUsersCachedList = data.users || [];
 
-    if (tbody) {
-      if (users.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4" style="color: #64748B;">No candidates found matching the query.</td></tr>';
-      } else {
-        tbody.innerHTML = '';
-        users.forEach(u => {
-          const tr = document.createElement('tr');
-          const isCurrentUser = currentUser && currentUser.id === u.id;
-          const roleBadge = u.is_admin 
-            ? '<span class="admin-role-badge admin">Admin</span>' 
-            : '<span class="admin-role-badge candidate">Candidate</span>';
-          
-          const avgScoreVal = u.avg_score ?? u.average_score ?? 0;
-
-          const toggleRoleBtnHtml = isCurrentUser ? '' : `
-            <button class="btn btn-secondary btn-xs btn-toggle-role" data-id="${u.id}" title="Toggle role">
-              ${u.is_admin ? 'Demote' : 'Make Admin'}
-            </button>
-          `;
-          const deleteBtnHtml = isCurrentUser ? '' : `
-            <button class="btn btn-danger btn-xs btn-del-user" data-id="${u.id}" title="Delete candidate">
-              Delete
-            </button>
-          `;
-
-          tr.innerHTML = `
-            <td>#${u.id}</td>
-            <td>
-              <div class="user-cell">
-                <span class="user-cell-name">${escapeHtml(u.full_name || 'Candidate')}</span>
-                <span class="user-cell-email">${escapeHtml(u.email)}</span>
-              </div>
-            </td>
-            <td>${escapeHtml(u.target_role || 'General Software')}</td>
-            <td><strong>${u.interview_count || 0}</strong></td>
-            <td><strong>${avgScoreVal.toFixed(1)}%</strong></td>
-            <td>${roleBadge}</td>
-            <td><span class="date-sub">${escapeHtml(u.created_at ? u.created_at.slice(0, 10) : 'Recent')}</span></td>
-            <td style="text-align: right; white-space: nowrap;">
-              <button class="btn btn-secondary btn-xs btn-view-profile" title="View candidate dossier">Profile</button>
-              ${toggleRoleBtnHtml}
-              ${deleteBtnHtml}
-            </td>
-          `;
-
-          // Handlers
-          const profileBtn = tr.querySelector('.btn-view-profile');
-          if (profileBtn) profileBtn.onclick = () => openAdminUserModal(u);
-
-          const roleBtn = tr.querySelector('.btn-toggle-role');
-          if (roleBtn) roleBtn.onclick = () => handleAdminToggleRole(u.id, !u.is_admin);
-
-          const delBtn = tr.querySelector('.btn-del-user');
-          if (delBtn) delBtn.onclick = () => openAdminDeleteUserModal(u.id, u.email);
-
-          tbody.appendChild(tr);
-        });
-      }
-    }
-
-    // Update pagination
-    const maxPages = Math.ceil(adminUsersTotalCount / 10) || 1;
-    const startIdx = adminUsersTotalCount === 0 ? 0 : (page - 1) * 10 + 1;
-    const endIdx = Math.min(page * 10, adminUsersTotalCount);
-    if (pageInfo) pageInfo.textContent = `Showing ${startIdx} to ${endIdx} of ${adminUsersTotalCount} candidates (Page ${page}/${maxPages})`;
-    if (prevBtn) prevBtn.disabled = page <= 1;
-    if (nextBtn) nextBtn.disabled = page >= maxPages;
-
+    renderAdminUsersTable(adminUsersCachedList, page);
   } catch (err) {
     console.error('Failed to load admin users:', err);
     if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4" style="color: #DC2626;">Error: ${err.message}</td></tr>`;
   }
+}
+
+function isTestUserAccount(u) {
+  const email = (u.email || '').toLowerCase();
+  const name = (u.full_name || '').toLowerCase();
+  if (email.endsWith('@example.com') || email.endsWith('@test.com') || email.includes('test_user') || email.includes('user_a@') || email.includes('user_b@')) return true;
+  if (name.startsWith('user ') || name.startsWith('candidate test') || name.startsWith('admin test')) return true;
+  return false;
+}
+
+function renderAdminUsersTable(users, page) {
+  const tbody = document.getElementById('admin-users-tbody');
+  const pageInfo = document.getElementById('admin-users-page-info');
+  const prevBtn = document.getElementById('btn-admin-users-prev');
+  const nextBtn = document.getElementById('btn-admin-users-next');
+  if (!tbody) return;
+
+  let displayUsers = users;
+  if (adminUsersHideTest) {
+    displayUsers = users.filter(u => !isTestUserAccount(u));
+  }
+
+  if (displayUsers.length === 0) {
+    if (users.length > 0 && adminUsersHideTest) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4" style="color: #64748B;">All candidates on this page are test accounts. Uncheck "Hide test accounts" or search to view specific candidates.</td></tr>';
+    } else {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4" style="color: #64748B;">No candidates found matching the criteria.</td></tr>';
+    }
+  } else {
+    tbody.innerHTML = '';
+    displayUsers.forEach(u => {
+      const tr = document.createElement('tr');
+      const avgScoreVal = u.avg_score ?? u.average_score ?? 0;
+      let scoreBadge = `<span class="score-badge badge-green">${avgScoreVal.toFixed(1)}%</span>`;
+      if (avgScoreVal === 0) scoreBadge = `<span class="badge badge-neutral-subtle">No Data</span>`;
+      else if (avgScoreVal < 70) scoreBadge = `<span class="score-badge badge-amber">${avgScoreVal.toFixed(1)}%</span>`;
+      else if (avgScoreVal < 85) scoreBadge = `<span class="score-badge badge-blue">${avgScoreVal.toFixed(1)}%</span>`;
+
+      const roleBadge = u.is_admin 
+        ? '<span class="admin-role-badge admin">Administrator</span>' 
+        : '<span class="admin-role-badge candidate">Candidate</span>';
+
+      const toggleRoleBtnHtml = (currentUser && currentUser.id === u.id)
+        ? ''
+        : `<button class="btn btn-secondary btn-xs btn-toggle-role" title="${u.is_admin ? 'Demote to Candidate' : 'Make Administrator'}">${u.is_admin ? 'Demote' : 'Make Admin'}</button>`;
+
+      const deleteBtnHtml = (currentUser && currentUser.id === u.id)
+        ? ''
+        : `<button class="btn btn-danger btn-xs btn-del-user" title="Delete Candidate">Delete</button>`;
+
+      const initials = (u.full_name || 'Candidate').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'CA';
+
+      tr.innerHTML = `
+        <td>#${u.id}</td>
+        <td>
+          <div class="table-candidate-chip">
+            <div class="table-candidate-avatar">${initials}</div>
+            <div class="table-candidate-meta">
+              <span class="table-candidate-name">${escapeHtml(u.full_name || 'Candidate')}</span>
+              <span class="table-candidate-email">${escapeHtml(u.email)}</span>
+            </div>
+          </div>
+        </td>
+        <td>${escapeHtml(u.target_role || 'Software Engineer')}</td>
+        <td><strong>${u.interview_count || 0}</strong></td>
+        <td>${scoreBadge}</td>
+        <td>${roleBadge}</td>
+        <td><span class="date-sub">${escapeHtml(u.created_at ? u.created_at.slice(0, 10) : 'Recent')}</span></td>
+        <td style="text-align: right; white-space: nowrap;">
+          <button class="btn btn-secondary btn-xs btn-view-profile" title="View candidate dossier">Profile</button>
+          ${toggleRoleBtnHtml}
+          ${deleteBtnHtml}
+        </td>
+      `;
+
+      // Handlers
+      const profileBtn = tr.querySelector('.btn-view-profile');
+      if (profileBtn) profileBtn.onclick = () => openAdminUserModal(u);
+
+      const roleBtn = tr.querySelector('.btn-toggle-role');
+      if (roleBtn) roleBtn.onclick = () => openAdminRoleChangeModal(u.id, u.full_name || u.email, !u.is_admin);
+
+      const delBtn = tr.querySelector('.btn-del-user');
+      if (delBtn) delBtn.onclick = () => openAdminDeleteUserModal(u.id, u.email);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Update pagination info
+  const maxPages = Math.ceil(adminUsersTotalCount / 10) || 1;
+  const startIdx = adminUsersTotalCount === 0 ? 0 : (page - 1) * 10 + 1;
+  const endIdx = Math.min(page * 10, adminUsersTotalCount);
+  if (pageInfo) pageInfo.textContent = `Showing ${startIdx} to ${endIdx} of ${adminUsersTotalCount} candidates (Page ${page}/${maxPages})`;
+  if (prevBtn) prevBtn.disabled = page <= 1;
+  if (nextBtn) nextBtn.disabled = page >= maxPages;
+}
+
+function openAdminRoleChangeModal(userId, name, newIsAdmin) {
+  const modal = document.getElementById('admin-role-change-modal');
+  const msgEl = document.getElementById('admin-role-change-msg');
+  const titleEl = document.getElementById('admin-role-modal-title');
+
+  if (titleEl) titleEl.textContent = newIsAdmin ? 'Promote to Administrator' : 'Demote to Candidate';
+  if (msgEl) {
+    msgEl.innerHTML = `Are you sure you want to ${newIsAdmin ? 'promote' : 'demote'} <strong>${escapeHtml(name)}</strong> (ID #${userId}) to <strong>${newIsAdmin ? 'Administrator' : 'Candidate'}</strong>?`;
+  }
+
+  adminPendingRoleAction = async () => {
+    await handleAdminToggleRole(userId, newIsAdmin);
+  };
+
+  if (modal) modal.classList.remove('hidden');
 }
 
 async function handleAdminToggleRole(userId, newIsAdmin) {
@@ -8950,11 +10341,15 @@ async function handleAdminToggleRole(userId, newIsAdmin) {
 }
 
 function openAdminDeleteUserModal(userId, email) {
-  const modal = document.getElementById('admin-delete-modal');
-  const msgEl = document.getElementById('admin-delete-msg');
-  if (msgEl) {
-    msgEl.innerHTML = `Are you sure you want to permanently delete candidate <strong>${escapeHtml(email)}</strong> (ID #${userId})?<br><br>All interview sessions, transcript recordings, and profile history under this candidate will be purged.`;
-  }
+  const modal = document.getElementById('admin-user-delete-modal');
+  const targetEmailEl = document.getElementById('admin-user-delete-email-target');
+  const inputEl = document.getElementById('admin-user-delete-confirm-input');
+  const confirmBtn = document.getElementById('btn-admin-confirm-user-delete');
+
+  if (targetEmailEl) targetEmailEl.textContent = email;
+  if (inputEl) inputEl.value = '';
+  if (confirmBtn) confirmBtn.disabled = true;
+
   adminPendingDeleteAction = async () => {
     const res = await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
       method: 'DELETE',
@@ -8968,6 +10363,7 @@ function openAdminDeleteUserModal(userId, email) {
     loadAdminStats();
     loadAdminUsers(adminUsersCurrentPage, adminUsersSearchQuery);
   };
+
   if (modal) modal.classList.remove('hidden');
 }
 
@@ -8984,27 +10380,27 @@ function openAdminUserModal(user) {
   if (body) {
     body.innerHTML = `
       <div style="display: flex; flex-direction: column; gap: 14px;">
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 14px;">
-          <div><small style="color: #64748B;">Candidate Email:</small><br><strong>${escapeHtml(user.email)}</strong></div>
-          <div><small style="color: #64748B;">Platform Role:</small><br>${roleBadge}</div>
-          <div><small style="color: #64748B;">Target Track:</small><br><strong>${escapeHtml(user.target_role || 'General Software')}</strong></div>
-          <div><small style="color: #64748B;">Member Since:</small><br><strong>${escapeHtml(user.created_at ? user.created_at.slice(0, 10) : 'Recent')}</strong></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--admin-border-subtle); border: 1px solid var(--admin-border); border-radius: 10px; padding: 14px;">
+          <div><small style="color: var(--admin-text-muted);">Candidate Email:</small><br><strong>${escapeHtml(user.email)}</strong></div>
+          <div><small style="color: var(--admin-text-muted);">Platform Role:</small><br>${roleBadge}</div>
+          <div><small style="color: var(--admin-text-muted);">Target Track:</small><br><strong>${escapeHtml(user.target_role || 'Software Engineer')}</strong></div>
+          <div><small style="color: var(--admin-text-muted);">Member Since:</small><br><strong>${escapeHtml(user.created_at ? user.created_at.slice(0, 10) : 'Recent')}</strong></div>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center;">
-          <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px;">
+          <div style="background: rgba(22, 119, 255, 0.08); border: 1px solid rgba(22, 119, 255, 0.2); border-radius: 10px; padding: 12px;">
             <div style="font-size: 1.5rem; font-weight: 800; color: #1677FF;">${user.interview_count || 0}</div>
-            <small style="color: #64748B; font-weight: 600; text-transform: uppercase;">Total Sessions Taken</small>
+            <small style="color: var(--admin-text-muted); font-weight: 600; text-transform: uppercase;">Total Sessions Taken</small>
           </div>
-          <div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 10px; padding: 12px;">
+          <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 10px; padding: 12px;">
             <div style="font-size: 1.5rem; font-weight: 800; color: #059669;">${avgScore.toFixed(1)}%</div>
-            <small style="color: #64748B; font-weight: 600; text-transform: uppercase;">Benchmark Average Score</small>
+            <small style="color: var(--admin-text-muted); font-weight: 600; text-transform: uppercase;">Benchmark Average Score</small>
           </div>
         </div>
 
-        <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; padding: 14px;">
-          <h4 style="font-size: 0.875rem; font-weight: 700; color: #101B55; margin-bottom: 8px;">Institutional Notes</h4>
-          <p style="font-size: 0.8125rem; color: #475569; margin: 0; line-height: 1.5;">
+        <div style="background: var(--admin-card-bg); border: 1px solid var(--admin-border); border-radius: 10px; padding: 14px;">
+          <h4 style="font-size: 0.875rem; font-weight: 700; color: var(--admin-text-primary); margin-bottom: 8px;">Institutional Notes</h4>
+          <p style="font-size: 0.8125rem; color: var(--admin-text-muted); margin: 0; line-height: 1.5;">
             Candidate performance metrics are computed from Faster-Whisper ASR pacing, MediaPipe visual eye-contact, and semantic embeddings evaluated against standard engineering rubrics.
           </p>
         </div>
@@ -9018,6 +10414,37 @@ function openAdminUserModal(user) {
 function closeAdminUserModal() {
   const modal = document.getElementById('modal-admin-user-detail');
   if (modal) modal.classList.add('hidden');
+}
+
+function exportAdminUsersCSV() {
+  if (!adminUsersCachedList || adminUsersCachedList.length === 0) {
+    showToast('No candidates available to export.', 'warning');
+    return;
+  }
+  const rows = [
+    ['Candidate ID', 'Full Name', 'Email', 'Target Role', 'Interviews Taken', 'Average Score', 'Platform Role', 'Registered Date']
+  ];
+  adminUsersCachedList.forEach(u => {
+    rows.push([
+      u.id,
+      `"${(u.full_name || 'Candidate').replace(/"/g, '""')}"`,
+      `"${(u.email || '').replace(/"/g, '""')}"`,
+      `"${(u.target_role || 'Software Engineer').replace(/"/g, '""')}"`,
+      u.interview_count || 0,
+      (u.avg_score ?? 0).toFixed(1) + '%',
+      u.is_admin ? 'Administrator' : 'Candidate',
+      u.created_at ? u.created_at.slice(0, 10) : ''
+    ]);
+  });
+  const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement('a');
+  link.setAttribute('href', encodedUri);
+  link.setAttribute('download', `candidates_export_${new Date().toISOString().slice(0, 10)}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  showToast('Candidates CSV exported successfully.', 'success');
 }
 
 async function loadAdminInterviews(page = 1, search = '', role = 'All') {
@@ -9037,37 +10464,53 @@ async function loadAdminInterviews(page = 1, search = '', role = 'All') {
       method: 'GET',
       headers: getAuthHeaders()
     });
-    if (!res.ok) throw new Error('Failed to fetch admin interviews');
+    if (!res.ok) throw new Error('Failed to fetch interview records');
 
     const data = await res.json();
     adminInvTotalCount = data.total_count || data.total || 0;
     const interviews = data.interviews || [];
+    adminInvCachedList = interviews;
 
     if (tbody) {
       if (interviews.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4" style="color: #64748B;">No interview sessions found matching the filter.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4" style="color: #64748B;">No interview records found.</td></tr>';
       } else {
         tbody.innerHTML = '';
         interviews.forEach(inv => {
           const tr = document.createElement('tr');
-          const score = inv.overall_score ?? 0;
-          let scoreBadge = `<span class="score-badge badge-green">${score.toFixed(1)}%</span>`;
-          if (score < 70) scoreBadge = `<span class="score-badge badge-amber">${score.toFixed(1)}%</span>`;
-          else if (score < 85) scoreBadge = `<span class="score-badge badge-blue">${score.toFixed(1)}%</span>`;
-
           const qCount = inv.questions_answered ?? inv.question_count ?? 0;
+          const score = inv.overall_score ?? 0;
+
+          // Display Incomplete if 0 questions answered (Fix 9f)
+          let scoreBadge = `<span class="score-badge badge-green">${score.toFixed(1)}%</span>`;
+          if (qCount === 0) {
+            scoreBadge = `<span class="badge badge-neutral-subtle">Incomplete</span>`;
+          } else if (score < 70) {
+            scoreBadge = `<span class="score-badge badge-amber">${score.toFixed(1)}%</span>`;
+          } else if (score < 85) {
+            scoreBadge = `<span class="score-badge badge-blue">${score.toFixed(1)}%</span>`;
+          }
+
           const durationMins = inv.duration_seconds ? Math.round(inv.duration_seconds / 60) : (inv.duration_minutes ?? 0);
+
+          // Candidate Name & Email Fix (Fix 9c)
+          const candName = inv.user_name || inv.candidate_name || 'Candidate';
+          const candEmail = inv.user_email || inv.candidate_email || '';
+          const initials = candName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || 'CA';
 
           tr.innerHTML = `
             <td>#${inv.id}</td>
             <td>
-              <div class="user-cell">
-                <span class="user-cell-name">${escapeHtml(inv.candidate_name || 'Candidate')}</span>
-                <span class="user-cell-email">${escapeHtml(inv.candidate_email || '')}</span>
+              <div class="table-candidate-chip">
+                <div class="table-candidate-avatar">${initials}</div>
+                <div class="table-candidate-meta">
+                  <span class="table-candidate-name">${escapeHtml(candName)}</span>
+                  <span class="table-candidate-email">${escapeHtml(candEmail)}</span>
+                </div>
               </div>
             </td>
-            <td>${escapeHtml(inv.target_role || 'Developer')}</td>
-            <td>${qCount} Qs</td>
+            <td>${escapeHtml(inv.target_role || 'Software Engineer')}</td>
+            <td><strong>${qCount} Qs</strong></td>
             <td>${durationMins}m</td>
             <td>${scoreBadge}</td>
             <td><span class="date-sub">${escapeHtml(inv.completed_at ? inv.completed_at.slice(0, 16).replace('T', ' ') : 'Recent')}</span></td>
@@ -9113,16 +10556,61 @@ async function loadAdminInterviews(page = 1, search = '', role = 'All') {
   }
 }
 
+function exportAdminInterviewsCSV() {
+  if (!adminInvCachedList || adminInvCachedList.length === 0) {
+    showToast('No interview records available to export.', 'warning');
+    return;
+  }
+  const rows = [
+    ['Session ID', 'Candidate Name', 'Candidate Email', 'Target Role', 'Questions Answered', 'Duration (Mins)', 'Overall Score', 'Completed Date']
+  ];
+  adminInvCachedList.forEach(inv => {
+    const candName = inv.user_name || inv.candidate_name || 'Candidate';
+    const candEmail = inv.user_email || inv.candidate_email || '';
+    const durationMins = inv.duration_seconds ? Math.round(inv.duration_seconds / 60) : (inv.duration_minutes ?? 0);
+    rows.push([
+      inv.id,
+      `"${candName.replace(/"/g, '""')}"`,
+      `"${candEmail.replace(/"/g, '""')}"`,
+      `"${(inv.target_role || 'Software Engineer').replace(/"/g, '""')}"`,
+      inv.questions_answered ?? inv.question_count ?? 0,
+      durationMins,
+      (inv.overall_score ?? 0).toFixed(1) + '%',
+      inv.completed_at ? inv.completed_at.slice(0, 19).replace('T', ' ') : ''
+    ]);
+  });
+  const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement('a');
+  link.setAttribute('href', encodedUri);
+  link.setAttribute('download', `interview_records_export_${new Date().toISOString().slice(0, 10)}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  showToast('Interview records CSV exported successfully.', 'success');
+}
+
+function closeAdminSessionDrawer() {
+  const drawer = document.getElementById('admin-session-drawer');
+  const backdrop = document.getElementById('admin-drawer-backdrop');
+  if (drawer) drawer.classList.add('hidden');
+  if (backdrop) backdrop.classList.add('hidden');
+}
+
 async function openAdminSessionDetailModal(sessionId) {
   adminCurrentInspectedSessionId = sessionId;
-  const modal = document.getElementById('modal-admin-session-detail');
-  const sessIdEl = document.getElementById('admin-modal-session-id');
-  const sessDateEl = document.getElementById('admin-modal-session-date');
-  const sessCandEl = document.getElementById('admin-modal-session-candidate');
-  const bodyEl = document.getElementById('admin-modal-session-body');
 
-  if (modal) modal.classList.remove('hidden');
-  if (bodyEl) bodyEl.innerHTML = '<p class="text-center py-4">Fetching complete multimodal telemetry and audio evaluation records...</p>';
+  // Open slide-over drawer and backdrop
+  const drawer = document.getElementById('admin-session-drawer');
+  const backdrop = document.getElementById('admin-drawer-backdrop');
+  const drawerIdEl = document.getElementById('admin-drawer-session-id');
+  const drawerDateEl = document.getElementById('admin-drawer-session-date');
+  const drawerCandEl = document.getElementById('admin-drawer-session-candidate');
+  const drawerBodyEl = document.getElementById('admin-drawer-body');
+
+  if (drawer) drawer.classList.remove('hidden');
+  if (backdrop) backdrop.classList.remove('hidden');
+  if (drawerBodyEl) drawerBodyEl.innerHTML = '<p class="text-center py-4">Fetching multimodal telemetry and evaluation dossier...</p>';
 
   try {
     const res = await fetch(`${API_BASE_URL}/admin/interviews/${sessionId}/details`, {
@@ -9133,50 +10621,50 @@ async function openAdminSessionDetailModal(sessionId) {
 
     const d = await res.json();
 
-    if (sessIdEl) sessIdEl.textContent = `Session #${d.id}`;
-    if (sessDateEl) sessDateEl.textContent = d.completed_at ? d.completed_at.slice(0, 16).replace('T', ' ') : 'Recent';
-    if (sessCandEl) sessCandEl.textContent = `${d.candidate_name} (${d.candidate_email}) — ${d.target_role}`;
+    if (drawerIdEl) drawerIdEl.textContent = `Session #${d.id}`;
+    if (drawerDateEl) drawerDateEl.textContent = d.completed_at ? d.completed_at.slice(0, 16).replace('T', ' ') : 'Recent';
+    if (drawerCandEl) drawerCandEl.textContent = `${d.candidate_name || 'Candidate'} (${d.candidate_email || ''}) — ${d.target_role || 'Software Engineer'}`;
 
     const m = d.metrics || {};
     const qList = d.questions || [];
 
     let questionsHtml = '';
     if (qList.length === 0) {
-      questionsHtml = '<p style="color: #64748B; font-style: italic;">No question responses recorded for this session.</p>';
+      questionsHtml = '<p style="color: var(--admin-text-muted); font-style: italic; padding: 12px 0;">No question responses recorded for this session.</p>';
     } else {
       questionsHtml = qList.map((q, idx) => {
         return `
-          <div class="audit-q-card">
-            <div class="audit-q-header">
+          <div class="drawer-q-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
               <div>
-                <span class="badge badge-primary-subtle" style="margin-bottom: 4px;">Question ${idx + 1} • ${escapeHtml(q.category || 'Technical')}</span>
-                <div class="audit-q-title">${escapeHtml(q.question_text)}</div>
+                <span class="badge badge-primary-subtle mb-1">Question ${idx + 1} • ${escapeHtml(q.category || 'Technical')}</span>
+                <div class="drawer-q-title">${escapeHtml(q.question_text)}</div>
               </div>
-              <span class="score-badge badge-blue" style="font-size: 0.875rem;">${(q.similarity_score ?? 0).toFixed(1)}%</span>
+              <span class="score-badge badge-blue">${(q.similarity_score ?? 0).toFixed(1)}%</span>
             </div>
 
-            <div>
-              <small style="font-weight: 700; color: #1677FF; text-transform: uppercase; font-size: 0.72rem;">Candidate Spoken Response (ASR Transcript):</small>
-              <div class="audit-transcript-box">
+            <div style="margin-top: 6px;">
+              <small style="font-weight: 700; color: #1677FF; text-transform: uppercase; font-size: 0.6875rem;">Candidate Response (ASR Transcript):</small>
+              <div class="drawer-transcript-box mt-1">
                 ${escapeHtml(q.candidate_answer || 'No speech answer captured.')}
               </div>
             </div>
 
-            <div>
-              <small style="font-weight: 700; color: #10B981; text-transform: uppercase; font-size: 0.72rem;">Benchmark Reference Answer:</small>
-              <div class="audit-answer-box">
+            <div style="margin-top: 6px;">
+              <small style="font-weight: 700; color: #10B981; text-transform: uppercase; font-size: 0.6875rem;">Benchmark Reference Answer:</small>
+              <div class="drawer-ideal-box mt-1">
                 ${escapeHtml(q.reference_answer || 'Standard rubric evaluation.')}
               </div>
             </div>
 
-            <div class="audit-feedback-row">
-              <div class="audit-feedback-col audit-strengths">
-                <strong>Demonstrated Strengths:</strong>
-                <p style="margin: 4px 0 0 0;">${escapeHtml(q.strengths || 'Accurate technical concepts articulated.')}</p>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; font-size: 0.75rem;">
+              <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.2); padding: 8px; border-radius: 6px; color: #065F46;">
+                <strong>Strengths:</strong>
+                <p style="margin: 2px 0 0 0;">${escapeHtml(q.strengths || 'Solid technical concepts articulated.')}</p>
               </div>
-              <div class="audit-feedback-col audit-improvements">
+              <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.2); padding: 8px; border-radius: 6px; color: #92400E;">
                 <strong>Recommended Enhancements:</strong>
-                <p style="margin: 4px 0 0 0;">${escapeHtml(q.improvements || 'Structure responses with concrete architectural examples.')}</p>
+                <p style="margin: 2px 0 0 0;">${escapeHtml(q.improvements || 'Structure responses with concrete architectural examples.')}</p>
               </div>
             </div>
           </div>
@@ -9184,56 +10672,51 @@ async function openAdminSessionDetailModal(sessionId) {
       }).join('');
     }
 
-    if (bodyEl) {
-      bodyEl.innerHTML = `
-        <div class="audit-score-summary-grid">
-          <div class="audit-stat-item">
-            <span class="audit-stat-val">${(d.overall_score ?? 0).toFixed(1)}%</span>
-            <span class="audit-stat-lbl">Overall Score</span>
+    if (drawerBodyEl) {
+      drawerBodyEl.innerHTML = `
+        <div class="drawer-score-grid">
+          <div class="drawer-score-box">
+            <span class="drawer-score-label">Overall Score</span>
+            <span class="drawer-score-value">${(d.overall_score ?? 0).toFixed(1)}%</span>
           </div>
-          <div class="audit-stat-item">
-            <span class="audit-stat-val">${(m.semantic_score ?? 0).toFixed(1)}%</span>
-            <span class="audit-stat-lbl">Semantic Similarity</span>
+          <div class="drawer-score-box">
+            <span class="drawer-score-label">Semantic Match</span>
+            <span class="drawer-score-value">${(m.semantic_score ?? 0).toFixed(1)}%</span>
           </div>
-          <div class="audit-stat-item">
-            <span class="audit-stat-val">${Math.round(m.wpm ?? 125)} WPM</span>
-            <span class="audit-stat-lbl">Speech Pacing</span>
+          <div class="drawer-score-box">
+            <span class="drawer-score-label">Pacing</span>
+            <span class="drawer-score-value">${Math.round(m.wpm ?? 125)} WPM</span>
           </div>
-          <div class="audit-stat-item">
-            <span class="audit-stat-val">${m.filler_word_count ?? 0}</span>
-            <span class="audit-stat-lbl">Filler Words</span>
-          </div>
-          <div class="audit-stat-item">
-            <span class="audit-stat-val">${(m.eye_contact_percentage ?? 88).toFixed(0)}%</span>
-            <span class="audit-stat-lbl">Eye Contact (Gaze)</span>
+          <div class="drawer-score-box">
+            <span class="drawer-score-label">Eye Contact</span>
+            <span class="drawer-score-value">${(m.eye_contact_percentage ?? 88).toFixed(0)}%</span>
           </div>
         </div>
 
-        <h4 style="font-size: 0.9375rem; font-weight: 700; color: #101B55; margin: 8px 0 4px 0;">
-          Question-by-Question Evaluation Audit (${qList.length} Questions)
-        </h4>
-
         <div style="display: flex; flex-direction: column; gap: 12px;">
+          <h4 style="font-size: 0.875rem; font-weight: 700; color: var(--admin-text-primary); margin: 4px 0 0 0;">Questions & Multimodal Evaluation Records</h4>
           ${questionsHtml}
         </div>
       `;
     }
+
   } catch (err) {
-    if (bodyEl) bodyEl.innerHTML = `<p class="text-center py-4" style="color: #DC2626;">Error: ${err.message}</p>`;
+    console.error('Failed to load session audit:', err);
+    if (drawerBodyEl) drawerBodyEl.innerHTML = `<p class="text-center py-4" style="color: #DC2626;">Error: ${err.message}</p>`;
   }
 }
 
 function closeAdminSessionDetailModal() {
+  closeAdminSessionDrawer();
   const modal = document.getElementById('modal-admin-session-detail');
   if (modal) modal.classList.add('hidden');
-  adminCurrentInspectedSessionId = null;
 }
 
 function openAdminDeleteInterviewModal(interviewId) {
   const modal = document.getElementById('admin-delete-modal');
   const msgEl = document.getElementById('admin-delete-msg');
   if (msgEl) {
-    msgEl.innerHTML = `Are you sure you want to permanently delete interview session <strong>#${interviewId}</strong>?<br><br>All evaluated question audio records and scores under this session will be permanently removed.`;
+    msgEl.innerHTML = `Are you sure you want to permanently delete interview session <strong>#${interviewId}</strong>?<br><br>All associated multimodal evaluation scores and audio question results will be purged from the database.`;
   }
   adminPendingDeleteAction = async () => {
     const res = await fetch(`${API_BASE_URL}/admin/interviews/${interviewId}`, {
@@ -9242,30 +10725,31 @@ function openAdminDeleteInterviewModal(interviewId) {
     });
     if (!res.ok) {
       const err = await res.json();
-      throw new Error(err.detail || 'Failed to delete interview');
+      throw new Error(err.detail || 'Failed to delete interview record');
     }
-    showToast(`Interview #${interviewId} deleted successfully.`, 'success');
+    showToast(`Interview session #${interviewId} deleted successfully.`, 'success');
     loadAdminStats();
     loadAdminInterviews(adminInvCurrentPage, adminInvSearchQuery, adminInvRoleFilter);
   };
   if (modal) modal.classList.remove('hidden');
 }
 
-async function loadAdminQuestions(page = 1, search = '', category = 'All', role = 'All', difficulty = 'All', activeOnly = true) {
+async function loadAdminQuestions(page = 1, search = '', category = 'All', role = 'All', difficulty = 'All', activeOnly = false) {
   const tbody = document.getElementById('admin-questions-tbody');
   const pageInfo = document.getElementById('admin-q-page-info');
   const prevBtn = document.getElementById('btn-admin-q-prev');
   const nextBtn = document.getElementById('btn-admin-q-next');
+  const pageSize = 15;
 
   if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4">Loading question bank...</td></tr>';
 
   try {
-    const params = new URLSearchParams({ page: page, limit: 10 });
+    const params = new URLSearchParams({ page: page, limit: pageSize });
     if (search) params.append('search', search);
     if (category && category !== 'All') params.append('category', category);
     if (role && role !== 'All') params.append('role', role);
     if (difficulty && difficulty !== 'All') params.append('difficulty', difficulty);
-    params.append('active_only', activeOnly ? 'true' : 'false');
+    if (activeOnly) params.append('active_only', 'true');
 
     const res = await fetch(`${API_BASE_URL}/admin/questions?${params.toString()}`, {
       method: 'GET',
@@ -9290,21 +10774,26 @@ async function loadAdminQuestions(page = 1, search = '', category = 'All', role 
           else if (diff === 'hard') diffBadge = '<span class="badge-diff-hard">Hard</span>';
 
           const activeBadge = q.is_active 
-            ? `<span class="badge-active-pill btn-toggle-q-active" data-id="${q.id}" title="Click to quarantine">● Active</span>`
+            ? `<span class="badge-active-pill btn-toggle-q-active" data-id="${q.id}" title="Click to deactivate">● Active</span>`
             : `<span class="badge-inactive-pill btn-toggle-q-active" data-id="${q.id}" title="Click to activate">○ Inactive</span>`;
+
+          // Clean Ideal Answer preview handling (Fix 9d)
+          const idealPreview = q.ideal_answer && q.ideal_answer.trim()
+            ? `<span class="q-preview-ans">Ideal: ${escapeHtml(q.ideal_answer.slice(0, 80))}${q.ideal_answer.length > 80 ? '...' : ''}</span>`
+            : `<span class="badge badge-neutral-subtle" style="font-size: 0.6875rem;">Standard rubric evaluation</span>`;
 
           tr.innerHTML = `
             <td>#${q.id}</td>
             <td>
               <div class="q-preview-cell">
                 <span class="q-preview-text">${escapeHtml(q.question_text)}</span>
-                <span class="q-preview-ans">Ideal: ${escapeHtml(q.ideal_answer || 'Standard rubric')}</span>
+                ${idealPreview}
               </div>
             </td>
             <td><span class="badge badge-primary-subtle">${escapeHtml(q.category || 'General')}</span></td>
             <td>${escapeHtml(q.target_role || 'General Software')}</td>
             <td>${diffBadge}</td>
-            <td><span style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #475569;">${escapeHtml(q.skill || 'Core')}</span></td>
+            <td><span style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--admin-text-muted);">${escapeHtml(q.skill || 'Core')}</span></td>
             <td>${activeBadge}</td>
             <td style="text-align: right; white-space: nowrap;">
               <button class="btn btn-secondary btn-xs btn-edit-question" title="Edit question">Edit</button>
@@ -9327,10 +10816,10 @@ async function loadAdminQuestions(page = 1, search = '', category = 'All', role 
       }
     }
 
-    // Update pagination
-    const maxPages = Math.ceil(adminQTotalCount / 10) || 1;
-    const startIdx = adminQTotalCount === 0 ? 0 : (page - 1) * 10 + 1;
-    const endIdx = Math.min(page * 10, adminQTotalCount);
+    // Update pagination calculation (Fix 9g)
+    const maxPages = Math.ceil(adminQTotalCount / pageSize) || 1;
+    const startIdx = adminQTotalCount === 0 ? 0 : (page - 1) * pageSize + 1;
+    const endIdx = Math.min(page * pageSize, adminQTotalCount);
     if (pageInfo) pageInfo.textContent = `Showing ${startIdx} to ${endIdx} of ${adminQTotalCount.toLocaleString()} questions (Page ${page}/${maxPages})`;
     if (prevBtn) prevBtn.disabled = page <= 1;
     if (nextBtn) nextBtn.disabled = page >= maxPages;
@@ -9341,7 +10830,7 @@ async function loadAdminQuestions(page = 1, search = '', category = 'All', role 
   }
 }
 
-function openAdminQuestionModal(question) {
+function openAdminQuestionModal(question = null) {
   const modal = document.getElementById('modal-admin-question-editor');
   const title = document.getElementById('modal-admin-q-title');
   const editId = document.getElementById('admin-q-edit-id');
@@ -9362,7 +10851,7 @@ function openAdminQuestionModal(question) {
     if (roleInput) roleInput.value = question.target_role || 'General';
     if (diffInput) diffInput.value = question.difficulty || 'Medium';
     if (skillInput) skillInput.value = question.skill || '';
-    if (activeInput) activeInput.checked = question.is_active !== false;
+    if (activeInput) activeInput.checked = (question.is_active !== 0 && question.is_active !== false);
   } else {
     if (title) title.textContent = 'Add New Interview Question';
     if (editId) editId.value = '';
@@ -9384,48 +10873,53 @@ function closeAdminQuestionModal() {
 }
 
 async function saveAdminQuestion(e) {
-  e.preventDefault();
-  const editId = document.getElementById('admin-q-edit-id')?.value;
-  const questionText = document.getElementById('admin-q-input-text')?.value.trim();
-  const idealAnswer = document.getElementById('admin-q-input-answer')?.value.trim();
-  const category = document.getElementById('admin-q-input-category')?.value;
-  const targetRole = document.getElementById('admin-q-input-role')?.value;
-  const difficulty = document.getElementById('admin-q-input-difficulty')?.value;
-  const skill = document.getElementById('admin-q-input-skill')?.value.trim();
-  const isActive = document.getElementById('admin-q-input-active')?.checked ?? true;
+  if (e) e.preventDefault();
+  const editId = document.getElementById('admin-q-edit-id').value;
+  const question_text = document.getElementById('admin-q-input-text').value.trim();
+  const ideal_answer = document.getElementById('admin-q-input-answer').value.trim();
+  const category = document.getElementById('admin-q-input-category').value;
+  const target_role = document.getElementById('admin-q-input-role').value;
+  const difficulty = document.getElementById('admin-q-input-difficulty').value;
+  const skill = document.getElementById('admin-q-input-skill').value.trim();
+  const is_active = document.getElementById('admin-q-input-active').checked ? 1 : 0;
 
-  if (!questionText || !idealAnswer) {
-    showToast('Question text and ideal answer are required.', 'error');
+  if (!question_text || !ideal_answer) {
+    showToast('Question text and ideal benchmark answer are required.', 'error');
     return;
   }
 
   const payload = {
-    question_text: questionText,
-    ideal_answer: idealAnswer,
-    category: category,
-    target_role: targetRole,
-    difficulty: difficulty,
-    skill: skill || null,
-    is_active: isActive
+    question_text,
+    ideal_answer,
+    category,
+    target_role,
+    difficulty,
+    skill: skill || 'General',
+    is_active
   };
 
   try {
-    const isEdit = !!editId;
-    const url = isEdit ? `${API_BASE_URL}/admin/questions/${editId}` : `${API_BASE_URL}/admin/questions`;
-    const method = isEdit ? 'PUT' : 'POST';
-
-    const res = await fetch(url, {
-      method: method,
-      headers: getAuthHeaders(),
-      body: JSON.stringify(payload)
-    });
+    let res;
+    if (editId) {
+      res = await fetch(`${API_BASE_URL}/admin/questions/${editId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+    } else {
+      res = await fetch(`${API_BASE_URL}/admin/questions`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+    }
 
     if (!res.ok) {
       const err = await res.json();
       throw new Error(err.detail || 'Failed to save question');
     }
 
-    showToast(isEdit ? `Question #${editId} updated.` : 'New question successfully added.', 'success');
+    showToast(editId ? `Question #${editId} updated.` : 'New question created in Question Bank.', 'success');
     closeAdminQuestionModal();
     loadAdminQuestions(adminQCurrentPage, adminQSearchQuery, adminQCategoryFilter, adminQRoleFilter, adminQDiffFilter, adminQActiveOnly);
   } catch (err) {
@@ -9487,17 +10981,20 @@ async function loadAdminSystemHealth() {
     const dbStatusEl = document.getElementById('health-db-status');
     const embedDeviceEl = document.getElementById('health-embed-device');
 
-    if (qCountEl && data.database?.total_questions != null) {
-      qCountEl.textContent = `${data.database.total_questions.toLocaleString()} records`;
+    // Dynamic Database Stats synchronization (Fix 9a & 9b)
+    if (qCountEl) {
+      const qNum = data.database?.total_questions ?? adminStatsData.active_questions_count ?? 1264;
+      qCountEl.textContent = `${qNum.toLocaleString()} records`;
     }
-    if (invCountEl && data.database?.total_interviews != null) {
-      invCountEl.textContent = `${data.database.total_interviews.toLocaleString()} sessions`;
+    if (invCountEl) {
+      const invNum = data.database?.total_interviews ?? adminStatsData.total_interviews ?? '--';
+      invCountEl.textContent = `${typeof invNum === 'number' ? invNum.toLocaleString() : invNum} sessions`;
     }
     if (dbStatusEl && data.database?.status) {
       dbStatusEl.textContent = data.database.status.toUpperCase();
     }
-    if (embedDeviceEl && data.models?.nlp_embeddings?.device) {
-      embedDeviceEl.textContent = data.models.nlp_embeddings.device;
+    if (embedDeviceEl && data.models?.sentence_transformer?.status) {
+      embedDeviceEl.textContent = 'CPU (Optimized)';
     }
   } catch (err) {
     console.error('Failed to load system health:', err);
@@ -9519,7 +11016,7 @@ async function handleAdminQuickPromote() {
       currentUser.is_admin = data.is_admin;
       localStorage.setItem('auth_user', JSON.stringify(currentUser));
     }
-    showToast(`Demo role toggled: You are now an ${data.is_admin ? 'ADMINISTRATOR' : 'CANDIDATE'}.`, 'success');
+    showToast(`Demo role toggled: You are now ${data.is_admin ? 'an ADMINISTRATOR' : 'a CANDIDATE'}.`, 'success');
     if (typeof updateNavUserUI === 'function') updateNavUserUI();
     if (!data.is_admin) {
       navigateToView('dashboard');
@@ -9531,7 +11028,6 @@ async function handleAdminQuickPromote() {
   }
 }
 
-
 function closeMobileNav() {
   const drawer = document.getElementById('mobile-nav-drawer');
   if (drawer) drawer.classList.add('hidden');
@@ -9541,10 +11037,118 @@ function closeMobileNav() {
    STANDALONE CANDIDATE PROFILE PAGE LOGIC (#view-profile)
    ========================================================================== */
 
+let isProfileFormDirty = false;
+
+function markProfileFormDirty() {
+  isProfileFormDirty = true;
+  const saveBtn = document.getElementById('btn-save-profile-page');
+  const statusText = document.getElementById('prof-form-status-text');
+  if (saveBtn) saveBtn.disabled = false;
+  if (statusText) statusText.innerHTML = '<span style="color: var(--primary, #5B4BFF); font-weight: 500;">Unsaved changes</span>';
+}
+
+function clearProfileFormDirty() {
+  isProfileFormDirty = false;
+  const saveBtn = document.getElementById('btn-save-profile-page');
+  const statusText = document.getElementById('prof-form-status-text');
+  if (saveBtn) saveBtn.disabled = true;
+  if (statusText) statusText.innerHTML = '<span>All changes saved to your candidate account.</span>';
+}
+
+function setupTagInput(containerId, chipsListId, inputId, hiddenInputId, counterId, itemLabel) {
+  const container = document.getElementById(containerId);
+  const chipsList = document.getElementById(chipsListId);
+  const textInput = document.getElementById(inputId);
+  const hiddenInput = document.getElementById(hiddenInputId);
+  const counter = document.getElementById(counterId);
+  if (!container || !chipsList || !textInput || !hiddenInput) return;
+
+  function getTags() {
+    return (hiddenInput.value || '').split(',').map(s => s.trim()).filter(Boolean);
+  }
+
+  function setTags(tags) {
+    const seen = new Set();
+    const unique = [];
+    tags.forEach(t => {
+      const lower = t.toLowerCase();
+      if (!seen.has(lower) && t.length > 0) {
+        seen.add(lower);
+        unique.push(t);
+      }
+    });
+    hiddenInput.value = unique.join(', ');
+    render();
+    markProfileFormDirty();
+  }
+
+  function render() {
+    const tags = getTags();
+    chipsList.innerHTML = '';
+    tags.forEach((tag, idx) => {
+      const chip = document.createElement('span');
+      chip.className = 'tag-chip-item';
+      chip.innerHTML = `
+        <span>${escapeHtml(tag)}</span>
+        <button type="button" class="tag-chip-remove" aria-label="Remove ${escapeHtml(tag)}" title="Remove ${escapeHtml(tag)}">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      `;
+      chip.querySelector('.tag-chip-remove').onclick = (e) => {
+        e.stopPropagation();
+        const current = getTags();
+        current.splice(idx, 1);
+        setTags(current);
+      };
+      chipsList.appendChild(chip);
+    });
+    if (counter) counter.textContent = `${tags.length} ${itemLabel}${tags.length === 1 ? '' : 's'}`;
+  }
+
+  function addTag(val) {
+    if (!val) return;
+    const pieces = val.split(/[, \n]+/).map(s => s.trim()).filter(Boolean);
+    if (!pieces.length) return;
+    const current = getTags();
+    setTags([...current, ...pieces]);
+    textInput.value = '';
+  }
+
+  textInput.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      addTag(textInput.value);
+    } else if (e.key === 'Backspace' && !textInput.value) {
+      const current = getTags();
+      if (current.length) {
+        current.pop();
+        setTags(current);
+      }
+    }
+  };
+
+  textInput.onblur = () => {
+    if (textInput.value.trim()) {
+      addTag(textInput.value.trim());
+    }
+  };
+
+  textInput.onpaste = (e) => {
+    const pasteText = (e.clipboardData || window.clipboardData).getData('text');
+    if (pasteText && (pasteText.includes(',') || pasteText.includes('\n'))) {
+      e.preventDefault();
+      addTag(pasteText);
+    }
+  };
+
+  container.onclick = () => textInput.focus();
+  render();
+}
+
 async function initProfilePage() {
   if (!authToken) return;
 
-  // 1. Fetch fresh profile and user identity
+  // 1. Fetch fresh profile and authenticated user identity
   if (!userProfile) {
     await loadUserProfile();
   }
@@ -9557,20 +11161,21 @@ async function initProfilePage() {
     }
   }
 
-  // 2. Populate Header & Identity Card from authenticated data (no mock strings)
-  const userName = (currentUser && (currentUser.full_name || currentUser.name)) || (userProfile && userProfile.name) || (currentUser && currentUser.email ? currentUser.email.split('@')[0] : 'Candidate');
+  // 2. Canonical Identity: Authenticated User Object
+  const userName = (currentUser && (currentUser.full_name || currentUser.name)) || (userProfile && userProfile.name) || 'Candidate';
   const userEmail = (currentUser && currentUser.email) || 'candidate@example.com';
   const userRole = (userProfile && userProfile.target_role) || 'Software Engineer';
-  const userExp = (userProfile && userProfile.experience_type) || 'Fresher';
+  const userExp = (userProfile && userProfile.experience_type) || 'Mid Level';
   const userDiff = (userProfile && userProfile.interview_difficulty) || 'Intermediate';
   const userEdu = (userProfile && userProfile.education) || '';
   const userCollege = (userProfile && userProfile.college) || '';
-  const userYears = (userProfile && userProfile.years_of_experience !== undefined) ? parseFloat(userProfile.years_of_experience) : 0.0;
+  const userYears = (userProfile && userProfile.years_of_experience !== undefined) ? parseFloat(userProfile.years_of_experience) : 1.5;
   const userSkills = (userProfile && userProfile.skills) ? userProfile.skills : '';
   const userLangs = (userProfile && userProfile.programming_languages) ? userProfile.programming_languages : '';
   const userProjects = (userProfile && userProfile.projects) ? userProfile.projects : '';
-  const userAvatar = (userProfile && userProfile.avatar_url) ? userProfile.avatar_url : null;
+  const userAvatar = (userProfile && userProfile.avatar_url) || (currentUser && currentUser.avatar_url) || 'assets/illustrations/hero_character.png';
 
+  // Summary Card elements
   const nameDisp = document.getElementById('profile-page-name-display');
   if (nameDisp) nameDisp.textContent = userName;
 
@@ -9588,32 +11193,43 @@ async function initProfilePage() {
 
   const eduDisp = document.getElementById('profile-page-edu-display');
   if (eduDisp) {
-    if (userEdu && userCollege) eduDisp.textContent = `${userEdu} • ${userCollege}`;
-    else if (userEdu || userCollege) eduDisp.textContent = userEdu || userCollege;
+    const formattedEdu = formatDegreeString(userEdu);
+    if (formattedEdu && userCollege) eduDisp.textContent = `${formattedEdu} · ${userCollege}`;
+    else if (formattedEdu || userCollege) eduDisp.textContent = formattedEdu || userCollege;
     else eduDisp.textContent = 'Not specified';
   }
 
-  // Update Avatars
-  if (userAvatar) {
-    const profAvatar = document.getElementById('profile-page-avatar');
-    if (profAvatar) profAvatar.src = userAvatar;
-    const mainAvatar = document.getElementById('profile-avatar-img');
-    if (mainAvatar) mainAvatar.src = userAvatar;
-    const navMini = document.getElementById('nav-user-avatar-mini');
-    if (navMini) navMini.src = userAvatar;
-    const npmdAvatar = document.getElementById('npmd-avatar-img');
-    if (npmdAvatar) npmdAvatar.src = userAvatar;
-  }
+  // Update Avatar
+  const profAvatar = document.getElementById('profile-page-avatar');
+  if (profAvatar) profAvatar.src = userAvatar;
 
-  // 3. Populate Form inputs
+  // 3. Populate Form Inputs & Ensure Select Options Include Saved Values
   const inName = document.getElementById('prof-page-name');
   if (inName) inName.value = userName;
 
   const inRole = document.getElementById('prof-page-target-role');
-  if (inRole) inRole.value = userRole;
+  if (inRole) {
+    let foundRole = Array.from(inRole.options).some(o => o.value.toLowerCase() === (userRole || '').toLowerCase());
+    if (!foundRole && userRole) {
+      const opt = document.createElement('option');
+      opt.value = userRole;
+      opt.textContent = userRole;
+      inRole.appendChild(opt);
+    }
+    inRole.value = userRole;
+  }
 
   const inExp = document.getElementById('prof-page-exp-type');
-  if (inExp) inExp.value = userExp;
+  if (inExp) {
+    let foundExp = Array.from(inExp.options).some(o => o.value.toLowerCase() === (userExp || '').toLowerCase());
+    if (!foundExp && userExp) {
+      const opt = document.createElement('option');
+      opt.value = userExp;
+      opt.textContent = userExp;
+      inExp.appendChild(opt);
+    }
+    inExp.value = userExp;
+  }
 
   const inYears = document.getElementById('prof-page-years-exp');
   if (inYears) inYears.value = userYears;
@@ -9621,64 +11237,114 @@ async function initProfilePage() {
   const inDiff = document.getElementById('prof-page-difficulty');
   if (inDiff) inDiff.value = userDiff;
 
-  const inSkills = document.getElementById('prof-page-skills');
-  if (inSkills) inSkills.value = userSkills;
+  const inSkillsHidden = document.getElementById('prof-page-skills');
+  if (inSkillsHidden) inSkillsHidden.value = userSkills;
 
-  const inLangs = document.getElementById('prof-page-languages');
-  if (inLangs) inLangs.value = userLangs;
+  const inLangsHidden = document.getElementById('prof-page-languages');
+  if (inLangsHidden) inLangsHidden.value = userLangs;
 
   const inProjects = document.getElementById('prof-page-projects');
   if (inProjects) inProjects.value = userProjects;
 
   const inEdu = document.getElementById('prof-page-education');
-  if (inEdu) inEdu.value = userEdu;
+  if (inEdu) inEdu.value = formatDegreeString(userEdu);
 
   const inCollege = document.getElementById('prof-page-college');
   if (inCollege) inCollege.value = userCollege;
 
-  // 4. Populate Attached Resume Information
+  // Initialize Interactive Tag Inputs
+  setupTagInput('prof-skills-taginput-box', 'prof-skills-chips-list', 'prof-tag-input-skills', 'prof-page-skills', 'prof-skills-count', 'skill');
+  setupTagInput('prof-langs-taginput-box', 'prof-langs-chips-list', 'prof-tag-input-langs', 'prof-page-languages', 'prof-langs-count', 'language');
+
+  // Track Form Changes for Dirty State
+  ['prof-page-name', 'prof-page-target-role', 'prof-page-exp-type', 'prof-page-years-exp', 'prof-page-difficulty', 'prof-page-projects', 'prof-page-education', 'prof-page-college'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.oninput = () => markProfileFormDirty();
+      el.onchange = () => markProfileFormDirty();
+    }
+  });
+
+  // Soft hint for Years of Experience vs Experience Level
+  function checkExpConflict() {
+    const hint = document.getElementById('prof-years-hint');
+    if (!hint || !inExp || !inYears) return;
+    const lvl = inExp.value;
+    const yrs = parseFloat(inYears.value) || 0;
+    if (lvl === 'Mid Level' && (yrs < 1.5 || yrs > 5.0)) {
+      hint.textContent = 'Mid level is typically 2–4 years (soft hint)';
+      hint.style.display = 'block';
+    } else if (lvl === 'Senior' && yrs < 4.0) {
+      hint.textContent = 'Senior roles typically require 5+ years';
+      hint.style.display = 'block';
+    } else if (lvl === 'Fresher' && yrs > 1.5) {
+      hint.textContent = 'Fresher level is typically 0–1 years';
+      hint.style.display = 'block';
+    } else {
+      hint.textContent = '';
+      hint.style.display = 'none';
+    }
+  }
+  if (inYears) inYears.addEventListener('input', checkExpConflict);
+  if (inExp) inExp.addEventListener('change', checkExpConflict);
+  checkExpConflict();
+
+  clearProfileFormDirty();
+
+  // 4. Attached Resume Information
   const hasResume = !!(userProfile && userProfile.resume_filename);
-  const filename = hasResume ? userProfile.resume_filename : 'No resume uploaded yet';
   const fnameEl = document.getElementById('profile-attached-filename');
-  if (fnameEl) fnameEl.textContent = filename;
+  if (fnameEl) fnameEl.textContent = hasResume ? userProfile.resume_filename : 'No resume uploaded yet';
 
   const resStatus = document.getElementById('profile-resume-status-badge');
   if (resStatus) {
     if (hasResume) {
-      resStatus.textContent = 'Active & Parsed';
-      resStatus.className = 'badge badge-success-subtle';
+      resStatus.textContent = 'Active · parsed';
+      resStatus.className = 'badge-custom badge-success';
     } else {
-      resStatus.textContent = 'Not Uploaded';
-      resStatus.className = 'badge badge-warning-subtle';
+      resStatus.textContent = 'Not uploaded';
+      resStatus.className = 'badge-custom badge-neutral';
     }
   }
 
   const attachedActions = document.getElementById('profile-attached-actions');
   if (attachedActions) {
-    if (hasResume) {
-      attachedActions.style.display = 'flex';
-      attachedActions.classList.remove('hidden');
-    } else {
-      attachedActions.style.display = 'none';
-      attachedActions.classList.add('hidden');
-    }
+    attachedActions.style.display = hasResume ? 'flex' : 'none';
   }
 
-  // Bind Remove Resume button
+  // Bind Replace button to file dialog
+  const replaceBtn = document.getElementById('btn-replace-attached-resume');
+  const resumeFileInput = document.getElementById('profile-page-resume-file');
+  if (replaceBtn && resumeFileInput) {
+    replaceBtn.onclick = () => resumeFileInput.click();
+  }
+
+  // Bind Remove Resume with Accessible Modal Dialog
   const removeResumeBtn = document.getElementById('btn-remove-attached-resume');
-  if (removeResumeBtn && !removeResumeBtn._bound) {
-    removeResumeBtn._bound = true;
-    removeResumeBtn.onclick = async () => {
-      if (!confirm('Are you sure you want to remove your attached resume?')) return;
+  const removeModal = document.getElementById('resume-remove-modal');
+  const cancelRemoveBtn = document.getElementById('btn-cancel-remove-resume');
+  const confirmRemoveBtn = document.getElementById('btn-confirm-remove-resume');
+
+  if (removeResumeBtn && removeModal) {
+    removeResumeBtn.onclick = () => {
+      removeModal.classList.remove('hidden');
+      if (cancelRemoveBtn) cancelRemoveBtn.focus();
+    };
+  }
+
+  if (cancelRemoveBtn && removeModal) {
+    cancelRemoveBtn.onclick = () => removeModal.classList.add('hidden');
+  }
+
+  if (confirmRemoveBtn && removeModal) {
+    confirmRemoveBtn.onclick = async () => {
+      removeModal.classList.add('hidden');
       try {
         const delRes = await fetch(`${API_BASE_URL}/profile/resume`, {
           method: 'DELETE',
           headers: getAuthHeaders()
         });
-        if (!delRes.ok) {
-          const err = await delRes.json().catch(() => ({}));
-          throw new Error(err.detail || 'Failed to remove resume');
-        }
+        if (!delRes.ok) throw new Error('Failed to remove resume');
         const data = await delRes.json();
         userProfile = data.profile || data;
         showToast('Attached resume removed successfully.', 'success');
@@ -9689,6 +11355,13 @@ async function initProfilePage() {
       }
     };
   }
+
+  // Close modal on Escape key
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && removeModal && !removeModal.classList.contains('hidden')) {
+      removeModal.classList.add('hidden');
+    }
+  });
 
   // Bind Change Avatar button
   const changeAvatarBtn = document.getElementById('btn-change-avatar');
@@ -9704,10 +11377,10 @@ async function initProfilePage() {
     };
   }
 
-  // Populate Skills & Languages cloud tags
+  // Render AI-Detected Skills Cloud (A7 Deduplicated)
   renderProfileSkillsCloud(userSkills, userLangs);
 
-  // 5. Bind Form Submission with Full Validation
+  // 5. Bind Form Submission
   const form = document.getElementById('profile-page-form');
   if (form && !form._bound) {
     form._bound = true;
@@ -9726,24 +11399,21 @@ async function initProfilePage() {
         return;
       }
 
-      const diffVal = document.getElementById('prof-page-difficulty')?.value;
-      if (!['Beginner', 'Intermediate', 'Advanced'].includes(diffVal)) {
-        showToast('Please select a valid interview difficulty level.', 'warning');
-        return;
-      }
-
       const saveBtn = document.getElementById('btn-save-profile-page');
+      const spinner = document.getElementById('save-spinner');
+      const btnText = document.getElementById('save-btn-text');
       if (saveBtn) {
         saveBtn.disabled = true;
-        saveBtn.innerHTML = '<span>Saving Changes...</span>';
+        if (spinner) spinner.classList.remove('hidden');
+        if (btnText) btnText.textContent = 'Saving...';
       }
 
       const payload = {
         name: nameVal,
         target_role: document.getElementById('prof-page-target-role')?.value.trim() || 'Software Engineer',
-        experience_type: document.getElementById('prof-page-exp-type')?.value || 'Fresher',
+        experience_type: document.getElementById('prof-page-exp-type')?.value || 'Mid Level',
         years_of_experience: yearsVal,
-        interview_difficulty: diffVal,
+        interview_difficulty: document.getElementById('prof-page-difficulty')?.value || 'Intermediate',
         skills: document.getElementById('prof-page-skills')?.value.trim() || '',
         programming_languages: document.getElementById('prof-page-languages')?.value.trim() || '',
         projects: document.getElementById('prof-page-projects')?.value.trim() || '',
@@ -9765,7 +11435,8 @@ async function initProfilePage() {
         if (currentUser) {
           currentUser.full_name = payload.name;
         }
-        showToast('Candidate Profile saved successfully!', 'success');
+        showToast('Profile saved successfully!', 'success');
+        clearProfileFormDirty();
         updateAuthWidget();
         initProfilePage();
         updateDashboardStats();
@@ -9773,30 +11444,40 @@ async function initProfilePage() {
         showToast(`Error saving profile: ${err.message}`, 'error');
       } finally {
         if (saveBtn) {
-          saveBtn.disabled = false;
-          saveBtn.innerHTML = '<span>Save Profile Changes</span>';
+          saveBtn.disabled = !isProfileFormDirty;
+          if (spinner) spinner.classList.add('hidden');
+          if (btnText) btnText.textContent = 'Save changes';
         }
       }
     });
   }
 
-  // Bind Reset Changes button (Restores last saved DB values, not arbitrary defaults)
+  // Bind Reset button
   const resetBtn = document.getElementById('btn-reset-profile-page');
   if (resetBtn && !resetBtn._bound) {
     resetBtn._bound = true;
     resetBtn.onclick = async () => {
+      if (isProfileFormDirty) {
+        if (!confirm('Discard all unsaved changes to your profile?')) return;
+      }
       userProfile = await loadUserProfile();
       initProfilePage();
-      showToast('Profile form restored to last saved state.', 'info');
+      showToast('Profile restored to saved state.', 'info');
     };
   }
 
-  // 6. Bind Drag and Drop Resume in Profile Page
+  // 6. Resume Dropzone Upload
   const dropzone = document.getElementById('profile-page-resume-dropzone');
   const fileInput = document.getElementById('profile-page-resume-file');
   if (dropzone && fileInput && !dropzone._bound) {
     dropzone._bound = true;
     dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
     fileInput.addEventListener('change', async (e) => {
       if (e.target.files && e.target.files.length > 0) {
         await handleProfilePageResumeUpload(e.target.files[0]);
@@ -9828,7 +11509,7 @@ async function initProfilePage() {
     });
   }
 
-  // 7. Bind Navigation and Redirection buttons
+  // 7. Navigation Buttons
   const backBtn = document.getElementById('btn-profile-back-dash');
   if (backBtn) backBtn.onclick = () => navigateToView('dashboard');
 
@@ -9841,28 +11522,53 @@ async function initProfilePage() {
 
 function renderProfileSkillsCloud(skillsString, langsString) {
   const container = document.getElementById('profile-page-skills-tags');
+  const heading = document.getElementById('ai-detected-skills-heading');
+  const showMoreBtn = document.getElementById('btn-show-more-skills');
   if (!container) return;
 
-  const langsArr = (langsString || '').split(',').map(s => s.trim()).filter(Boolean);
-  const skillsArr = (skillsString || '').split(',').map(s => s.trim()).filter(Boolean);
+  const raw = [...(langsString || '').split(','), ...(skillsString || '').split(',')];
+  const seen = new Set();
+  const deduped = [];
+  raw.forEach(s => {
+    const trimmed = s.trim();
+    if (trimmed && !seen.has(trimmed.toLowerCase())) {
+      seen.add(trimmed.toLowerCase());
+      deduped.push(trimmed);
+    }
+  });
 
-  if (langsArr.length === 0 && skillsArr.length === 0) {
-    container.innerHTML = '<span class="tag-pill tag-muted">Upload a resume or enter skills to populate tags</span>';
+  if (heading) {
+    heading.textContent = `AI-detected skills (${deduped.length})`;
+  }
+
+  if (deduped.length === 0) {
+    container.innerHTML = '<span class="chip-neutral chip-placeholder">Upload a resume or save skills to populate tags</span>';
+    if (showMoreBtn) showMoreBtn.classList.add('hidden');
     return;
   }
 
-  let html = '';
-  // Distinct Blue pill badges for programming languages
-  langsArr.forEach(l => {
-    html += `<span class="tag-pill tag-pill-language" title="Programming Language">${escapeHtml(l)}</span>`;
-  });
-  // Distinct Violet pill badges for technical skills
-  skillsArr.forEach(s => {
-    html += `<span class="tag-pill tag-pill-skill" title="Technical Skill">${escapeHtml(s)}</span>`;
-  });
+  let expanded = showMoreBtn ? showMoreBtn.getAttribute('aria-expanded') === 'true' : false;
+  const limit = expanded ? deduped.length : 12;
+  const visible = deduped.slice(0, limit);
 
-  container.innerHTML = html;
+  container.innerHTML = visible.map(skill => `<span class="chip-neutral">${escapeHtml(skill)}</span>`).join('');
+
+  if (showMoreBtn) {
+    if (deduped.length > 12) {
+      showMoreBtn.classList.remove('hidden');
+      const remaining = deduped.length - 12;
+      showMoreBtn.querySelector('span').textContent = expanded ? 'Show fewer skills' : `Show ${remaining} more`;
+      showMoreBtn.onclick = () => {
+        const nextState = !expanded;
+        showMoreBtn.setAttribute('aria-expanded', String(nextState));
+        renderProfileSkillsCloud(skillsString, langsString);
+      };
+    } else {
+      showMoreBtn.classList.add('hidden');
+    }
+  }
 }
+
 
 async function handleProfileAvatarUpload(file) {
   if (!file) return;
@@ -10004,3 +11710,103 @@ function initAnalyticsPage() {
 
   initProfileAnalyticsPage();
 }
+
+
+// Setup 2026 Redesigned Practice Room Modals and Topbar Utilities
+function initPracticeRoomModalAndTopbarListeners() {
+  // Exit to Setup Modal
+  const exitBtn = document.getElementById('btn-interview-back-questions');
+  const exitModal = document.getElementById('interview-exit-modal');
+  const exitStayBtn = document.getElementById('btn-exit-modal-stay');
+  const exitLeaveBtn = document.getElementById('btn-exit-modal-leave');
+
+  if (exitBtn) {
+    exitBtn.onclick = (e) => {
+      e.preventDefault();
+      if (exitModal) exitModal.classList.remove('hidden');
+    };
+  }
+  if (exitStayBtn) {
+    exitStayBtn.onclick = () => {
+      if (exitModal) exitModal.classList.add('hidden');
+    };
+  }
+  if (exitLeaveBtn) {
+    exitLeaveBtn.onclick = () => {
+      if (exitModal) exitModal.classList.add('hidden');
+      if (typeof stopCamera === 'function') stopCamera();
+      if (typeof stopRecording === 'function' && isRecording) stopRecording();
+      navigateToView('interview-setup');
+    };
+  }
+
+  // End Interview Modal
+  const endInterviewBtn = document.getElementById('btn-exit-interview');
+  const endModal = document.getElementById('interview-end-modal');
+  const endCancelBtn = document.getElementById('btn-end-modal-cancel');
+  const endConfirmBtn = document.getElementById('btn-end-modal-confirm');
+
+  if (endInterviewBtn) {
+    endInterviewBtn.onclick = (e) => {
+      e.preventDefault();
+      if (endModal) endModal.classList.remove('hidden');
+    };
+  }
+  if (endCancelBtn) {
+    endCancelBtn.onclick = () => {
+      if (endModal) endModal.classList.add('hidden');
+    };
+  }
+  if (endConfirmBtn) {
+    endConfirmBtn.onclick = () => {
+      if (endModal) endModal.classList.add('hidden');
+      completeInterview();
+    };
+  }
+
+  // Esc key closes modals
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (exitModal && !exitModal.classList.contains('hidden')) exitModal.classList.add('hidden');
+      if (endModal && !endModal.classList.contains('hidden')) endModal.classList.add('hidden');
+    }
+  });
+
+  // Dismissible Headphones Tip Banner with localStorage memory
+  const tipBanner = document.getElementById('interview-headphones-tip-banner');
+  const dismissTipBtn = document.getElementById('btn-dismiss-headphones-tip');
+  if (tipBanner && localStorage.getItem('AI_DISMISS_HEADPHONES_TIP') === 'true') {
+    tipBanner.classList.add('hidden');
+  }
+  if (dismissTipBtn) {
+    dismissTipBtn.onclick = () => {
+      if (tipBanner) tipBanner.classList.add('hidden');
+      localStorage.setItem('AI_DISMISS_HEADPHONES_TIP', 'true');
+    };
+  }
+
+  // Topbar Theme Toggle Button
+  const topbarThemeBtn = document.getElementById('btn-topbar-theme-toggle');
+  if (topbarThemeBtn) {
+    topbarThemeBtn.onclick = () => {
+      const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+      const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', nextTheme);
+      localStorage.setItem('theme', nextTheme);
+    };
+  }
+
+  // Live Answer Word Counter
+  const liveInput = document.getElementById('live-answer-input');
+  const wordCountEl = document.getElementById('ltp-word-count');
+  if (liveInput && wordCountEl) {
+    liveInput.addEventListener('input', () => {
+      const words = liveInput.value.trim().split(/\s+/).filter(Boolean).length;
+      wordCountEl.textContent = `${words} words`;
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initPracticeRoomModalAndTopbarListeners();
+});

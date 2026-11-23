@@ -16,26 +16,34 @@ from ml.rubric_utils import compute_concept_coverage, compute_keyword_alignment,
 
 logger = logging.getLogger(__name__)
 
-# Global ML Scoring Model Singleton (Audited RF Model)
-_SCORING_MODEL = None
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
-def get_scoring_model():
+# Global Trained ML Answer Scorer Singleton (Model 3)
+_ANSWER_SCORER_BUNDLE = None
+
+def get_answer_scorer():
     """
-    Loads ml/models/interview_scoring_model.pkl for informational comparison.
-    NOTE: As audited, this RandomForest model was trained on synthetic targets
-    (semantic_similarity * 0.85 + length_score * 0.15). Per architectural guidelines,
-    it is NOT used as the authoritative technical correctness score.
+    Loads ml/models/answer_scorer.joblib trained on dataset-derived examples.
+    Provides probability-weighted expected grade in [0, 2] mapped to 0-100.
+    Falls back gracefully to rule-based rubric evaluation if artifact is missing.
     """
-    global _SCORING_MODEL
-    if _SCORING_MODEL is None:
-        model_path = os.path.join("ml", "models", "interview_scoring_model.pkl")
+    global _ANSWER_SCORER_BUNDLE
+    if _ANSWER_SCORER_BUNDLE is None:
+        model_path = os.path.join(REPO_ROOT, "ml", "models", "answer_scorer.joblib")
         if os.path.exists(model_path):
             try:
-                _SCORING_MODEL = joblib.load(model_path)
+                _ANSWER_SCORER_BUNDLE = joblib.load(model_path)
+                logger.info("Loaded dataset-trained answer scorer model.")
             except Exception as e:
-                logger.warning(f"Could not load scoring model from {model_path}: {e}")
-                _SCORING_MODEL = None
-    return _SCORING_MODEL
+                logger.warning(f"Could not load answer scorer from {model_path}: {e}")
+                _ANSWER_SCORER_BUNDLE = None
+        else:
+            logger.warning(f"Answer scorer model not found at {model_path}. Falling back to rule-based rubric evaluation.")
+    return _ANSWER_SCORER_BUNDLE
+
+def get_scoring_model():
+    """Backward compatibility alias for get_answer_scorer."""
+    return get_answer_scorer()
 
 
 # Global Academic Classifier Singleton (Decision Tree / SVM / KNN from Part A)
@@ -484,6 +492,43 @@ Return STRICT JSON object with EXACT keys:
                 deterministic_boost += 8.0
 
         # ---------------------------------------------------------------------
+        # MODEL 3: DATASET-TRAINED ANSWER SCORER INTEGRATION
+        # ---------------------------------------------------------------------
+        scorer_bundle = get_answer_scorer()
+        ml_score: Optional[float] = None
+        ml_expected_grade: Optional[float] = None
+
+        if scorer_bundle is not None and not is_unrelated and ref_text:
+            try:
+                sim_ref_feat = float(sem_sim) / 100.0
+                sim_q_feat = float(rel_sim) / 100.0
+                c_recall = float(len(correct_concepts)) / max(1, len(req_concepts))
+                content_ref = set(w for w in re.findall(r'\b[a-zA-Z0-9_\-\+]{3,}\b', ref_text.lower()) if w not in STOP_WORDS)
+                k_recall = (sum(1 for kw in content_ref if kw in cand_tokens) / len(content_ref)) if content_ref else 0.5
+                l_ratio = min(len(cand_words) / max(1, len(ref_text.split())), 2.0)
+
+                tfidf_vec = scorer_bundle.get("tfidf")
+                if tfidf_vec is not None:
+                    c_vec = tfidf_vec.transform([candidate_answer])
+                    r_vec = tfidf_vec.transform([ref_text])
+                    tfidf_sim = float(c_vec.multiply(r_vec).sum())
+                else:
+                    tfidf_sim = sim_ref_feat
+
+                s_count = float(max(1, len([s for s in re.split(r'[.!?]+', candidate_answer) if s.strip()])))
+                w_count = float(len(cand_words))
+
+                raw_feats = np.array([[sim_ref_feat, sim_q_feat, c_recall, k_recall, l_ratio, tfidf_sim, s_count, w_count]], dtype=np.float32)
+                scaler = scorer_bundle["scaler"]
+                scaled_feats = scaler.transform(raw_feats)
+                probs = scorer_bundle["model"].predict_proba(scaled_feats)[0]
+                ml_expected_grade = float(0.0 * probs[0] + 1.0 * probs[1] + 2.0 * probs[2])
+                ml_score = (ml_expected_grade / 2.0) * 100.0
+            except Exception as e:
+                logger.warning("Error evaluating answer with Model 3 scorer: %s. Falling back to rule-based rubric.", e)
+                ml_score = None
+
+        # ---------------------------------------------------------------------
         # SCORING FORMULA INTEGRATION (0 - 100)
         # ---------------------------------------------------------------------
         total_req = max(1, len(req_concepts))
@@ -494,8 +539,41 @@ Return STRICT JSON object with EXACT keys:
             # Rule D: completely unrelated
             final_score = min(10.0, rel_sim * 0.25)
             explanation = "The response is unrelated to the question asked."
+        elif ml_score is not None:
+            # Combined ML expected grade (60%) with transparent concept coverage (40%), ensuring Rule B partial credit
+            base_score = max(concept_score, (0.60 * ml_score) + (0.40 * concept_score) + alt_bonus + deterministic_boost)
+
+            # Rule A: High score for correct complete answers even with different wording
+            if (concept_ratio >= 0.75 or (concept_ratio >= 0.50 and (sem_sim >= 55.0 or rel_sim >= 48.0))) and not detected_incorrect_claims:
+                base_score = max(85.0, base_score)
+
+            # Rule C: Heavy penalty for incorrect claims / misconceptions
+            if detected_incorrect_claims:
+                misconception_penalty = len(detected_incorrect_claims) * 35.0
+                base_score = max(5.0, base_score - misconception_penalty)
+
+            # Completeness cap if answer is exceedingly brief
+            if len(cand_words) < 12 and concept_ratio < 0.6:
+                base_score = min(base_score, 45.0)
+
+            final_score = round(max(0.0, min(100.0, base_score)), 2)
+
+            # Explanation synthesis
+            if final_score >= 85.0:
+                explanation = f"Excellent technical response. Thoroughly covered key concepts: {', '.join(correct_concepts[:4])}."
+            elif final_score >= 65.0:
+                explanation = f"Solid answer with accurate core ideas ({', '.join(correct_concepts[:3])})."
+                if missing_concepts:
+                    explanation += f" Could be strengthened by detailing {', '.join(missing_concepts[:2])}."
+            elif final_score >= 40.0:
+                explanation = f"Partially correct answer. Addressed {', '.join(correct_concepts[:2]) if correct_concepts else 'general context'} but missed essential technical concepts ({', '.join(missing_concepts[:3])})."
+            else:
+                if detected_incorrect_claims:
+                    explanation = f"Answer contained technical misconceptions: {', '.join(detected_incorrect_claims[:2])}."
+                else:
+                    explanation = f"Answer lacked necessary technical depth. Missing required concepts: {', '.join(missing_concepts[:3])}."
         else:
-            # Base scoring: 50% Concept Coverage, 25% Semantic Alignment, 25% Relevance
+            # Base rule-based scoring: 50% Concept Coverage, 25% Semantic Alignment, 25% Relevance
             base_score = (
                 (0.50 * concept_score) +
                 (0.25 * sem_sim) +
@@ -545,8 +623,6 @@ Return STRICT JSON object with EXACT keys:
         if not suggestions:
             suggestions.append("Continue demonstrating clear technical reasoning with trade-off analysis.")
 
-        rf_sim = sem_sim if (reference_answer and reference_answer.strip()) else rel_sim
-        rf_score = self._calc_rf_informational(question, candidate_answer, rf_sim)
         acad_class, acad_conf = self._calc_academic_classification(question, candidate_answer, sem_sim)
 
         return {
@@ -569,8 +645,9 @@ Return STRICT JSON object with EXACT keys:
             "feedback": explanation,
             "status": "success",
             "needs_review": needs_review,
-            "evaluation_mode": "rubric_deterministic",
-            "rf_predicted_score": rf_score,
+            "evaluation_mode": "dataset_trained_ml" if ml_score is not None else "rubric_deterministic",
+            "model_expected_grade": round(ml_expected_grade, 4) if ml_expected_grade is not None else None,
+            "rf_predicted_score": None,
             "academic_classification": acad_class,
             "academic_confidence": acad_conf
         }

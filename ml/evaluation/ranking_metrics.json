@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "eval_name": "Resume-to-Question Ranker Benchmark",
+    "eval_split": "Untouched Test (542 questions)",
+    "n_queries": 5,
+    "simulation_runs": 200,
+    "temperature": 0.7
+  },
+  "retrieval": {
+    "model_precision_at_5": 0.6,
+    "model_precision_at_5_95_ci": [
+      0.28,
+      0.92
+    ],
+    "baseline_keyword_precision_at_5": 0.6,
+    "baseline_keyword_precision_at_5_95_ci": [
+      0.24,
+      0.92
+    ],
+    "model_recall_at_5": 0.5625,
+    "model_recall_at_5_95_ci": [
+      0.2,
+      0.9
+    ],
+    "baseline_keyword_recall_at_5": 0.5625,
+    "baseline_keyword_recall_at_5_95_ci": [
+      0.225,
+      0.9
+    ]
+  },
+  "diversity": {
+    "simulated_interviews_count": 200,
+    "total_distinct_questions_served": 35,
+    "average_pairwise_overlap": 0.1074
+  }
+}

@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 
-from typing import Optional
+from typing import Optional, Any, Dict, Tuple, List
 from sqlalchemy.orm import Session
 from speech.transcribe import get_whisper_model, parse_whisper_result
 from backend.app.evaluator import AnswerEvaluator
@@ -27,7 +27,7 @@ from backend.app.audio_validator import validate_audio_recording, SafeTemporaryA
 from ml.rubric_utils import compute_concept_coverage, compute_keyword_alignment, compute_technical_depth
 
 
-MODEL_FILE = "ml/models/interview_scoring_model.pkl"
+MODEL_FILE = os.path.join("ml", "models", "answer_scorer.joblib")
 
 # ==============================
 # APPLICATION LIFESPAN & INITIALIZATION
@@ -119,7 +119,7 @@ app.include_router(profile.router)
 # ==============================
 
 print("Loading scoring model...")
-scoring_model = joblib.load(MODEL_FILE)
+scoring_model = joblib.load(MODEL_FILE) if os.path.exists(MODEL_FILE) else None
 
 print("Loading embedding model...")
 embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
@@ -171,20 +171,41 @@ class QuestionsRequest(BaseModel):
     interview_type: Optional[str] = None
     parsed_resume: Optional[dict] = None
 
-@app.get("/api/interview/questions")
-@app.get("/interview/questions")
-def get_questions(
-    count: int = Query(default=5, ge=1, le=20),
-    difficulty: Optional[str] = None,
-    role: Optional[str] = None,
-    experience_level: Optional[str] = None,
-    interview_type: Optional[str] = None,
-    db: Session = Depends(get_db),
-    current_user: Optional[backend.app.models.User] = Depends(get_current_user_optional)
-):
+
+def _build_candidate_profile_context(
+    source: Any,
+    current_user: Optional[backend.app.models.User],
+    db: Session
+) -> Tuple[Optional[Dict[str, Any]], int, Optional[str], Optional[str], Optional[str], Optional[str]]:
+    """
+    Consolidated helper to build candidate profile context, parameters, and resume data
+    shared across GET and POST /interview/questions.
+    """
+    if isinstance(source, dict):
+        count = int(source.get("count") or 5)
+        difficulty = source.get("difficulty")
+        role = source.get("role")
+        experience_level = source.get("experience_level")
+        interview_type = source.get("interview_type")
+        parsed_resume = source.get("parsed_resume")
+    elif hasattr(source, "count"):
+        count = int(source.count or 5)
+        difficulty = getattr(source, "difficulty", None)
+        role = getattr(source, "role", None)
+        experience_level = getattr(source, "experience_level", None)
+        interview_type = getattr(source, "interview_type", None)
+        parsed_resume = getattr(source, "parsed_resume", None)
+    else:
+        count = 5
+        difficulty = role = experience_level = interview_type = parsed_resume = None
+
+    valid_count = max(1, min(count, 20))
     profile_dict = None
+
     if current_user:
-        user_prof = db.query(backend.app.models.UserProfile).filter(backend.app.models.UserProfile.user_id == current_user.id).first()
+        user_prof = db.query(backend.app.models.UserProfile).filter(
+            backend.app.models.UserProfile.user_id == current_user.id
+        ).first()
         if user_prof:
             profile_dict = {
                 "name": user_prof.name,
@@ -198,28 +219,56 @@ def get_questions(
                 "projects": user_prof.projects,
                 "resume_text": user_prof.resume_text,
                 "resume_filename": user_prof.resume_filename,
-                "parsed_resume": user_prof.parsed_resume,
+                "parsed_resume": parsed_resume or user_prof.parsed_resume,
                 "job_description": user_prof.job_description,
                 "interview_difficulty": difficulty or user_prof.interview_difficulty,
                 "experience_level": experience_level,
                 "interview_type": interview_type
             }
-    elif role or difficulty:
+
+    if not profile_dict:
         profile_dict = {
             "target_role": role or "Software Engineer",
             "interview_difficulty": difficulty or "Intermediate",
             "experience_level": experience_level or "Mid Level",
-            "interview_type": interview_type or "Mixed Interview"
+            "interview_type": interview_type or "Mixed Interview",
+            "parsed_resume": parsed_resume
         }
+    elif parsed_resume:
+        profile_dict["parsed_resume"] = parsed_resume
+
+    return profile_dict, valid_count, difficulty, role, experience_level, interview_type
+
+
+@app.get("/api/interview/questions")
+@app.get("/interview/questions")
+def get_questions(
+    count: int = Query(default=5, ge=1, le=20),
+    difficulty: Optional[str] = None,
+    role: Optional[str] = None,
+    experience_level: Optional[str] = None,
+    interview_type: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: Optional[backend.app.models.User] = Depends(get_current_user_optional)
+):
+    params = {
+        "count": count,
+        "difficulty": difficulty,
+        "role": role,
+        "experience_level": experience_level,
+        "interview_type": interview_type
+    }
+    profile_dict, valid_count, diff, r, exp, itype = _build_candidate_profile_context(params, current_user, db)
 
     raw_questions = generate_personalized_questions(
         profile_data=profile_dict,
-        num_questions=count,
-        difficulty=difficulty,
-        role=role,
-        experience_level=experience_level,
-        interview_type=interview_type,
-        db=db
+        num_questions=valid_count,
+        difficulty=diff,
+        role=r,
+        experience_level=exp,
+        interview_type=itype,
+        db=db,
+        user_id=current_user.id if current_user else None
     )
 
     if not raw_questions:
@@ -237,8 +286,8 @@ def get_questions(
             "question_text": q.get("question_text", q["question"]),
             "source_id": q.get("source_id", ""),
             "category": q.get("category", "Academic Technical"),
-            "difficulty": q.get("difficulty", difficulty or "Medium"),
-            "role": q.get("role", role or "Software Engineer"),
+            "difficulty": q.get("difficulty", diff or "Medium"),
+            "role": q.get("role", r or "Software Engineer"),
             "skill": q.get("skill")
         })
 
@@ -246,7 +295,10 @@ def get_questions(
         "status": "success",
         "personalized": profile_dict is not None,
         "count": len(public_questions),
-        "questions": public_questions
+        "questions": public_questions,
+        "matched_skills": getattr(raw_questions, "matched_skills", []),
+        "unmatched_skills": getattr(raw_questions, "unmatched_skills", []),
+        "notice": getattr(raw_questions, "notice", None)
     }
 
 
@@ -257,49 +309,17 @@ def get_questions_post(
     db: Session = Depends(get_db),
     current_user: Optional[backend.app.models.User] = Depends(get_current_user_optional)
 ):
-    valid_count = max(1, min(int(req.count or 5), 20))
-
-    profile_dict = None
-    if current_user:
-        user_prof = db.query(backend.app.models.UserProfile).filter(backend.app.models.UserProfile.user_id == current_user.id).first()
-        if user_prof:
-            profile_dict = {
-                "name": user_prof.name,
-                "education": user_prof.education,
-                "college": user_prof.college,
-                "experience_type": user_prof.experience_type,
-                "years_of_experience": user_prof.years_of_experience,
-                "target_role": req.role or user_prof.target_role,
-                "skills": user_prof.skills,
-                "programming_languages": user_prof.programming_languages,
-                "projects": user_prof.projects,
-                "resume_text": user_prof.resume_text,
-                "resume_filename": user_prof.resume_filename,
-                "parsed_resume": req.parsed_resume or user_prof.parsed_resume,
-                "job_description": user_prof.job_description,
-                "interview_difficulty": req.difficulty or user_prof.interview_difficulty,
-                "experience_level": req.experience_level,
-                "interview_type": req.interview_type
-            }
-    if not profile_dict:
-        profile_dict = {
-            "target_role": req.role or "Software Engineer",
-            "interview_difficulty": req.difficulty or "Intermediate",
-            "experience_level": req.experience_level or "Mid Level",
-            "interview_type": req.interview_type or "Mixed Interview",
-            "parsed_resume": req.parsed_resume
-        }
-    elif req.parsed_resume:
-        profile_dict["parsed_resume"] = req.parsed_resume
+    profile_dict, valid_count, diff, r, exp, itype = _build_candidate_profile_context(req, current_user, db)
 
     raw_questions = generate_personalized_questions(
         profile_data=profile_dict,
         num_questions=valid_count,
-        difficulty=req.difficulty,
-        role=req.role,
-        experience_level=req.experience_level,
-        interview_type=req.interview_type,
-        db=db
+        difficulty=diff,
+        role=r,
+        experience_level=exp,
+        interview_type=itype,
+        db=db,
+        user_id=current_user.id if current_user else None
     )
 
     if not raw_questions:
@@ -317,8 +337,8 @@ def get_questions_post(
             "question_text": q.get("question_text", q["question"]),
             "source_id": q.get("source_id", ""),
             "category": q.get("category", "Academic Technical"),
-            "difficulty": q.get("difficulty", req.difficulty or "Medium"),
-            "role": q.get("role", req.role or "Software Engineer"),
+            "difficulty": q.get("difficulty", diff or "Medium"),
+            "role": q.get("role", r or "Software Engineer"),
             "skill": q.get("skill")
         })
 
@@ -326,7 +346,10 @@ def get_questions_post(
         "status": "success",
         "personalized": profile_dict is not None,
         "count": len(public_questions),
-        "questions": public_questions
+        "questions": public_questions,
+        "matched_skills": getattr(raw_questions, "matched_skills", []),
+        "unmatched_skills": getattr(raw_questions, "unmatched_skills", []),
+        "notice": getattr(raw_questions, "notice", None)
     }
 
 

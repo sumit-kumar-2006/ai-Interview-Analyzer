@@ -1,6 +1,8 @@
 # AI Interview Analyzer — Production Platform
 
-An AI-powered technical interview evaluation platform combining Whisper AI voice transcription, SentenceTransformers semantic similarity, RandomForestRegressor ML scoring (`ml/models/interview_scoring_model.pkl`), MediaPipe FaceMesh computer vision tracking, speech fluency analysis, candidate profile personalization, and XAMPP MySQL database persistence.
+An AI-powered technical interview evaluation platform combining faster-whisper voice transcription, SentenceTransformer semantic feature extraction, locally trained scikit-learn ML models (`topic_classifier.joblib`, `answer_scorer.joblib`), MediaPipe FaceMesh computer vision tracking, speech fluency analysis, candidate profile personalization, and MySQL/SQLite database persistence.
+
+For full empirical evaluation metrics, sample sizes ($n$), 95% bootstrap confidence intervals, and limitations, refer to the [Model & Evaluation Statement](ml/evaluation/MODEL_STATEMENT.md).
 
 ---
 
@@ -23,13 +25,13 @@ An AI-powered technical interview evaluation platform combining Whisper AI voice
        ▼                                ▼                                ▼
 ┌───────────────┐              ┌─────────────────┐             ┌───────────────────┐
 │ Whisper AI    │              │ ML & NLP Engine │             │  MediaPipe Vision │
-│ Audio Speech  │              │ (SentenceTrans- │             │ FaceMesh Landmark │
-│ to Text       │              │ formers + RF)   │             │   Pose Tracking   │
+│ Audio Speech  │              │ (Topic + Scorer │             │ FaceMesh Landmark │
+│ to Text       │              │  + SentenceTr)  │             │   Pose Tracking   │
 └───────────────┘              └─────────────────┘             └───────────────────┘
                                         │
                                         ▼
                           ┌───────────────────────────┐
-                          │    XAMPP MySQL Server     │
+                          │    MySQL / SQLite DB      │
                           │  (users, user_profiles,   │
                           │  interviews, results)     │
                           └───────────────────────────┘
@@ -43,20 +45,19 @@ An AI-powered technical interview evaluation platform combining Whisper AI voice
    - `bcrypt` password hashing and PyJWT bearer token management.
    - User ownership isolation (`GET /interviews` returns only logged-in user's interviews).
 
-2. **Candidate Profile & Personalization**:
-   - Stores candidate target role, experience level, years of experience, technical skills, programming languages, projects, resume text, and target job description in MySQL.
-   - Generates role-tailored technical questions dynamically.
+2. **Candidate Profile & ML-Powered Question Personalization**:
+   - Stores candidate target role, experience level, years of experience, technical skills, programming languages, projects, and resume text.
+   - **Model 1 (Topic Classifier)** & **Model 2 (Resume-to-Question Ranker)**: Ranks active technical questions against candidate skills (projects/experience skills weighted 1.5x) and samples using softmax temperature ($\tau = 0.7$) with round-robin skill coverage and session recency exclusion.
+   - **No Generative AI:** All questions and reference answers originate verbatim from deduplicated dataset files.
 
 3. **Multi-Modal AI Scoring Pipeline**:
-   - **Speech-to-Text**: Whisper AI model transcribes spoken answers.
-   - **Semantic Similarity**: `SentenceTransformer("all-MiniLM-L6-v2")` calculates cosine similarity against reference answers.
-   - **ML Scoring Engine**: `ml/models/interview_scoring_model.pkl` (RandomForestRegressor 200 estimators) predicts answer scores using `semantic_similarity`, `question_length`, and `answer_length`.
-   - **Speech Analysis**: Calculates words per minute (WPM), filler word breakdown, pause detection, and communication fluency.
+   - **Speech-to-Text**: Whisper model transcribes spoken answers.
+   - **Model 3 (Answer Scorer)**: Dataset-trained GradientBoostingClassifier (`ml/models/answer_scorer.joblib`) predicting probability-weighted expected grades (0–100) from non-leaked multi-criteria features (cosine similarity, concept recall, keyword recall, length ratio, question-answer similarity, and TF-IDF overlap).
+   - **Speech Analysis**: Measures words per minute (WPM), filler word breakdown, pause detection, and communication fluency.
    - **Computer Vision**: MediaPipe FaceMesh processes live webcam frames for face presence, head direction (Center/Left/Right/Up/Down), and camera visual attention percentage.
 
 4. **Stitch Design UI**:
-   - Deep Obsidian Slate theme (`#0b1326`) with Geist, Inter, and JetBrains Mono typography.
-   - Translucent glassmorphism top navbar, browser frame webcam container, and interactive dashboard analytics.
+   - Deep Obsidian Slate theme with modern typography, glassmorphism top navbar, and responsive view layouts.
 
 ---
 

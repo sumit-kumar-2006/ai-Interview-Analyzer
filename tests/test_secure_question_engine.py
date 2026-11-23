@@ -74,8 +74,8 @@ def test_unauthenticated_requests_handled_appropriately():
     assert res_public.status_code == 200
 
 
-def test_only_academic_train_questions_are_selected():
-    """Verify that all selected questions come exclusively from the academic_train dataset."""
+def test_only_academic_train_and_external_questions_are_selected():
+    """Verify that all selected questions come exclusively from academic_train or external_* datasets."""
     res = client.get("/interview/questions?count=15")
     assert res.status_code == 200
     data = res.json()
@@ -88,11 +88,18 @@ def test_only_academic_train_questions_are_selected():
             q_id = q["id"]
             db_q = db.query(models.Question).filter(models.Question.id == q_id).first()
             assert db_q is not None, f"Question ID {q_id} not found in database"
-            assert db_q.source_dataset == "academic_train", f"Question ID {q_id} belongs to {db_q.source_dataset}, must be academic_train"
+            is_valid_source = (db_q.source_dataset == "academic_train" or db_q.source_dataset.startswith("external_"))
+            assert is_valid_source, f"Question ID {q_id} belongs to {db_q.source_dataset}, must be academic_train or external_*"
             assert db_q.is_active == 1, f"Question ID {q_id} is inactive but was served"
-            assert q["source_id"].startswith("academic_train_")
+            valid_source_id = q["source_id"].startswith("academic_train_") or q["source_id"].startswith("external_")
+            assert valid_source_id, f"source_id '{q['source_id']}' does not match active pool prefix"
     finally:
         db.close()
+
+
+def test_only_academic_train_questions_are_selected():
+    """Alias for backwards compatibility: verifies active pool contains only allowed datasets."""
+    test_only_academic_train_and_external_questions_are_selected()
 
 
 def test_inactive_questions_cannot_be_selected():
@@ -106,6 +113,15 @@ def test_inactive_questions_cannot_be_selected():
         inactive_ids = {q.id for q in db.query(models.Question).filter(models.Question.is_active == 0).all()}
         intersection = served_ids.intersection(inactive_ids)
         assert len(intersection) == 0, f"Quarantined/inactive questions were selected: {intersection}"
+
+        # Explicitly verify quarantined datasets are never in served questions
+        quarantined_sources = {"academic_val", "academic_test", "curated_seed"}
+        served_questions = db.query(models.Question).filter(models.Question.id.in_(served_ids)).all()
+        for sq in served_questions:
+            assert sq.source_dataset not in quarantined_sources, (
+                f"Quarantined dataset '{sq.source_dataset}' question #{sq.id} was served!"
+            )
+            assert sq.is_active == 1, f"Inactive question #{sq.id} was served!"
     finally:
         db.close()
 

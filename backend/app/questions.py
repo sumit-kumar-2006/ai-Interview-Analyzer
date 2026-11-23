@@ -1,10 +1,34 @@
+import os
 import re
 import json
+import logging
 from typing import List, Dict, Any, Optional, Set
 from sqlalchemy import or_
 from backend.app.database import SessionLocal
 import backend.app.models as models
 from nlp.answer_analyzer import extract_key_concepts
+from tools.coverage_report import get_skill_regex
+
+logger = logging.getLogger(__name__)
+
+
+class QuestionDeck(list):
+    """
+    Subclass of list holding question dictionaries, enriched with matched_skills,
+    unmatched_skills, and notice metadata while remaining 100% backward compatible
+    with any code iterating or indexing over questions.
+    """
+    def __init__(
+        self,
+        questions: Optional[List[Dict[str, Any]]] = None,
+        matched_skills: Optional[List[str]] = None,
+        unmatched_skills: Optional[List[str]] = None,
+        notice: Optional[str] = None
+    ):
+        super().__init__(questions or [])
+        self.matched_skills = matched_skills or []
+        self.unmatched_skills = unmatched_skills or []
+        self.notice = notice
 
 # Multi-Domain Structured Question Bank with Complete Evaluation Specifications
 TECH_QUESTION_BANK: Dict[str, List[Dict[str, Any]]] = {
@@ -761,16 +785,19 @@ def get_academic_questions_from_db(
     count: int = 5,
     role: Optional[str] = None,
     difficulty: Optional[str] = None,
+    interview_type: Optional[str] = None,
     skills: Optional[Any] = None,
-    profile_data: Optional[Dict[str, Any]] = None
-) -> List[Dict[str, Any]]:
+    profile_data: Optional[Dict[str, Any]] = None,
+    user_id: Optional[int] = None
+) -> QuestionDeck:
     """
-    Retrieves verified technical interview questions strictly from active academic_train records in MySQL.
-    Strictly adheres to Part B Step 3 constraints:
-    - Only active academic_train records are eligible (academic_val, academic_test, curated_seed are quarantined).
+    Retrieves candidate-specific technical interview deck from active question records in MySQL
+    using Model 2 (ResumeQuestionRanker with softmax diversity sampling).
+    Strictly adheres to ML evaluation constraints:
+    - Only active academic_train and external_* records are eligible (quarantines academic_val & academic_test).
     - Never generates new questions or calls LLMs/external APIs.
     - Zero random question generation or hardcoded fallback question arrays.
-    - Preserves internal traceability to source_dataset and source_id.
+    - Respects candidate's resume/project skills, recency exclusion, and provenance metadata.
     """
     close_db = False
     if db is None:
@@ -779,102 +806,164 @@ def get_academic_questions_from_db(
 
     try:
         count = max(1, min(int(count or 5), 20))
-        
-        # Collect keywords for domain-specific matching
-        keywords = []
-        if skills:
-            if isinstance(skills, str):
-                keywords.extend([s.strip().lower() for s in skills.split(",") if s.strip()])
-            elif isinstance(skills, list):
-                keywords.extend([str(s).strip().lower() for s in skills if s])
 
-        if role and isinstance(role, str):
-            for word in role.split():
-                if len(word) > 3 and word.lower() not in ["developer", "engineer", "software", "senior", "junior"]:
-                    keywords.append(word.lower())
+        # Check behavioral dataset availability in ml/datasets/external/
+        external_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "ml", "datasets", "external"))
+        has_behavioral_data = False
+        if os.path.isdir(external_dir):
+            for fname in os.listdir(external_dir):
+                if fname.lower().endswith((".csv", ".json")) and "behavioral" in fname.lower():
+                    has_behavioral_data = True
+                    break
 
-        if profile_data:
-            parsed = profile_data.get("parsed_resume") or {}
-            c_skills = profile_data.get("skills") or parsed.get("skills") or []
-            if isinstance(c_skills, str):
-                keywords.extend([s.strip().lower() for s in c_skills.split(",") if s.strip()])
-            elif isinstance(c_skills, list):
-                keywords.extend([str(s).strip().lower() for s in c_skills if s])
+        notice = None
+        mode_str = (interview_type or "").strip().lower()
+        if "behavioral" in mode_str:
+            if not has_behavioral_data:
+                notice = "No behavioral question dataset installed. All available questions are technical."
+        elif "mixed" in mode_str:
+            if not has_behavioral_data:
+                notice = "Mixed mode selected: No behavioral question dataset installed; falling back to technical questions."
 
-            p_role = profile_data.get("target_role")
-            if p_role and isinstance(p_role, str):
-                for word in p_role.split():
+        if difficulty and difficulty.strip().lower() in ["easy", "hard"]:
+            diff_note = "Difficulty ratings are not present in current question dataset; serving verified technical questions."
+            notice = f"{notice} {diff_note}" if notice else diff_note
+
+        # Active question pool: academic_train plus external_* datasets (quarantining academic_val & academic_test)
+        base_query = db.query(models.Question).filter(
+            models.Question.is_active == 1,
+            or_(
+                models.Question.source_dataset == "academic_train",
+                models.Question.source_dataset.like("external_%")
+            )
+        )
+
+        # Respect difficulty and role filters when present in dataset records
+        if difficulty and difficulty.strip().lower() in ["easy", "medium", "hard"]:
+            norm_diff = difficulty.strip().capitalize()
+            if base_query.filter(models.Question.difficulty == norm_diff).first() is not None:
+                base_query = base_query.filter(models.Question.difficulty == norm_diff)
+
+        if role and role.strip() and role.strip().lower() != "other":
+            norm_role = role.strip()
+            if base_query.filter(models.Question.role.ilike(f"%{norm_role}%")).first() is not None:
+                base_query = base_query.filter(models.Question.role.ilike(f"%{norm_role}%"))
+
+        active_candidates = base_query.all()
+        if not active_candidates:
+            return QuestionDeck([], [], [], notice=notice)
+
+        # Exclude questions user answered in their last 5 interviews
+        recent_question_texts: Set[str] = set()
+        if user_id:
+            try:
+                recent_interview_ids = [
+                    r[0] for r in db.query(models.Interview.id)
+                    .filter(models.Interview.user_id == user_id)
+                    .order_by(models.Interview.created_at.desc())
+                    .limit(5)
+                    .all()
+                ]
+                if recent_interview_ids:
+                    recent_question_texts = set(
+                        q[0] for q in db.query(models.QuestionResult.question)
+                        .filter(models.QuestionResult.interview_id.in_(recent_interview_ids))
+                        .all()
+                        if q[0]
+                    )
+            except Exception as e:
+                logger.debug("Failed querying recent interview questions: %s", e)
+
+        # Attempt Model 2 ML Ranking + Softmax Diversity Sampling
+        matched_skills: List[str] = []
+        unmatched_skills: List[str] = []
+        selected = []
+
+        try:
+            from ml.ml_pipeline.ranker import ResumeQuestionRanker, softmax_sample_questions
+            ranker = ResumeQuestionRanker()
+            cand_skills = ranker.extract_weighted_candidate_skills(profile_data or {})
+
+            if skills:
+                if isinstance(skills, str):
+                    for s in skills.split(","):
+                        s = s.strip()
+                        if s and s not in cand_skills:
+                            cand_skills[s] = 1.0
+                elif isinstance(skills, list):
+                    for s in skills:
+                        s = str(s).strip()
+                        if s and s not in cand_skills:
+                            cand_skills[s] = 1.0
+
+            if cand_skills:
+                for s in cand_skills:
+                    pat = get_skill_regex(s)
+                    if any(pat.search(q.question_text) for q in active_candidates):
+                        matched_skills.append(s)
+                    else:
+                        unmatched_skills.append(s)
+
+            scored = ranker.rank_questions_for_candidate(
+                questions=active_candidates,
+                profile_data=profile_data,
+                recent_question_ids=recent_question_texts
+            )
+
+            temp = float(os.getenv("QUESTION_SAMPLING_TEMPERATURE", "0.7"))
+            selected = softmax_sample_questions(scored, count=count, temperature=temp)
+        except Exception as e:
+            logger.warning("ML Ranker error, falling back to keyword selection: %s", e)
+
+        # Fallback to whole-word keyword matching if ranker returned empty
+        if not selected:
+            keywords = []
+            if skills:
+                if isinstance(skills, str):
+                    keywords.extend([s.strip().lower() for s in skills.split(",") if s.strip()])
+                elif isinstance(skills, list):
+                    keywords.extend([str(s).strip().lower() for s in skills if s])
+
+            if role and isinstance(role, str):
+                for word in role.split():
                     if len(word) > 3 and word.lower() not in ["developer", "engineer", "software", "senior", "junior"]:
                         keywords.append(word.lower())
 
-        keywords = list(dict.fromkeys(keywords))  # deduplicate preserving order
+            if profile_data:
+                parsed = profile_data.get("parsed_resume") or {}
+                c_skills = profile_data.get("skills") or parsed.get("skills") or []
+                if isinstance(c_skills, str):
+                    keywords.extend([s.strip().lower() for s in c_skills.split(",") if s.strip()])
+                elif isinstance(c_skills, list):
+                    keywords.extend([str(s).strip().lower() for s in c_skills if s])
 
-        # Strict query: ONLY active academic_train records!
-        base_query = db.query(models.Question).filter(
-            models.Question.is_active == 1,
-            models.Question.source_dataset == "academic_train"
-        )
+            keywords = list(dict.fromkeys(keywords))
 
-        selected = []
-        selected_ids = set()
+            selected_ids = set()
+            for q in active_candidates:
+                if recent_question_texts and q.question_text in recent_question_texts:
+                    continue
+                if keywords and any(kw in q.question_text.lower() for kw in keywords):
+                    selected.append(q)
+                    selected_ids.add(q.id)
+                    if len(selected) >= count:
+                        break
 
-        diff_filter = None
-        if difficulty and difficulty.strip() and difficulty.strip().lower() in ["easy", "medium", "hard"]:
-            diff_filter = models.Question.difficulty == difficulty.strip().capitalize()
+            if len(selected) < count:
+                for q in active_candidates:
+                    if q.id not in selected_ids and (not recent_question_texts or q.question_text not in recent_question_texts):
+                        selected.append(q)
+                        selected_ids.add(q.id)
+                        if len(selected) >= count:
+                            break
 
-        # Step 1: If domain keywords are present (from profile / resume skills), match them first
-        if keywords:
-            conditions = [models.Question.question_text.ilike(f"%{kw}%") for kw in keywords if len(kw) >= 2]
-            if conditions:
-                stage1_base = base_query.filter(diff_filter) if diff_filter is not None else base_query
-                matched = stage1_base.filter(or_(*conditions)).order_by(models.Question.id.asc()).limit(count).all()
-                for q in matched:
+            if len(selected) < count:
+                for q in active_candidates:
                     if q.id not in selected_ids:
                         selected.append(q)
                         selected_ids.add(q.id)
-
-        # Step 2: If more questions needed, match by target role and difficulty
-        if len(selected) < count and (role or difficulty):
-            rem = count - len(selected)
-            stage_query = base_query
-            if selected_ids:
-                stage_query = stage_query.filter(~models.Question.id.in_(selected_ids))
-
-            filters = []
-            if role and role.strip() and role.strip() != "Other":
-                filters.append(models.Question.role.ilike(f"%{role.strip()}%"))
-            if diff_filter is not None:
-                filters.append(diff_filter)
-
-            if filters:
-                matched_role_diff = stage_query.filter(*filters).order_by(models.Question.id.asc()).limit(rem).all()
-                for q in matched_role_diff:
-                    if q.id not in selected_ids:
-                        selected.append(q)
-                        selected_ids.add(q.id)
-
-        # Step 3: If still needed and role filter provided, match role alone
-        if len(selected) < count and role and role.strip() and role.strip() != "Other":
-            rem = count - len(selected)
-            stage_query = base_query.filter(models.Question.role.ilike(f"%{role.strip()}%"))
-            if selected_ids:
-                stage_query = stage_query.filter(~models.Question.id.in_(selected_ids))
-            for q in stage_query.order_by(models.Question.id.asc()).limit(rem).all():
-                if q.id not in selected_ids:
-                    selected.append(q)
-                    selected_ids.add(q.id)
-
-        # Step 4: Fill remaining slots from active academic_train pool
-        if len(selected) < count:
-            remaining = count - len(selected)
-            filler_query = base_query
-            if selected_ids:
-                filler_query = filler_query.filter(~models.Question.id.in_(selected_ids))
-            fillers = filler_query.order_by(models.Question.id.asc()).limit(remaining).all()
-            for q in fillers:
-                if q.id not in selected_ids:
-                    selected.append(q)
-                    selected_ids.add(q.id)
+                        if len(selected) >= count:
+                            break
 
         result_deck = []
         for q in selected:
@@ -896,13 +985,18 @@ def get_academic_questions_from_db(
                 "category": q.category or "Academic Technical",
                 "difficulty": q.difficulty or difficulty or "Medium",
                 "role": q.role or role or "Software Engineer",
-                "skill": q.skill or (keywords[0] if keywords else None),
+                "skill": q.skill or (matched_skills[0] if matched_skills else None),
                 "source_dataset": q.source_dataset,
                 "reference_answer": q.reference_answer,
                 "evaluation_spec": eval_spec
             })
 
-        return result_deck
+        return QuestionDeck(
+            result_deck,
+            matched_skills=matched_skills,
+            unmatched_skills=unmatched_skills,
+            notice=notice
+        )
     finally:
         if close_db:
             db.close()
@@ -915,11 +1009,12 @@ def generate_personalized_questions(
     role: Optional[str] = None,
     experience_level: Optional[str] = None,
     interview_type: Optional[str] = None,
-    db: Optional[Any] = None
-) -> List[Dict[str, Any]]:
+    db: Optional[Any] = None,
+    user_id: Optional[int] = None
+) -> QuestionDeck:
     """
     Retrieves candidate-specific technical interview deck from active academic_train database records.
-    Aligns questions with actual skills, projects, and target role.
+    Aligns questions with actual skills, projects, and target role using Model 2 (ResumeQuestionRanker).
     Strictly prohibits LLM generation, random question generation, or hardcoded arrays.
     """
     if not profile_data:
@@ -927,13 +1022,16 @@ def generate_personalized_questions(
 
     target_role = role or profile_data.get("target_role") or "Software Engineer"
     target_diff = difficulty or profile_data.get("interview_difficulty") or "Medium"
+    target_type = interview_type or profile_data.get("interview_type") or "Technical"
 
     return get_academic_questions_from_db(
         db=db,
         count=num_questions,
         role=target_role,
         difficulty=target_diff,
-        profile_data=profile_data
+        interview_type=target_type,
+        profile_data=profile_data,
+        user_id=user_id
     )
 
 

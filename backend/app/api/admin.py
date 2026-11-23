@@ -474,8 +474,10 @@ def get_system_health(
     current_admin: User = Depends(get_current_admin_user)
 ):
     """Returns real-time health and configuration status for all ML and backend subsystems."""
-    rf_model_path = os.path.join("ml", "models", "interview_scoring_model.pkl")
-    rf_available = os.path.exists(rf_model_path)
+    answer_scorer_path = os.path.join("ml", "models", "answer_scorer.joblib")
+    scorer_available = os.path.exists(answer_scorer_path)
+    topic_classifier_path = os.path.join("ml", "models", "topic_classifier.joblib")
+    topic_available = os.path.exists(topic_classifier_path)
 
     return {
         "status": "operational",
@@ -492,10 +494,19 @@ def get_system_health(
                 "status": "online"
             },
             "random_forest_regressor": {
-                "file_path": rf_model_path,
-                "estimators": 350,
-                "max_depth": 10,
-                "status": "loaded" if rf_available else "unavailable"
+                "file_path": os.path.join("ml", "models", "interview_scoring_model.pkl"),
+                "status": "deprecated_retired",
+                "notice": "Replaced by dataset-trained answer_scorer.joblib"
+            },
+            "answer_scorer": {
+                "file_path": answer_scorer_path,
+                "model_name": "GradientBoostingClassifier",
+                "status": "loaded" if scorer_available else "unavailable"
+            },
+            "topic_classifier": {
+                "file_path": topic_classifier_path,
+                "model_name": "OneVsRest(LogisticRegression)",
+                "status": "loaded" if topic_available else "unavailable"
             },
             "faster_whisper": {
                 "model_size": "base",
