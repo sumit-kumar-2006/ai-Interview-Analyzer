@@ -230,9 +230,9 @@ class ResumeQuestionRanker:
             # Composite ranking score: 50% skill match + 50% dense semantic relevance
             composite_score = (skill_score * 0.5) + (q_dense * 0.5)
 
-            # Apply penalty for recently served questions if alternatives exist
-            if recent_question_ids and q_id in recent_question_ids:
-                composite_score *= 0.1
+            # Apply strong penalty for recently served questions if alternatives exist
+            if recent_question_ids and (q_id in recent_question_ids or q_text in recent_question_ids):
+                composite_score *= 0.0001
 
             scored_records.append((q, composite_score, best_skill))
 

@@ -172,6 +172,10 @@ class QuestionsRequest(BaseModel):
     parsed_resume: Optional[dict] = None
 
 
+class ReferenceAnswersRequest(BaseModel):
+    question_ids: List[int]
+
+
 def _build_candidate_profile_context(
     source: Any,
     current_user: Optional[backend.app.models.User],
@@ -350,6 +354,37 @@ def get_questions_post(
         "matched_skills": getattr(raw_questions, "matched_skills", []),
         "unmatched_skills": getattr(raw_questions, "unmatched_skills", []),
         "notice": getattr(raw_questions, "notice", None)
+    }
+
+
+@app.post("/api/interview/reference-answers")
+@app.post("/interview/reference-answers")
+def get_reference_answers(
+    req: ReferenceAnswersRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Dedicated endpoint to fetch reference answers solely for the post-interview final report.
+    Guarantees questions endpoints NEVER leak reference answers.
+    Restricted to at most 20 question IDs per request.
+    """
+    if len(req.question_ids) > 20:
+        raise HTTPException(
+            status_code=400,
+            detail="Maximum 20 question IDs allowed per request."
+        )
+
+    questions = db.query(backend.app.models.Question).filter(
+        backend.app.models.Question.id.in_(req.question_ids)
+    ).all()
+
+    ref_map = {}
+    for q in questions:
+        ref_map[str(q.id)] = q.reference_answer or "Not available"
+
+    return {
+        "status": "success",
+        "reference_answers": ref_map
     }
 
 
@@ -689,6 +724,8 @@ async def transcribe_audio(
     audio: UploadFile = File(...),
     question_id: Optional[int] = Form(None),
     session_id: Optional[int] = Form(None),
+    candidate_skills: Optional[str] = Form(None),
+    question_skill: Optional[str] = Form(None),
     current_user: Optional[backend.app.models.User] = Depends(get_current_user_optional),
     db: Session = Depends(get_db)
 ):
@@ -724,21 +761,33 @@ async def transcribe_audio(
         content_type=audio.content_type
     )
 
-    # 4. Transcribe safely within temporary file scope
+    # 4. Formulate technical vocabulary prompt
+    prompt_terms = []
+    if candidate_skills:
+        prompt_terms.extend([s.strip() for s in candidate_skills.split(",") if s.strip()])
+    if question_skill and question_skill.strip() and question_skill.strip() not in prompt_terms:
+        prompt_terms.append(question_skill.strip())
+    initial_prompt = f"Technical interview answer. Terms: {', '.join(prompt_terms)}" if prompt_terms else None
+
+    # 5. Transcribe safely within temporary file scope
     suffix = f".{validation_info['format']}"
     with SafeTemporaryAudioFile(content, suffix=suffix) as temp_audio_path:
         # Run Whisper STT in worker thread to prevent blocking FastAPI async event loop
-        result = await run_in_threadpool(whisper_model.transcribe, temp_audio_path)
+        result = await run_in_threadpool(
+            whisper_model.transcribe,
+            temp_audio_path,
+            initial_prompt=initial_prompt
+        )
         candidate_answer, speech_detected = parse_whisper_result(result)
         speech_analysis = speech_analyzer.analyze(result, temp_audio_path)
 
-    # 5. Handle empty or no-speech audio
+    # 6. Handle empty or no-speech audio
     if not speech_detected or not candidate_answer:
         return {
             "status": "no_speech",
             "speech_detected": False,
             "transcript": "",
-            "message": "No speech detected in audio recording. Please speak clearly into your microphone.",
+            "message": "No speech detected — please check your mic and try again.",
             "speech_analysis": speech_analysis,
             "audio_metadata": validation_info
         }

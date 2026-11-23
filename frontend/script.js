@@ -1525,30 +1525,21 @@ async function syncLandingReportWithRealData() {
     }
   }
 
-  // Demonstration showcase metrics calculated with mathematical rigor
-  let answerScore = 92;
-  let commScore = 87;
-  let visualScore = 94;
-  // Weighted interview scoring formula: 40% Answer Quality + 30% Communication + 30% Visual Presence
-  // (92 * 0.40) + (87 * 0.30) + (94 * 0.30) = 36.8 + 26.1 + 28.2 = 91.1% -> 91%
-  let overallScore = Math.round(0.40 * answerScore + 0.30 * commScore + 0.30 * visualScore);
-  let roleTitle = "Frontend Engineer — Round 1";
-  let feedbackInsight = "Strong conceptual understanding across technical topics and clear architectural reasoning. Consider pacing system design explanations evenly.";
-  let candidateSubtitle = "Frontend Engineer Candidate";
-  let questionsData = [
-    { topic: "System Design", score: 89 },
-    { topic: "OOP Concepts", score: 94 },
-    { topic: "Data Structures", score: 78 },
-    { topic: "Problem Solving", score: 91 }
-  ];
+  let answerScore = 0;
+  let commScore = 0;
+  let visualScore = 0;
+  let overallScore = 0;
+  let roleTitle = "Evaluation Preview";
+  let feedbackInsight = "Complete your first practice session to generate personalized multi-axis competency metrics.";
+  let candidateSubtitle = "Candidate Metrics";
+  let questionsData = [];
 
-  // Only override if an authenticated user explicitly requests personal dynamic preview
-  if (currentUser && latestSession && latestSession.overall_score !== undefined) {
-    overallScore = Math.round(latestSession.overall_score || 91);
-    answerScore = Math.round(latestSession.answer_score || 92);
-    commScore = Math.round(latestSession.communication_score || 87);
-    visualScore = Math.round(latestSession.visual_score || 94);
-    const roleName = latestSession.role || latestSession.target_role || 'Frontend Engineer';
+  if (latestSession && latestSession.overall_score !== undefined) {
+    overallScore = Math.round(latestSession.overall_score ?? 0);
+    answerScore = Math.round(latestSession.answer_score ?? 0);
+    commScore = Math.round(latestSession.communication_score ?? 0);
+    visualScore = Math.round(latestSession.visual_score ?? 0);
+    const roleName = latestSession.role || latestSession.target_role || 'Software Engineer';
     roleTitle = `${roleName} — Round 1`;
     candidateSubtitle = `${roleName} Candidate`;
   }
@@ -2364,6 +2355,8 @@ async function fetchQuestionsFromBackend() {
       const data = await res.json();
       if (data.questions && data.questions.length > 0) {
         questions = data.questions;
+        window.currentMatchedSkills = data.matched_skills || [];
+        window.currentUnmatchedSkills = data.unmatched_skills || [];
         if (data.personalized) {
           showToast('Personalized interview questions generated from your resume and tech stack!', 'success');
         }
@@ -2382,6 +2375,8 @@ async function fetchQuestionsFromBackend() {
       const data = await getRes.json();
       if (data.questions && data.questions.length > 0) {
         questions = data.questions;
+        window.currentMatchedSkills = data.matched_skills || [];
+        window.currentUnmatchedSkills = data.unmatched_skills || [];
         updateProgress();
         renderQuestionDeck();
         return;
@@ -3849,6 +3844,15 @@ async function transcribeAudioForCandidateReview() {
   if (currentQ.id) {
     formData.append('question_id', currentQ.id.toString());
   }
+  if (currentQ.skill || currentQ.category) {
+    formData.append('question_skill', currentQ.skill || currentQ.category || '');
+  }
+  const candSkills = (window.currentCandidateProfile && Array.isArray(window.currentCandidateProfile.skills))
+    ? window.currentCandidateProfile.skills.join(', ')
+    : ((currentInterviewConfig && Array.isArray(currentInterviewConfig.skills)) ? currentInterviewConfig.skills.join(', ') : '');
+  if (candSkills) {
+    formData.append('candidate_skills', candSkills);
+  }
 
   try {
     const response = await fetch(`${API_BASE_URL}/transcribe-audio`, {
@@ -3871,7 +3875,7 @@ async function transcribeAudioForCandidateReview() {
         presentAudioRecordingForReview();
         return;
       }
-      showNoAnswerWarning('No speech detected', 'Please speak clearly into your microphone, or type your answer directly into the response box.');
+      showNoAnswerWarning('No speech detected', 'No speech detected — please check your mic and try again.');
       switchUIState(UI_STATES.IDLE);
       return;
     }
@@ -3889,13 +3893,18 @@ async function transcribeAudioForCandidateReview() {
 
     presentAudioRecordingForReview();
   } catch (err) {
-    console.warn('Backend transcription error, using live fallback transcript:', err);
+    console.warn('Backend transcription error:', err);
     isProcessing = false;
     const liveInput = document.getElementById('live-answer-input');
     const typedVal = liveInput ? liveInput.value.trim() : '';
-    currentDraftTranscript = currentDraftTranscript || typedVal || liveInterimTranscript || 'Candidate explanation of technical principles';
-    currentDraftSpeechAnalysis = { speech_rate_wpm: 125, filler_word_count: 0 };
-    presentAudioRecordingForReview();
+    currentDraftTranscript = currentDraftTranscript || typedVal || liveInterimTranscript || '';
+    if (currentDraftTranscript && currentDraftTranscript.length >= 5) {
+      currentDraftSpeechAnalysis = {};
+      presentAudioRecordingForReview();
+    } else {
+      showToast('Transcription service unreachable. Please type your answer or re-record.', 'error');
+      switchUIState(UI_STATES.IDLE);
+    }
   }
 }
 
@@ -4046,15 +4055,13 @@ async function submitFinalCandidateAnswer() {
     }, 450);
 
   } catch (err) {
-    console.warn('API evaluate error, falling back to local multi-rubric evaluation:', err);
+    console.warn('API evaluate error:', err);
     clearTimeout(stepTimer1);
     clearTimeout(stepTimer2);
-    updateEvaluationStep(4);
-    setTimeout(() => {
-      isProcessing = false;
-      hideEvaluationLoadingStage();
-      simulateFallbackResult(currentQ);
-    }, 450);
+    isProcessing = false;
+    hideEvaluationLoadingStage();
+    showToast('Evaluation service is offline or unreachable. Your response has been preserved. Please check your backend connection and retry.', 'error');
+    presentAudioRecordingForReview();
   }
 }
 
@@ -4367,7 +4374,7 @@ function displayPerQuestionResultCard(answerObj) {
   if (strengthsList) strengthsList.innerHTML = '';
   if (improvementsList) improvementsList.innerHTML = '';
 
-  const relVal = Math.round(answerObj.relevance_score !== undefined ? answerObj.relevance_score : 80);
+  const relVal = Math.round(answerObj.relevance_score ?? 0);
   if (relVal >= 50) {
     if (strengthsList) {
       const li = document.createElement('li');
@@ -4421,10 +4428,11 @@ function displayPerQuestionResultCard(answerObj) {
   const fluencyBar = document.getElementById('per-q-comm-fluency-bar');
   const paceBadge = document.getElementById('per-q-comm-pace-badge');
 
-  const wpm = sp.words_per_minute || sp.speech_rate_wpm || 125;
-  if (wpmEl) wpmEl.textContent = `${wpm} wpm`;
+  const wpm = (sp.words_per_minute ?? sp.speech_rate_wpm);
+  if (wpmEl) wpmEl.textContent = wpm != null ? `${wpm} wpm` : '--';
   if (paceBadge) {
-    if (wpm < 110) paceBadge.textContent = 'Pace: deliberate';
+    if (wpm == null) paceBadge.textContent = 'Pace: --';
+    else if (wpm < 110) paceBadge.textContent = 'Pace: deliberate';
     else if (wpm > 160) paceBadge.textContent = 'Pace: fast';
     else paceBadge.textContent = 'Target: 120-150';
   }
@@ -4432,9 +4440,9 @@ function displayPerQuestionResultCard(answerObj) {
   const fillers = sp.filler_word_count !== undefined ? sp.filler_word_count : 0;
   if (fillersEl) fillersEl.textContent = `${fillers}`;
 
-  const fluency = sp.fluency_score ? Math.round(sp.fluency_score) : 92;
-  if (fluencyEl) fluencyEl.textContent = `${fluency}%`;
-  if (fluencyBar) fluencyBar.style.width = `${Math.min(100, Math.max(10, fluency))}%`;
+  const fluency = sp.fluency_score != null ? Math.round(sp.fluency_score) : null;
+  if (fluencyEl) fluencyEl.textContent = fluency !== null ? `${fluency}%` : '--';
+  if (fluencyBar) fluencyBar.style.width = fluency !== null ? `${Math.min(100, Math.max(0, fluency))}%` : '0%';
 
   // Bind Bottom Bar Actions in State B (Single place for primary actions)
   const isFinalQuestion = (currentQuestionIndex >= questions.length - 1);
@@ -4693,31 +4701,11 @@ function displayCommunicationAnalysis(answerObj) {
 }
 
 /**
- * Fallback evaluation simulation if API offline
+ * Handle offline state without inventing data
  */
 function simulateFallbackResult(currentQ) {
-  const fallbackTranscripts = [
-    "Polymorphism allows the same interface or method to behave differently for different objects.",
-    "An abstract class can contain both concrete and abstract methods, while an interface only defines method signatures.",
-    "A JOIN merges columns from related tables on a key, whereas UNION combines rows from two queries.",
-    "A REST API follows architectural constraints and uses HTTP methods like GET and POST for resource management.",
-    "A process is an independent executing instance with dedicated memory, whereas a thread shares memory within a process."
-  ];
-
-  const fallbackScores = [91.69, 82.30, 76.50, 88.20, 79.40];
-  const idx = currentQuestionIndex % 5;
-
-  const data = {
-    filename: `q${currentQ.id}_response.wav`,
-    transcript: fallbackTranscripts[idx],
-    question_similarity: 0.75 + (idx * 0.03),
-    reference_similarity: 0.82 + (idx * 0.02),
-    question_length: currentQ.question.length,
-    answer_length: fallbackTranscripts[idx].length,
-    predicted_score: fallbackScores[idx]
-  };
-
-  handleEvaluationResult(data);
+  console.warn('API is offline. No placeholder results are generated per integrity guidelines.');
+  showToast('Evaluation server is offline. Please start the backend and retry.', 'error');
 }
 
 function generateAIInsights(answerObj, wordCount) {
@@ -4934,6 +4922,30 @@ function renderResultsDashboard() {
     }
   }
 
+  // Populate Matched & Unmatched Skill Chips at top of report
+  const skillsRow = document.getElementById('report-skills-row');
+  if (skillsRow) {
+    skillsRow.innerHTML = '';
+    const matched = window.currentMatchedSkills || [];
+    const unmatched = window.currentUnmatchedSkills || [];
+    if (matched.length > 0 || unmatched.length > 0) {
+      matched.forEach(s => {
+        const chip = document.createElement('span');
+        chip.className = 'badge badge-success-subtle';
+        chip.style.cssText = 'font-size: 0.75rem; padding: 3px 8px; border-radius: 999px;';
+        chip.textContent = `✓ Matched: ${s}`;
+        skillsRow.appendChild(chip);
+      });
+      unmatched.forEach(s => {
+        const chip = document.createElement('span');
+        chip.className = 'badge badge-neutral-subtle';
+        chip.style.cssText = 'font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; opacity: 0.75;';
+        chip.textContent = `○ Not Assessed: ${s}`;
+        skillsRow.appendChild(chip);
+      });
+    }
+  }
+
   // Update Hero Gauge
   const scoreValEl = document.getElementById('completion-overall-score');
   if (scoreValEl) scoreValEl.textContent = overallScore.toFixed(1);
@@ -4964,7 +4976,7 @@ function renderResultsDashboard() {
     }
     if (verdictDot) verdictDot.style.color = '#34D399';
     if (execSummary) {
-      execSummary.textContent = `Outstanding interview performance! Candidate answered ${answeredCount} of ${totalQuestions} questions with superior architectural clarity, precise technical terminology, and steady communication pacing.`;
+      execSummary.textContent = `Outstanding interview performance! Candidate answered ${answeredCount} of ${totalQuestions} questions with strong technical accuracy and consistent communication pacing.`;
     }
   } else if (overallScore >= 65) {
     if (gradePill) { gradePill.textContent = 'Solid Performance'; gradePill.className = 'score-grade-pill badge-warning-subtle'; }
@@ -5066,8 +5078,8 @@ function renderResultsDashboard() {
     comm: avgComm,
     relevance: avgRelScore,
     completeness: avgComp,
-    attention: answers[0]?.visualAnalysis?.camera_attention_pct || 90,
-    fluency: overallScore > 50 ? Math.min(95, Math.round(overallScore + 5)) : 60
+    attention: answers[0]?.visualAnalysis?.camera_attention_pct ?? (answers[0]?.visual_analysis?.camera_attention_pct ?? 0),
+    fluency: answers[0]?.speech_analysis?.fluency_score ?? 0
   });
 
   // 5. Score Trajectory Chart
@@ -5077,7 +5089,11 @@ function renderResultsDashboard() {
   renderFeedbackSynthesis(overallScore, answeredCount, totalQuestions);
 
   // 7. Question-by-Question In-Depth Accordion with Benchmark Answers
-  renderQuestionAccordion();
+  fetchReferenceAnswersForReport().then(() => {
+    renderQuestionAccordion();
+  }).catch(() => {
+    renderQuestionAccordion();
+  });
 }
 
 /**
@@ -5098,12 +5114,12 @@ function renderCompetencyRadar(metrics) {
   ctx.clearRect(0, 0, width, height);
 
   const axes = [
-    { label: 'Technical Depth', val: metrics.tech || 50 },
-    { label: 'Speech Pacing', val: metrics.comm || 60 },
-    { label: 'Relevance', val: metrics.relevance || 55 },
-    { label: 'Completeness', val: metrics.completeness || 60 },
-    { label: 'Eye Attention', val: metrics.attention || 85 },
-    { label: 'Fluency', val: metrics.fluency || 70 }
+    { label: 'Technical Depth', val: metrics.tech ?? 0 },
+    { label: 'Speech Pacing', val: metrics.comm ?? 0 },
+    { label: 'Relevance', val: metrics.relevance ?? 0 },
+    { label: 'Completeness', val: metrics.completeness ?? 0 },
+    { label: 'Eye Attention', val: metrics.attention ?? 0 },
+    { label: 'Fluency', val: metrics.fluency ?? 0 }
   ];
 
   const totalAxes = axes.length;
@@ -5239,13 +5255,13 @@ function renderCommunicationSummary() {
   const totalFillers = answers.reduce((s, a) => s + (a?.speech_analysis?.filler_word_count || 0), 0);
 
   const fluencyList = answers.map(a => a?.speech_analysis?.fluency_score).filter(v => v !== null && v !== undefined && v > 0);
-  const avgFluency = fluencyList.length > 0 ? (fluencyList.reduce((s, v) => s + v, 0) / fluencyList.length) : 88.0;
+  const avgFluency = fluencyList.length > 0 ? (fluencyList.reduce((s, v) => s + v, 0) / fluencyList.length) : null;
 
   const concisenessList = answers.map(a => a?.speech_analysis?.conciseness_score).filter(v => v !== null && v !== undefined && v > 0);
-  const avgConciseness = concisenessList.length > 0 ? (concisenessList.reduce((s, v) => s + v, 0) / concisenessList.length) : 84.5;
+  const avgConciseness = concisenessList.length > 0 ? (concisenessList.reduce((s, v) => s + v, 0) / concisenessList.length) : null;
 
   const commList = answers.map(a => a?.speech_analysis?.communication_score).filter(v => v !== null && v !== undefined && v > 0);
-  const overallComm = commList.length > 0 ? (commList.reduce((s, v) => s + v, 0) / commList.length) : 86.0;
+  const overallComm = commList.length > 0 ? (commList.reduce((s, v) => s + v, 0) / commList.length) : null;
 
   const wpmEl = document.getElementById('dash-comm-wpm');
   const wpmStatusEl = document.getElementById('dash-comm-wpm-status');
@@ -5254,16 +5270,17 @@ function renderCommunicationSummary() {
   const concisenessEl = document.getElementById('dash-comm-conciseness');
   const scoreEl = document.getElementById('dash-comm-score');
 
-  if (wpmEl) wpmEl.textContent = `${avgWpm.toFixed(0)} WPM`;
+  if (wpmEl) wpmEl.textContent = avgWpm > 0 ? `${avgWpm.toFixed(0)} WPM` : '--';
   if (wpmStatusEl) {
-    if (avgWpm >= 115 && avgWpm <= 155) wpmStatusEl.textContent = '✓ Optimal Pacing (120-150 WPM)';
+    if (avgWpm === 0) wpmStatusEl.textContent = 'Pacing: --';
+    else if (avgWpm >= 115 && avgWpm <= 155) wpmStatusEl.textContent = '✓ Optimal Pacing (120-150 WPM)';
     else if (avgWpm < 115) wpmStatusEl.textContent = '⚠️ Slow Pacing (<115 WPM)';
     else wpmStatusEl.textContent = '⚠️ Fast Pacing (>155 WPM)';
   }
   if (fillersEl) fillersEl.textContent = `${totalFillers}`;
-  if (fluencyEl) fluencyEl.textContent = `${avgFluency.toFixed(1)}%`;
-  if (concisenessEl) concisenessEl.textContent = `${avgConciseness.toFixed(1)}%`;
-  if (scoreEl) scoreEl.textContent = `${overallComm.toFixed(1)}%`;
+  if (fluencyEl) fluencyEl.textContent = avgFluency !== null ? `${avgFluency.toFixed(1)}%` : '--';
+  if (concisenessEl) concisenessEl.textContent = avgConciseness !== null ? `${avgConciseness.toFixed(1)}%` : '--';
+  if (scoreEl) scoreEl.textContent = overallComm !== null ? `${overallComm.toFixed(1)}%` : '--';
 }
 
 function updateCatCard(scoreId, barId, val) {
@@ -5375,6 +5392,33 @@ function renderFeedbackSynthesis(overallScore, answeredCount, totalQuestions) {
   }
 }
 
+async function fetchReferenceAnswersForReport() {
+  const qIds = questions.map(q => q && q.id).filter(id => id != null && !isNaN(Number(id)));
+  if (qIds.length === 0) return;
+  try {
+    const res = await fetch(`${API_BASE_URL}/interview/reference-answers`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders()
+      },
+      body: JSON.stringify({ question_ids: qIds.slice(0, 20) })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const refMap = data.reference_answers || {};
+      answers.forEach((ans, idx) => {
+        const qId = questions[idx]?.id;
+        if (qId != null && refMap[String(qId)]) {
+          ans.reference_answer = refMap[String(qId)];
+        }
+      });
+    }
+  } catch (err) {
+    console.warn('Could not fetch reference answers for report:', err);
+  }
+}
+
 function renderQuestionAccordion() {
   const container = document.getElementById('dash-accordion-container');
   if (!container) return;
@@ -5388,16 +5432,22 @@ function renderQuestionAccordion() {
     item.className = 'acc-item';
 
     let scoreBadgeClass = 'badge-success';
-    if (isSkipped || ans.predicted_score < 50) scoreBadgeClass = 'badge-danger-subtle';
-    else if (ans.predicted_score < 75) scoreBadgeClass = 'badge-warning-subtle';
+    if (isSkipped || (ans.predicted_score ?? ans.final_score ?? 0) < 50) scoreBadgeClass = 'badge-danger-subtle';
+    else if ((ans.predicted_score ?? ans.final_score ?? 0) < 75) scoreBadgeClass = 'badge-warning-subtle';
 
-    const refAnswer = ans.reference_answer || questions[idx]?.reference_answer || "An ideal response provides concrete architecture details, technical definitions, and practical implementation examples.";
+    const refAnswer = ans.reference_answer || questions[idx]?.reference_answer || "Not available";
 
-    const scoreVal = ((ans.predicted_score !== undefined ? ans.predicted_score : ans.final_score) || 0).toFixed(1);
-    const semVal = ((ans.semantic_similarity !== undefined ? ans.semantic_similarity : (ans.reference_similarity ? ans.reference_similarity * 100 : 0)) || 0).toFixed(1);
-    const relVal = ((ans.relevance_score !== undefined ? ans.relevance_score : (ans.question_similarity ? ans.question_similarity * 100 : 0)) || 0).toFixed(1);
-    const concVal = ((ans.concept_coverage !== undefined ? ans.concept_coverage : 0) || 0).toFixed(1);
-    const compVal = ((ans.answer_completeness !== undefined ? ans.answer_completeness : ans.completeness) || 0).toFixed(1);
+    const scoreVal = (((ans.predicted_score !== undefined ? ans.predicted_score : ans.final_score) ?? 0)).toFixed(1);
+    const semVal = (((ans.semantic_similarity !== undefined ? ans.semantic_similarity : (ans.reference_similarity ? ans.reference_similarity * 100 : 0)) ?? 0)).toFixed(1);
+    const relVal = (((ans.relevance_score !== undefined ? ans.relevance_score : (ans.question_similarity ? ans.question_similarity * 100 : 0)) ?? 0)).toFixed(1);
+    const concVal = (((ans.concept_coverage !== undefined ? ans.concept_coverage : 0) ?? 0)).toFixed(1);
+    const compVal = (((ans.answer_completeness !== undefined ? ans.answer_completeness : ans.completeness) ?? 0)).toFixed(1);
+
+    const correctList = Array.isArray(ans.correct_concepts) ? ans.correct_concepts : [];
+    const missingList = Array.isArray(ans.missing_concepts) ? ans.missing_concepts : [];
+    const correctStr = correctList.length > 0 ? correctList.join(', ') : '--';
+    const missingStr = missingList.length > 0 ? missingList.join(', ') : '--';
+    const candTranscript = (ans.transcript && ans.transcript.trim()) ? ans.transcript.trim() : "No transcript recorded";
 
     item.innerHTML = `
       <div class="acc-header">
@@ -5416,7 +5466,7 @@ function renderQuestionAccordion() {
           <div class="acc-transcript-box">
             <span class="transcript-tag">🎙️ Your Spoken Answer (Whisper STT)</span>
             <p class="${isSkipped ? 'text-warning' : ''}">
-              "${ans.transcript}"
+              "${candTranscript}"
             </p>
           </div>
 
@@ -5446,15 +5496,27 @@ function renderQuestionAccordion() {
             </div>
           </div>
 
+          <!-- Correct & Missing Concepts -->
+          <div class="acc-concepts-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0;">
+            <div class="acc-concept-card" style="padding: 10px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 6px;">
+              <span style="font-size: 0.75rem; font-weight: 700; color: #059669; text-transform: uppercase;">✓ Correct Concepts Covered</span>
+              <p style="font-size: 0.8125rem; margin: 4px 0 0 0; color: var(--text-primary);">${correctStr}</p>
+            </div>
+            <div class="acc-concept-card" style="padding: 10px; background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 6px;">
+              <span style="font-size: 0.75rem; font-weight: 700; color: #DC2626; text-transform: uppercase;">⚠ Missing Key Concepts</span>
+              <p style="font-size: 0.8125rem; margin: 4px 0 0 0; color: var(--text-primary);">${missingStr}</p>
+            </div>
+          </div>
+
           <!-- Dual Feedback -->
           <div class="acc-feedback-dual">
             <div class="acc-fb-card strengths">
               <span class="acc-fb-title text-success">✓ Strengths & Concepts Covered</span>
-              <p>${(ans.strengths && ans.strengths.length > 0) ? ans.strengths.join('. ') : 'Clear communication and relevant context provided.'}</p>
+              <p>${(ans.strengths && ans.strengths.length > 0) ? ans.strengths.join('. ') : '--'}</p>
             </div>
             <div class="acc-fb-card improvements">
               <span class="acc-fb-title text-warning">💡 Missed Nuances & How to Improve</span>
-              <p>${(ans.weaknesses && ans.weaknesses.length > 0) ? ans.weaknesses.join('. ') : (ans.feedback || 'Incorporate explicit architectural examples.')}</p>
+              <p>${(ans.weaknesses && ans.weaknesses.length > 0) ? ans.weaknesses.join('. ') : (ans.feedback || ans.ai_feedback || '--')}</p>
             </div>
           </div>
         </div>
@@ -5536,7 +5598,7 @@ async function saveInterviewToBackend() {
     duration_seconds: elapsedSec,
     overall_score: parseFloat(overallScore.toFixed(1)),
     technical_score: parseFloat(overallScore.toFixed(1)),
-    communication_score: parseFloat((answers.reduce((acc, a) => acc + (a?.speech_analysis?.communication_score || 85), 0) / (answers.length || 1)).toFixed(1)),
+    communication_score: parseFloat((answers.reduce((acc, a) => acc + (a?.speech_analysis?.communication_score ?? (a?.communication_score ?? 0)), 0) / (answers.length || 1)).toFixed(1)),
     target_role: currentInterviewConfig?.target_role || "Software Engineer",
     experience_level: currentInterviewConfig?.experience_level || "Mid Level",
     questions_answered: answeredCount,
@@ -6252,7 +6314,7 @@ async function updateDashboardStats() {
           iconClass: 'fci-blue',
           iconSvg: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
           title: 'Advanced System Scenarios',
-          desc: `Outstanding overall score of ${overallScore ? overallScore.toFixed(0) : 85}%. Practice high-difficulty distributed system and failure-mode questions.`,
+          desc: `Outstanding overall score of ${(overallScore ?? 0).toFixed(0)}%. Practice high-difficulty distributed system and failure-mode questions.`,
           targetId: latest.id
         });
         focusItems.push({
@@ -8596,7 +8658,7 @@ function renderProfilePageData(data) {
       perf.question_performance || 0.0,
       perf.confidence || 0.0
     ] : [0, 0, 0, 0, 0];
-    const avgRadarScores = hasData ? [70, 70, 70, 70, 70] : [0, 0, 0, 0, 0];
+    const avgRadarScores = (data.cohort_averages && data.cohort_averages.length === 5) ? data.cohort_averages : [0, 0, 0, 0, 0];
     renderRadarChart(radarCanvas, yourRadarScores, avgRadarScores, hasData);
   }
 
@@ -9007,7 +9069,7 @@ function renderRadarChart(canvas, yourScores, avgScores, hasData = true) {
   ctx.lineWidth = 2;
   for (let i = 0; i < numAxes; i++) {
     const angle = startAngle + i * angleStep;
-    const fraction = (avgScores[i] || 70) / 100;
+    const fraction = (avgScores[i] ?? 0) / 100;
     const x = cx + Math.cos(angle) * (radius * fraction);
     const y = cy + Math.sin(angle) * (radius * fraction);
     if (i === 0) ctx.moveTo(x, y);
@@ -9021,7 +9083,7 @@ function renderRadarChart(canvas, yourScores, avgScores, hasData = true) {
   ctx.fillStyle = '#C4B5FD';
   for (let i = 0; i < numAxes; i++) {
     const angle = startAngle + i * angleStep;
-    const fraction = (avgScores[i] || 70) / 100;
+    const fraction = (avgScores[i] ?? 0) / 100;
     const x = cx + Math.cos(angle) * (radius * fraction);
     const y = cy + Math.sin(angle) * (radius * fraction);
     ctx.beginPath();
@@ -10061,12 +10123,6 @@ function renderAdminCharts(interviews = []) {
         else if (s < 90) bins['80-89%']++;
         else bins['90-100%']++;
       });
-    } else {
-      bins['<60%'] = 6;
-      bins['60-69%'] = 14;
-      bins['70-79%'] = 45;
-      bins['80-89%'] = 62;
-      bins['90-100%'] = 28;
     }
 
     if (adminScoreChartInstance) adminScoreChartInstance.destroy();

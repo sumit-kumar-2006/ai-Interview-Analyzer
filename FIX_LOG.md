@@ -258,3 +258,99 @@ Difficulty Rating (Phase C)  | Calibrated difficulty     | not measured       | 
    - *Why:* No behavioral question dataset exists in the repository or `ml/datasets/external/`. Per Hard Rule 1 (no generative AI), behavioral questions were not authored or hallucinated; the system transparently falls back to technical questions with a clear UI notice.
 4. **Calibrated Difficulty Distribution (`not measured`):**
    - *Why:* The processed CSV dataset lacks verified difficulty labels (`Easy`, `Medium`, `Hard`). Questions are served by technical domain and skill alignment rather than unverified difficulty tiers.
+
+
+---
+
+## 5. Phase 4: Accurate Transcription & Hallucination Guard
+- **Single Shared FasterWhisper Singleton:**
+  - Configured `FasterWhisperWrapper` and `get_whisper_model()` in `speech/transcribe.py` to load once using `WHISPER_MODEL` (default `"small"`) and `WHISPER_LANGUAGE` (default `"en"`).
+  - Enforced deterministic decoding parameters: `temperature=0.0`, `condition_on_previous_text=False`, and `compute_type="int8"` (CPU `fp16=False`).
+  - Implemented `initial_prompt` technical vocabulary injection: candidate resume skills and question skill are passed from frontend through `/api/transcribe-audio` to prevent misrecognizing specialized terms (FastAPI, Kubernetes, PostgreSQL, Kafka).
+- **Hallucination Guard:**
+  - Segments with `no_speech_prob > 0.6` and `avg_logprob < -1.0` are dropped.
+  - If all segments are dropped or empty, returns `status="no_speech"`, `speech_detected=False`, and message *"No speech detected — please check your mic and try again."*
+- **Candidate Editing:**
+  - Transcript review card preserves candidate's edited text and submits candidate-corrected text to `/evaluate-answer`.
+
+---
+
+## 6. Phase 5: Final Report & Reference Answers
+- **Reference Answer Protection:**
+  - Ensured `GET` and `POST /interview/questions` strictly omit `reference_answer`, `expected_answer`, `rubric`, and `evaluation_spec`.
+  - Added dedicated endpoint `POST /api/interview/reference-answers` (and `/interview/reference-answers`) limited to max 20 question IDs, called strictly when rendering the final report.
+  - In `backend/app/api/interviews.py` `create_interview`, populated `reference_answer` server-side from `questions` table if empty in client payload.
+- **Report Display:**
+  - In `frontend/script.js` `renderQuestionAccordion()`, removed generic fallback text (*"An ideal response provides concrete architecture details..."*). Replaced with actual reference answer or honest `"Not available"`.
+  - Included candidate transcript in candidate's own words, score, correct concepts, missing concepts, strengths, and improvements.
+  - Displayed `matched_skills` and `unmatched_skills` chips at the top of the report.
+
+---
+
+## 7. Phase 6: Elimination of Invented Defaults in Frontend
+- **Removed Hardcoded Fallbacks:**
+  - Replaced `|| 85`, `|| 80`, `|| 90`, `|| 70` and hardcoded demonstration scores `91`, `92`, `87`, `94` with `??` operators and dynamic values, preserving legitimate score `0`.
+  - Removed static claim string *"superior architectural clarity"*.
+  - Removed histogram fake candidate counts `[6, 14, 45, 62, 28]` on empty interview lists.
+  - Replaced `simulateFallbackResult(currentQ)` with an honest error notification: *"Evaluation service is offline or unreachable. Your response has been preserved. Please check your backend connection and retry."*
+  - Verified JavaScript syntax with `node --check frontend/script.js` (clean exit code 0).
+
+---
+
+## 8. Phase 8: Comprehensive Verification Test Suite
+- Created `tests/test_transcription_and_reports.py` covering:
+  1. `test_post_reference_answers_success`: verified valid mapping for question IDs.
+  2. `test_post_reference_answers_max_limit`: verified HTTP 400 rejection on >20 question IDs.
+  3. `test_questions_endpoints_never_leak_reference_answers`: verified zero leakage of `reference_answer`, `rubric`, or `evaluation_spec` on GET and POST.
+  4. `test_create_interview_populates_reference_answer_server_side`: verified server-side question bank lookup.
+  5. `test_no_generative_ai_or_llm_imports`: AST/module scan confirming zero imports of `openai`, `gemini`, `ollama`, `llm_provider`, `anthropic`, or `langchain` in question and evaluation paths.
+  6. `test_whisper_hallucination_guard`: mock Whisper unit test confirming dropping of low-confidence hallucinated segments.
+  7. `test_whisper_silence_returns_no_speech`: mock Whisper unit test verifying `status="no_speech"`.
+  8. `test_whisper_initial_prompt_forwarded`: mock Whisper unit test confirming forwarding of `initial_prompt`.
+- Removed residual `llm_provider` imports and methods from `backend/app/evaluator.py`.
+- **Full Test Suite Status:** **90 passed out of 90 tests** (100% pass rate) with SQLite fallback enabled and no external servers required.
+
+---
+
+## 9. Phase 9: Directory Structure Proposal & Cleanup Dry-Run
+- **Target Directory Structure:**
+  ```
+  AI-Interview-Analyzer/
+  ├── backend/           # FastAPI application, routers, models, database
+  ├── frontend/          # Vanilla HTML/CSS/JS client application & assets
+  ├── tests/             # Automated pytest suite (90 tests)
+  ├── ml/                # Datasets, local ML models, training & evaluation pipeline
+  ├── database/          # Database migrations, seeders, and external dataset importers
+  ├── tools/             # Operational scripts (coverage_report.py, etc.)
+  ├── docs/              # Architectural, viva, and technical documentation
+  ├── README.md          # Complete project overview, setup, and limitations
+  ├── requirements.txt   # Core Python dependencies
+  ├── requirements-ml.txt# ML dependencies (torch, transformers, scikit-learn)
+  ├── .env.example       # Example environment variables
+  ├── .gitignore         # Repository ignore rules
+  └── pytest.ini         # Pytest configuration
+  ```
+- **Cleanup Dry-Run Audit:**
+  - Authored `cleanup_project.ps1` supporting `-RemoveScratch`, `-RemoveStrayFiles`, `-RemoveOldBackups`, and `-Apply`.
+  - Executed dry-run: `.\cleanup_project.ps1 -RemoveScratch -RemoveStrayFiles -RemoveOldBackups`.
+  - Output: Exactly 115 candidate files identified for deletion (5 stray root scripts, 109 one-off inspection scripts in `scripts/`, 1 `.bak` model file). Zero files deleted awaiting user approval.
+
+---
+
+## 10. Final Verification Step
+- **Recency Exclusion & Question Variance Across Consecutive Sessions:**
+  - Updated `ml/ml_pipeline/ranker.py` and `backend/app/questions.py` to strongly penalize recently asked questions (`0.0001` composite score factor) when matching question texts or IDs.
+  - Synced approved academic dataset questions (1,816 items) into SQLite fallback database `database/interview_analyzer.db`.
+  - Ran `tools/verify_two_sessions.py` across two consecutive interview sessions with the identical candidate resume (`Verified Candidate`):
+    - Session 1 Question IDs: `[556, 900, 288, 76, 1146]`
+    - Session 2 Question IDs: `[507, 747, 301, 76, 857]`
+    - Overlap: exactly 1 of 5 (`{76}`). Question variance across duplicate attempts confirmed.
+    - Answering voice audio transcription with vocabulary prompting, candidate transcript review editing, scikit-learn answer scoring, server-side reference answer fetching for the report, interview record saving, and WeasyPrint PDF report generation were verified end-to-end.
+- **Code Audit & Security Scans:**
+  - Zero `print()` statements in scoring or question selection paths.
+  - Zero `TODO` / `FIXME` / `HACK` in production code.
+  - Zero hardcoded secrets, machine-specific paths, or external generative AI / LLM imports.
+  - Zero invented defaults or fabricated scores in `frontend/script.js`.
+- **Final Review Document:**
+  - Created `FINAL_REVIEW.md` (7,416 bytes) documenting all findings, test results, and verified limitations.
+

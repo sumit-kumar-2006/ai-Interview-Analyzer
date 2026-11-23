@@ -1,0 +1,153 @@
+Category,Skill,Total_Questions,Easy,Medium,Hard
+Programming Languages,Python,14,--,--,--
+Programming Languages,JavaScript,7,--,--,--
+Programming Languages,TypeScript,1,--,--,--
+Programming Languages,Java,16,--,--,--
+Programming Languages,C++,2,--,--,--
+Programming Languages,C#,0,--,--,--
+Programming Languages,C,0,--,--,--
+Programming Languages,Go,0,--,--,--
+Programming Languages,Golang,0,--,--,--
+Programming Languages,Rust,0,--,--,--
+Programming Languages,Ruby,0,--,--,--
+Programming Languages,PHP,0,--,--,--
+Programming Languages,Swift,0,--,--,--
+Programming Languages,Kotlin,0,--,--,--
+Programming Languages,SQL,8,--,--,--
+Programming Languages,HTML,1,--,--,--
+Programming Languages,HTML5,0,--,--,--
+Programming Languages,CSS,8,--,--,--
+Programming Languages,CSS3,0,--,--,--
+Programming Languages,Bash,0,--,--,--
+Programming Languages,Shell,0,--,--,--
+Programming Languages,R,0,--,--,--
+Programming Languages,Dart,0,--,--,--
+Programming Languages,Scala,0,--,--,--
+Programming Languages,MATLAB,0,--,--,--
+Programming Languages,Perl,0,--,--,--
+Frameworks & Web Technologies,React,6,--,--,--
+Frameworks & Web Technologies,React.js,0,--,--,--
+Frameworks & Web Technologies,Next.js,1,--,--,--
+Frameworks & Web Technologies,Vue,0,--,--,--
+Frameworks & Web Technologies,Vue.js,0,--,--,--
+Frameworks & Web Technologies,Angular,0,--,--,--
+Frameworks & Web Technologies,Node.js,0,--,--,--
+Frameworks & Web Technologies,Express,0,--,--,--
+Frameworks & Web Technologies,Express.js,0,--,--,--
+Frameworks & Web Technologies,Django,0,--,--,--
+Frameworks & Web Technologies,FastAPI,0,--,--,--
+Frameworks & Web Technologies,Flask,0,--,--,--
+Frameworks & Web Technologies,Spring,0,--,--,--
+Frameworks & Web Technologies,Spring Boot,0,--,--,--
+Frameworks & Web Technologies,ASP.NET,0,--,--,--
+Frameworks & Web Technologies,ASP.NET Core,0,--,--,--
+Frameworks & Web Technologies,Laravel,0,--,--,--
+Frameworks & Web Technologies,Ruby on Rails,0,--,--,--
+Frameworks & Web Technologies,Tailwind CSS,0,--,--,--
+Frameworks & Web Technologies,Bootstrap,0,--,--,--
+Frameworks & Web Technologies,Redux,1,--,--,--
+Frameworks & Web Technologies,Zustand,0,--,--,--
+Frameworks & Web Technologies,GraphQL,4,--,--,--
+Frameworks & Web Technologies,REST,5,--,--,--
+Frameworks & Web Technologies,RESTful APIs,0,--,--,--
+Frameworks & Web Technologies,WebSockets,1,--,--,--
+Frameworks & Web Technologies,jQuery,0,--,--,--
+Databases & Caching,MySQL,0,--,--,--
+Databases & Caching,PostgreSQL,0,--,--,--
+Databases & Caching,MongoDB,0,--,--,--
+Databases & Caching,SQLite,0,--,--,--
+Databases & Caching,Redis,2,--,--,--
+Databases & Caching,Oracle,1,--,--,--
+Databases & Caching,Microsoft SQL Server,0,--,--,--
+Databases & Caching,MSSQL,0,--,--,--
+Databases & Caching,Cassandra,0,--,--,--
+Databases & Caching,DynamoDB,2,--,--,--
+Databases & Caching,Elasticsearch,0,--,--,--
+Databases & Caching,Firebase,0,--,--,--
+Databases & Caching,Supabase,0,--,--,--
+Databases & Caching,Prisma,0,--,--,--
+Databases & Caching,SQLAlchemy,0,--,--,--
+Databases & Caching,Hibernate,0,--,--,--
+Databases & Caching,Kafka,1,--,--,--
+Databases & Caching,Apache Kafka,0,--,--,--
+Databases & Caching,RabbitMQ,1,--,--,--
+Cloud & DevOps,AWS,23,--,--,--
+Cloud & DevOps,Amazon Web Services,0,--,--,--
+Cloud & DevOps,Azure,4,--,--,--
+Cloud & DevOps,Microsoft Azure,0,--,--,--
+Cloud & DevOps,GCP,2,--,--,--
+Cloud & DevOps,Google Cloud,2,--,--,--
+Cloud & DevOps,Docker,6,--,--,--
+Cloud & DevOps,Kubernetes,14,--,--,--
+Cloud & DevOps,CI/CD,2,--,--,--
+Cloud & DevOps,GitHub Actions,0,--,--,--
+Cloud & DevOps,GitLab CI,0,--,--,--
+Cloud & DevOps,Jenkins,0,--,--,--
+Cloud & DevOps,Terraform,3,--,--,--
+Cloud & DevOps,Linux,2,--,--,--
+Cloud & DevOps,Ubuntu,0,--,--,--
+Cloud & DevOps,Nginx,1,--,--,--
+Cloud & DevOps,Apache,1,--,--,--
+Cloud & DevOps,Ansible,2,--,--,--
+Cloud & DevOps,Prometheus,4,--,--,--
+Cloud & DevOps,Grafana,2,--,--,--
+"AI, ML & Data Science",Machine Learning,16,--,--,--
+"AI, ML & Data Science",Deep Learning,5,--,--,--
+"AI, ML & Data Science",Artificial Intelligence,1,--,--,--
+"AI, ML & Data Science",NLP,1,--,--,--
+"AI, ML & Data Science",Natural Language Processing,2,--,--,--
+"AI, ML & Data Science",Computer Vision,1,--,--,--
+"AI, ML & Data Science",PyTorch,0,--,--,--
+"AI, ML & Data Science",TensorFlow,0,--,--,--
+"AI, ML & Data Science",Keras,0,--,--,--
+"AI, ML & Data Science",Scikit-Learn,0,--,--,--
+"AI, ML & Data Science",Pandas,0,--,--,--
+"AI, ML & Data Science",NumPy,0,--,--,--
+"AI, ML & Data Science",OpenCV,0,--,--,--
+"AI, ML & Data Science",Hugging Face,0,--,--,--
+"AI, ML & Data Science",Transformers,0,--,--,--
+"AI, ML & Data Science",Whisper,0,--,--,--
+"AI, ML & Data Science",MediaPipe,0,--,--,--
+"AI, ML & Data Science",LLM,0,--,--,--
+"AI, ML & Data Science",Generative AI,0,--,--,--
+"AI, ML & Data Science",Data Analysis,5,--,--,--
+"AI, ML & Data Science",Matplotlib,0,--,--,--
+"AI, ML & Data Science",Seaborn,0,--,--,--
+Cybersecurity,Cybersecurity,4,--,--,--
+Cybersecurity,Network Security,3,--,--,--
+Cybersecurity,Penetration Testing,7,--,--,--
+Cybersecurity,Ethical Hacking,0,--,--,--
+Cybersecurity,OWASP,1,--,--,--
+Cybersecurity,Cryptography,3,--,--,--
+Cybersecurity,Vulnerability Assessment,2,--,--,--
+Cybersecurity,SIEM,6,--,--,--
+Cybersecurity,SOC,3,--,--,--
+Cybersecurity,Firewall,3,--,--,--
+Cybersecurity,Wireshark,0,--,--,--
+Cybersecurity,Kali Linux,0,--,--,--
+Cybersecurity,Burp Suite,0,--,--,--
+Cybersecurity,Identity and Access Management,0,--,--,--
+Cybersecurity,IAM,3,--,--,--
+Cybersecurity,Incident Response,8,--,--,--
+Cybersecurity,Malware Analysis,0,--,--,--
+Developer Tools & Practices,Git,7,--,--,--
+Developer Tools & Practices,GitHub,0,--,--,--
+Developer Tools & Practices,GitLab,0,--,--,--
+Developer Tools & Practices,Bitbucket,0,--,--,--
+Developer Tools & Practices,Postman,0,--,--,--
+Developer Tools & Practices,Jira,0,--,--,--
+Developer Tools & Practices,Figma,0,--,--,--
+Developer Tools & Practices,VS Code,0,--,--,--
+Developer Tools & Practices,Docker Compose,1,--,--,--
+Developer Tools & Practices,Microservices,6,--,--,--
+Developer Tools & Practices,System Design,1,--,--,--
+Developer Tools & Practices,OOP,1,--,--,--
+Developer Tools & Practices,Object Oriented Programming,0,--,--,--
+Developer Tools & Practices,Data Structures,2,--,--,--
+Developer Tools & Practices,Algorithms,4,--,--,--
+Developer Tools & Practices,Agile,1,--,--,--
+Developer Tools & Practices,Scrum,0,--,--,--
+Developer Tools & Practices,TDD,0,--,--,--
+Developer Tools & Practices,Unit Testing,1,--,--,--
+Developer Tools & Practices,PyTest,0,--,--,--
+Developer Tools & Practices,Jest,0,--,--,--

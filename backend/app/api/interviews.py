@@ -3,7 +3,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from sqlalchemy.orm import Session, joinedload
 from backend.app.database import get_db
-from backend.app.models import Interview, QuestionResult, User, UserProfile
+from backend.app.models import Interview, QuestionResult, User, UserProfile, Question
 from backend.app.schemas import InterviewCreate, InterviewResponse
 from backend.app.auth import get_current_user, get_current_user_optional
 from backend.app.services.report_generator import build_structured_report
@@ -46,11 +46,19 @@ def create_interview(
     db.flush()
 
     for q_data in interview_data.question_results:
+        ref_ans = q_data.reference_answer
+        if not ref_ans or not ref_ans.strip():
+            matching_q = db.query(Question).filter(
+                Question.question_text == q_data.question
+            ).first()
+            if matching_q and matching_q.reference_answer:
+                ref_ans = matching_q.reference_answer
+
         db_question = QuestionResult(
             interview_id=db_interview.id,
             question_number=q_data.question_number,
             question=q_data.question,
-            reference_answer=q_data.reference_answer,
+            reference_answer=ref_ans,
             transcript=q_data.transcript,
             final_score=q_data.final_score,
             semantic_similarity=q_data.semantic_similarity,

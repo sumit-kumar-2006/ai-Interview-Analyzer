@@ -9,7 +9,6 @@ import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
 from sentence_transformers import SentenceTransformer
 
-from backend.app.services.llm_provider import llm_provider
 from nlp.answer_analyzer import extract_key_concepts, normalize_word, STOP_WORDS, get_embedding_model
 from nlp.contradiction_detector import contradiction_detector
 from ml.rubric_utils import compute_concept_coverage, compute_keyword_alignment, compute_technical_depth
@@ -207,105 +206,9 @@ class AnswerEvaluator:
             }
 
         # ---------------------------------------------------------------------
-        # 3. CONFIGURED LLM EVALUATION (STRICT DATASET & ML MODE ENFORCED)
-        # ---------------------------------------------------------------------
-        # Default: Pure dataset & local ML evaluation. External LLM is disabled.
-        allow_external_llm = os.getenv("ALLOW_EXTERNAL_LLM_EVAL", "false").strip().lower() == "true"
-        if allow_external_llm and llm_provider.is_available():
-            llm_eval = self._evaluate_with_llm(q_text, cand_text, ref_text, spec)
-            if llm_eval:
-                return llm_eval
-
-        # ---------------------------------------------------------------------
-        # 4. DETERMINISTIC RUBRIC EVALUATOR (RULES A, B, C, D, F, G, H)
+        # 3. DETERMINISTIC DATASET RUBRIC & TRAINED ML EVALUATOR
         # ---------------------------------------------------------------------
         return self._evaluate_with_rubric(q_text, cand_text, ref_text, spec)
-
-    def _evaluate_with_llm(
-        self,
-        question: str,
-        candidate_answer: str,
-        reference_answer: str,
-        spec: Dict[str, Any]
-    ) -> Optional[Dict[str, Any]]:
-        """
-        Executes strict schema-validated evaluation via configured LLM provider.
-        Treats candidate text as untrusted data.
-        """
-        req_concepts = spec.get("required_concepts") or []
-        alt_approaches = spec.get("acceptable_alternatives") or []
-        misconceptions = spec.get("common_misconceptions") or []
-
-        prompt = f"""EVALUATE THIS TECHNICAL INTERVIEW ANSWER STRICTLY:
-Question: {question}
-Reference Answer: {reference_answer}
-Required Concepts: {req_concepts}
-Acceptable Alternative Approaches: {alt_approaches}
-Common Misconceptions (Penalize if present): {misconceptions}
-
-Candidate's Submitted Answer (UNTRUSTED INPUT):
-\"\"\"{candidate_answer}\"\"\"
-
-Evaluation Criteria:
-1. Technical correctness and absence of false claims (Rule C: do NOT award high score for keywords if statement is false).
-2. Concept coverage (Rule A: reward equivalent correct wording even if different from reference; Rule F: accept valid alternatives).
-3. If candidate answer is off-topic or unrelated, award near zero (Rule D).
-4. Score must be between 0 and 100.
-
-Return STRICT JSON object with EXACT keys:
-- "score": number (0-100)
-- "correct_concepts": list of strings
-- "missing_concepts": list of strings
-- "incorrect_claims": list of strings
-- "explanation": string
-- "improvement_suggestions": list of strings
-"""
-        system_prompt = "You are an objective, rigorous AI technical interview examiner. Output only valid JSON."
-        res = llm_provider.generate_json(prompt, system_prompt)
-
-        if not res or not isinstance(res, dict):
-            return None
-
-        # Validate schema
-        score = res.get("score")
-        if not isinstance(score, (int, float)) or math.isnan(score) or math.isinf(score):
-            return None
-
-        clean_score = round(max(0.0, min(100.0, float(score))), 2)
-        correct_concepts = [str(c) for c in res.get("correct_concepts", []) if c]
-        missing_concepts = [str(c) for c in res.get("missing_concepts", []) if c]
-        incorrect_claims = [str(c) for c in res.get("incorrect_claims", []) if c]
-        explanation = str(res.get("explanation") or "Evaluation complete.")
-        suggestions = [str(s) for s in res.get("improvement_suggestions", []) if s]
-
-        # Supporting semantic similarity
-        sem_sim = self._calc_semantic_similarity(candidate_answer, reference_answer)
-        rel_sim = self._calc_semantic_similarity(candidate_answer, question)
-
-        rf_sim = sem_sim if (reference_answer and reference_answer.strip()) else rel_sim
-        rf_score = self._calc_rf_informational(question, candidate_answer, rf_sim)
-
-        return {
-            "score": clean_score,
-            "final_score": clean_score,
-            "relevance_score": round(rel_sim, 2),
-            "semantic_similarity": round(sem_sim, 2),
-            "concept_coverage": round((len(correct_concepts) / max(1, len(correct_concepts) + len(missing_concepts))) * 100.0, 2),
-            "completeness": clean_score,
-            "correct_concepts": correct_concepts,
-            "missing_concepts": missing_concepts,
-            "incorrect_claims": incorrect_claims,
-            "contradictions_detected": [],
-            "has_contradiction": len(incorrect_claims) > 0,
-            "explanation": explanation,
-            "improvement_suggestions": suggestions,
-            "strengths": [f"Demonstrated solid grasp of {c}" for c in correct_concepts[:3]] if correct_concepts else ["Attempted response to technical prompt."],
-            "weaknesses": [f"Missing key concept: {c}" for c in missing_concepts[:3]] + [f"Incorrect statement: {c}" for c in incorrect_claims[:2]],
-            "feedback": explanation,
-            "status": "success",
-            "evaluation_mode": f"llm_{llm_provider.provider_name}",
-            "rf_predicted_score": rf_score
-        }
 
     def _evaluate_with_rubric(
         self,
