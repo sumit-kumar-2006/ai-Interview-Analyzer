@@ -1,0 +1,148 @@
+{
+  "seed": 42,
+  "db_counts": {
+    "users_total": 9,
+    "users_example_domain": 0,
+    "interviews_total": 7,
+    "questions_total": 1806,
+    "questions_active": 1768,
+    "questions_inactive": 38,
+    "ml_models_active": 1,
+    "active_model_keys": [
+      "difficulty_classifier"
+    ],
+    "roles_active": 6,
+    "official_roles": [
+      "Frontend Developer",
+      "Backend Developer",
+      "Full Stack Developer",
+      "Software Engineer",
+      "Data Scientist",
+      "DevOps Engineer"
+    ],
+    "audit_logs_total": 177
+  },
+  "dataset": {
+    "raw_original_count": 1806,
+    "near_duplicates_removed": 38,
+    "clean_unique_count": 1768,
+    "splits": {
+      "train": 1247,
+      "val": 266,
+      "test": 255
+    },
+    "max_cross_split_tfidf_cosine_train_fit": {
+      "train_val": 0.8428,
+      "train_test": 0.8489,
+      "val_test": 0.8447
+    }
+  },
+  "difficulty_classifier": {
+    "task": "difficulty",
+    "best_model": "Logistic Regression",
+    "best_params": {
+      "clf__C": 2.0
+    },
+    "model_path": "models\\difficulty_classifier.joblib",
+    "majority_baseline_test": {
+      "accuracy": 0.5412,
+      "f1_macro": 0.2341
+    },
+    "test_metrics": {
+      "accuracy": 0.8824,
+      "f1_macro": 0.8174
+    },
+    "lift_vs_majority": {
+      "accuracy": 0.3412,
+      "f1_macro": 0.5833
+    },
+    "per_class_test": {
+      "easy": {
+        "precision": 0.8889,
+        "recall": 0.5333,
+        "f1": 0.6667,
+        "support": 15
+      },
+      "hard": {
+        "precision": 0.9,
+        "recall": 0.8824,
+        "f1": 0.8911,
+        "support": 102
+      },
+      "medium": {
+        "precision": 0.8699,
+        "recall": 0.9203,
+        "f1": 0.8944,
+        "support": 138
+      }
+    },
+    "disclosure": "IMPORTANT: Difficulty labels are rule-based weak heuristics (is_weak_label=True). The difficulty score measures how well the model learns the heuristic, NOT true human-labelled difficulty."
+  },
+  "sentence_transformer_evaluator": {
+    "model_name": "all-MiniLM-L6-v2",
+    "configured_thresholds": {
+      "full_threshold": 0.85,
+      "partial_threshold": 0.6
+    },
+    "val_metrics": {
+      "full_threshold": 0.85,
+      "partial_threshold": 0.6,
+      "n_pairs": 798,
+      "pearson_r": 0.9569,
+      "spearman_r": 0.9608,
+      "mae": 8.692,
+      "band_accuracy": 0.7807,
+      "cosine_stats_by_band": {
+        "Full": {
+          "count": 266,
+          "mean_cosine": 1.0,
+          "min_cosine": 1.0,
+          "max_cosine": 1.0
+        },
+        "Partial": {
+          "count": 266,
+          "mean_cosine": 0.8581,
+          "min_cosine": 0.5744,
+          "max_cosine": 0.9706
+        },
+        "Low": {
+          "count": 266,
+          "mean_cosine": 0.1353,
+          "min_cosine": -0.0901,
+          "max_cosine": 0.5098
+        }
+      }
+    },
+    "test_metrics": {
+      "n_pairs": 765,
+      "pearson_r": 0.9568,
+      "spearman_r": 0.9608,
+      "mae": 8.6726,
+      "band_accuracy": 0.7804,
+      "cosine_stats_by_band": {
+        "Full": {
+          "count": 255,
+          "mean_cosine": 1.0,
+          "min_cosine": 1.0,
+          "max_cosine": 1.0
+        },
+        "Partial": {
+          "count": 255,
+          "mean_cosine": 0.86,
+          "min_cosine": 0.4811,
+          "max_cosine": 0.9673
+        },
+        "Low": {
+          "count": 255,
+          "mean_cosine": 0.1435,
+          "min_cosine": -0.1026,
+          "max_cosine": 0.5763
+        }
+      }
+    },
+    "human_validation": {
+      "status": "human-graded validation pending",
+      "dataset_present": false
+    }
+  }
+}

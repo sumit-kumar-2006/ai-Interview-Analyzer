@@ -57,6 +57,7 @@
         <a href="#how-it-works" class="landing-nav-item">How It Works</a>
         <a href="#features" class="landing-nav-item">Features</a>
         <a href="#performance-report" class="landing-nav-item">Analytics</a>
+        <button class="landing-nav-item nav-btn-link" id="public-nav-ml-metrics-btn" type="button" data-view="ml-metrics">ML Metrics</button>
       </nav>
 
       <!-- Authenticated Navigation Links (hidden when logged out) -->
@@ -66,16 +67,11 @@
         <button class="landing-nav-item nav-btn-link" id="nav-practice-btn" data-view="interview-setup">Start Interview</button>
         <button class="landing-nav-item nav-btn-link" id="nav-profile-btn" data-view="profile">Profile</button>
         <button class="landing-nav-item nav-btn-link" id="nav-analytics-btn" data-view="analytics">Analytics</button>
+        <button class="landing-nav-item nav-btn-link" id="nav-ml-metrics-btn" data-view="ml-metrics">ML Metrics</button>
         <button class="landing-nav-item nav-btn-link hidden" id="nav-admin-btn" data-view="admin">Admin Panel</button>
       </nav>
 
       <div class="nav-actions">
-        <!-- API Connection Status -->
-        <div class="api-status-badge" id="api-status-badge" title="FastAPI Backend Connection Status">
-          <span class="status-dot pulsing"></span>
-          <span class="status-text">API Connected</span>
-        </div>
-
         <!-- Theme Toggle (Light / Dark) -->
         <button class="btn-theme-toggle" id="theme-toggle-btn" aria-label="Toggle theme" title="Toggle Light / Dark mode">
           <svg class="theme-icon-light" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -150,15 +146,6 @@
               </button>
             </div>
           </div>
-
-          <button class="btn-nav-logout" id="nav-logout-btn" title="Sign out of account">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-            <span>Logout</span>
-          </button>
         </div>
 
         <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Toggle navigation menu">
@@ -177,6 +164,7 @@
         <button class="mobile-nav-item mobile-nav-btn" id="mobile-nav-dash-btn">Dashboard</button>
         <button class="mobile-nav-item mobile-nav-btn" id="mobile-nav-profile-btn">Profile</button>
         <button class="mobile-nav-item mobile-nav-btn" id="mobile-nav-analytics-btn">Analytics</button>
+        <button class="mobile-nav-item mobile-nav-btn" id="mobile-nav-ml-metrics-btn">ML Metrics</button>
         <button class="mobile-nav-item mobile-nav-btn" id="mobile-nav-practice-btn">Start Interview</button>
         <button class="mobile-nav-item mobile-nav-btn" id="mobile-nav-history-btn">History</button>
       </div>
@@ -684,11 +672,11 @@
           </div>
         </section>
 
-        <!-- 7. WHY AI INTERVIEW ANALYZER (More than just a mock interview) -->
+        <!-- 7. WHY AI INTERVIEW ANALYZER (More than just a practice interview) -->
         <section class="landing-section-block why-us-block">
           <div class="section-center-header">
             <span class="eyebrow-caps">WHY AI INTERVIEW ANALYZER</span>
-            <h2 class="section-heading">More than just a mock interview.</h2>
+            <h2 class="section-heading">More than just a practice interview.</h2>
           </div>
           <div class="why-us-four-grid">
             <div class="why-card-pill">
@@ -865,7 +853,7 @@
               <span>Exit to setup</span>
             </button>
             <div class="iph-divider-dot" aria-hidden="true"></div>
-            <span class="iph-quiet-label">AI technical interview</span>
+            <span class="iph-quiet-label">Technical interview</span>
           </div>
 
           <div class="iph-center">
@@ -921,6 +909,16 @@
           </button>
         </div>
 
+        <!-- RELAXATION NOTICE BANNER (shown when skill/topic pool < 5 triggers filter relaxation) -->
+        <div class="interview-relaxation-banner hidden" id="interview-relaxation-banner" role="status" aria-live="polite">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:#D97706;">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span id="interview-relaxation-text"></span>
+        </div>
+
         <!-- MAIN TWO-COLUMN STAGE (12-COLUMN GRID: 7fr Left, 5fr Right) -->
         <div class="interview-main-stage" id="interview-main-stage">
 
@@ -934,7 +932,7 @@
                 <div class="qh-left">
                   <div class="interviewer-tag">
                     <span class="interviewer-avatar-circle" aria-hidden="true">AI</span>
-                    <span class="interviewer-label">AI Interviewer</span>
+                    <span class="interviewer-label">Interviewer</span>
                   </div>
                 </div>
                 <div class="qh-meta-right">
@@ -1120,8 +1118,8 @@
               <!-- Evaluation Header with Score Ring -->
               <div class="qrc-header">
                 <div class="qrc-title-block">
-                  <h2 class="qrc-title" id="qrc-heading">Answer evaluation</h2>
-                  <span class="qrc-subtitle">Detailed breakdown of technical accuracy and delivery</span>
+                  <h2 class="qrc-title" id="qrc-heading">Answer Evaluation (Heuristic Score)</h2>
+                  <span class="qrc-subtitle">Classical heuristic score: TF-IDF cosine, stemmed keywords &amp; length alignment</span>
                 </div>
                 <div class="qrc-score-ring-container">
                   <div class="score-ring-wrapper">
@@ -1208,10 +1206,28 @@
 
                 <!-- Explanation & Rubric Analysis -->
                 <div class="qrc-section">
-                  <span class="qrc-sec-title">Explanation &amp; rubric analysis</span>
+                  <div class="qrc-sec-header-row">
+                    <span class="qrc-sec-title">Explanation &amp; rubric analysis</span>
+                    <span class="badge badge-subtle hidden" id="per-q-adaptive-badge"></span>
+                  </div>
                   <p class="qrc-explanation-text" id="per-q-explanation">
                     Answer evaluated against technical rubric.
                   </p>
+                </div>
+
+                <!-- Behavioral STAR Breakdown (Shown for Behavioral Questions) -->
+                <div class="qrc-section hidden" id="per-q-star-section">
+                  <span class="qrc-sec-title">Behavioral STAR framework coverage</span>
+                  <div class="star-chips-row" id="per-q-star-chips"></div>
+                  <p class="star-summary-note" id="per-q-star-note"></p>
+                </div>
+
+                <!-- Post-Answer Ideal Reference Answer -->
+                <div class="qrc-section hidden" id="per-q-ideal-answer-section">
+                  <details class="ideal-answer-details">
+                    <summary class="ideal-answer-summary">View ideal dataset reference answer</summary>
+                    <p class="ideal-answer-body" id="per-q-ideal-answer-text"></p>
+                  </details>
                 </div>
 
                 <!-- Strengths & Actionable Improvements (2 Columns) -->
@@ -1557,7 +1573,7 @@
                   <div class="cmi-title-row">
                     <h2 class="candidate-name" id="report-candidate-name">Candidate Assessment</h2>
                     <span class="badge badge-primary-subtle" id="report-role-pill">Software Engineer</span>
-                    <span class="badge badge-success-subtle" id="report-verified-badge">✓ AI Verified</span>
+                    <span class="badge badge-success-subtle" id="report-verified-badge">✓ Heuristic Score Report</span>
                   </div>
                   <div class="cmi-details-row">
                     <span class="meta-item" id="report-session-id">Session: #INT-2026-LIVE</span>
@@ -1596,9 +1612,9 @@
                   <span class="gauge-score-percent">%</span>
                 </div>
               </div>
-              <span class="score-main-label">Weighted Overall Performance</span>
+              <span class="score-main-label">Heuristic Score (Overall)</span>
               <span class="score-grade-pill" id="completion-grade-pill">Evaluating...</span>
-              <span class="benchmark-subtext font-mono">Industry Target: 75.0%</span>
+              <span class="benchmark-subtext font-mono">Classical TF-IDF + Keywords + Length</span>
             </div>
 
             <div class="dash-stats-grid">
@@ -1639,7 +1655,7 @@
           <div class="executive-summary-banner mt-4">
             <div class="esb-icon">💡</div>
             <div class="esb-body">
-              <h4 class="esb-title">AI Executive Assessment Verdict</h4>
+              <h4 class="esb-title">Heuristic Assessment Summary</h4>
               <p class="esb-text" id="dash-exec-summary">
                 The candidate demonstrates solid technical comprehension and articulate communication across core interview topics.
               </p>
@@ -2527,7 +2543,7 @@
             <section class="card-base profile-summary-card" aria-labelledby="profile-summary-heading">
               <div class="profile-summary-header">
                 <div class="avatar-88-wrapper">
-                  <img src="assets/illustrations/hero_character.png" alt="Candidate profile photo" class="avatar-88-img" id="profile-page-avatar" onerror="this.src='assets/illustrations/hero_character.png'" />
+                  <img src="assets/illustrations/candidate_avatar.png" alt="Candidate profile photo" class="avatar-88-img" id="profile-page-avatar" onerror="this.onerror=null;this.src='assets/illustrations/hero_candidate_isolated_transparent.png'" />
                   <button type="button" class="avatar-camera-btn" id="btn-change-avatar" aria-label="Change profile photo" title="Upload new photo">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
@@ -2604,7 +2620,7 @@
                   </div>
                   <div>
                     <h3 class="card-header-title" id="resume-card-title">Attached resume</h3>
-                    <p class="card-header-desc">Personalizes mock interview questions to your background</p>
+                    <p class="card-header-desc">Personalizes practice interview questions to your background</p>
                   </div>
                 </div>
                 <span class="badge-custom badge-success" id="profile-resume-status-badge">Active · parsed</span>
@@ -2903,7 +2919,7 @@
           <div class="hero-left-col">
             <div class="hero-avatar-identity">
               <div class="avatar-72-wrapper">
-                <img src="assets/illustrations/hero_character.png" alt="Candidate profile photo" class="avatar-72-img" id="profile-avatar-img" onerror="this.src='assets/illustrations/hero_character.png'" />
+                <img src="assets/illustrations/candidate_avatar.png" alt="Candidate profile photo" class="avatar-72-img" id="profile-avatar-img" onerror="this.onerror=null;this.src='assets/illustrations/hero_candidate_isolated_transparent.png'" />
                 <span class="avatar-verified-mini" id="avatar-verified-check" title="Verified candidate" aria-label="Verified candidate">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="20 6 9 17 4 12"></polyline>
@@ -3353,7 +3369,7 @@
         <section class="card-base single-cta-strip-card" aria-label="Start interview call to action">
           <div class="cta-strip-content">
             <div class="cta-strip-text">
-              <h3 class="cta-strip-title">Ready for your next mock interview?</h3>
+              <h3 class="cta-strip-title">Ready for your next practice interview?</h3>
               <p class="cta-strip-subtitle">Practice role-specific technical questions with real-time AI speech, vision, and concept evaluation.</p>
             </div>
             <button type="button" class="btn btn-primary btn-h40" id="btn-profile-cta-start">
@@ -3375,7 +3391,7 @@
       <div class="setup-wrapper">
 
         <!-- PAGE HEADER -->
-        <header class="setup-hero-split">
+        <header class="setup-hero-split" style="grid-template-columns: 1fr;">
           <div class="setup-hero-content">
             <button class="btn-setup-back" id="btn-setup-back-dash" type="button" aria-label="Back to Dashboard">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -3385,24 +3401,7 @@
               <span>Back to Dashboard</span>
             </button>
             <h1 class="setup-hero-title">Set up your interview</h1>
-            <p class="setup-hero-subtitle">Customize your practice session before you begin.</p>
-          </div>
-
-          <div class="setup-hero-stage">
-            <div class="setup-laptop-stage-inner">
-              <!-- Floating Speech Badge cleanly placed above laptop -->
-              <div class="setup-speech-bubble" aria-label="Encouragement">
-                <span class="speech-star">⭐</span>
-                <span class="speech-text">Be Confident, You Got This!</span>
-              </div>
-              <!-- 3D Laptop with Interviewer -->
-              <div class="setup-laptop-art-wrap">
-                <img src="assets/illustrations/setup_laptop_interviewer_transparent.png"
-                     alt="AI Interview Session Preview"
-                     class="setup-hero-laptop-img"
-                     loading="eager" />
-              </div>
-            </div>
+            <p class="setup-hero-subtitle">Questions are selected from our question bank based on your role, level and skills.</p>
           </div>
         </header>
 
@@ -3427,11 +3426,10 @@
                   </div>
                   <div>
                     <h2 class="setup-card-title">Candidate resume</h2>
-                    <p class="setup-card-hint">AI personalizes interview questions from your uploaded experience and technical stack.</p>
                   </div>
                 </div>
                 <span class="badge-ai-personalized" id="resume-status-badge">
-                  <span class="b-check">✓</span> AI Personalized
+                  <span class="b-check">✓</span> Resume Loaded
                 </span>
               </div>
 
@@ -3486,7 +3484,7 @@
                 <div class="setup-skills-section">
                   <div class="setup-skills-header-row">
                     <span class="ssh-label">Extracted technical stack</span>
-                    <span class="ssh-badge">AI analyzed</span>
+                    <span class="ssh-badge">Normalized skills</span>
                   </div>
                   <div class="setup-skills-chips-wrapper" id="prp-skills-chips">
                     <span class="skill-tag-chip">Django</span>
@@ -3497,21 +3495,6 @@
                     <span class="skill-tag-chip">GitHub</span>
                     <span class="skill-tag-chip">VS Code</span>
                     <span class="skill-tag-chip">OOP</span>
-                  </div>
-                </div>
-
-                <!-- Featured Projects Row -->
-                <div class="setup-featured-projects-row" id="prp-projects-summary">
-                  <span class="sfp-icon">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                  </span>
-                  <span class="sfp-label">Featured projects:</span>
-                  <div class="sfp-chips">
-                    <span class="sfp-chip">Languages</span>
-                    <span class="sfp-chip">Frameworks</span>
-                    <span class="sfp-chip">Web</span>
                   </div>
                 </div>
 
@@ -3547,50 +3530,35 @@
                     </div>
                     <div>
                       <h2 class="setup-card-title" id="label-target-role">Target role</h2>
-                      <p class="setup-card-hint">Select the role you are interviewing for.</p>
+                      <p class="setup-card-hint">Auto-detected from your resume skills or select manually.</p>
                     </div>
                   </div>
                 </div>
-                <div class="setup-select-container">
-                  <label for="setup-role-select" class="setup-field-label">Role</label>
-                  <div class="select-wrapper">
-                    <select id="setup-role-select" class="setup-custom-dropdown" aria-labelledby="label-target-role">
-                      <option value="">Select a role</option>
-                      <option value="Backend Developer" selected>Backend Developer</option>
-                      <option value="Frontend Developer">Frontend Developer</option>
-                      <option value="Full Stack Developer">Full Stack Developer</option>
-                      <option value="Software Engineer">Software Engineer</option>
-                      <option value="Data Scientist">Data Scientist</option>
-                      <option value="Machine Learning Engineer">Machine Learning Engineer</option>
-                      <option value="DevOps Engineer">DevOps Engineer</option>
-                      <option value="Product Manager">Product Manager</option>
-                      <option value="Data Analyst">Data Analyst</option>
-                      <option value="Other">Other</option>
-                    </select>
-                    <svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                  </div>
-                </div>
-                <!-- Quick Role Selection Pills for Instant 1-Click Access -->
-                <div class="setup-role-quick-chips" id="setup-role-quick-chips" aria-label="Popular roles">
-                  <button type="button" class="role-chip" id="role-chip-frontend" data-role="Frontend Developer">
+                <!-- Role Selection Chips -->
+                <div class="setup-role-quick-chips" id="setup-role-quick-chips" role="radiogroup" aria-labelledby="label-target-role">
+                  <button type="button" class="role-chip" id="role-chip-frontend" data-role="Frontend Developer" title="Frontend Developer pool">
                     <span class="role-chip-check">✓</span>
                     <span>Frontend</span>
                   </button>
-                  <button type="button" class="role-chip active" id="role-chip-backend" data-role="Backend Developer">
+                  <button type="button" class="role-chip" id="role-chip-backend" data-role="Backend Developer" title="Backend Developer pool">
                     <span class="role-chip-check">✓</span>
                     <span>Backend</span>
                   </button>
-                  <button type="button" class="role-chip" id="role-chip-fullstack" data-role="Full Stack Developer">
+                  <button type="button" class="role-chip" id="role-chip-fullstack" data-role="Full Stack Developer" title="Frontend + Backend combined pool">
                     <span class="role-chip-check">✓</span>
                     <span>Full Stack</span>
                   </button>
-                  <button type="button" class="role-chip" id="role-chip-swe" data-role="Software Engineer">
+                  <button type="button" class="role-chip" id="role-chip-swe" data-role="Software Engineer" title="Software Engineer pool">
                     <span class="role-chip-check">✓</span>
                     <span>SWE</span>
                   </button>
-                  <button type="button" class="role-chip" id="role-chip-datasci" data-role="Data Scientist">
+                  <button type="button" class="role-chip" id="role-chip-datasci" data-role="Data Scientist" title="ML Engineer + Data Analyst combined pool">
                     <span class="role-chip-check">✓</span>
                     <span>Data Sci</span>
+                  </button>
+                  <button type="button" class="role-chip" id="role-chip-devops" data-role="DevOps Engineer" title="DevOps & Cloud Engineer pool">
+                    <span class="role-chip-check">✓</span>
+                    <span>DevOps</span>
                   </button>
                 </div>
               </section>
@@ -3665,7 +3633,7 @@
                 </div>
               </div>
               <div class="setup-type-grid-horizontal" id="setup-type-grid" role="radiogroup" aria-labelledby="label-int-type">
-                <div class="type-card setup-type-card" data-val="Technical Interview" role="radio" aria-checked="false" tabindex="-1">
+                <div class="type-card setup-type-card active" data-val="Technical Interview" role="radio" aria-checked="true" tabindex="0">
                   <div class="stc-top">
                     <div class="stc-icon-box">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -3678,94 +3646,8 @@
                     </div>
                   </div>
                   <strong class="stc-title">Technical Interview</strong>
-                  <p class="stc-desc">Architecture, coding logic, and algorithmic problem solving.</p>
-                </div>
-
-                <div class="type-card setup-type-card" data-val="Behavioral Interview" role="radio" aria-checked="false" tabindex="-1">
-                  <div class="stc-top">
-                    <div class="stc-icon-box">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                      </svg>
-                    </div>
-                    <div class="opt-check-bubble" aria-hidden="true">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    </div>
-                  </div>
-                  <strong class="stc-title">Behavioral Interview</strong>
-                  <p class="stc-desc">Leadership, teamwork scenarios, conflict resolution &amp; communication.</p>
-                </div>
-
-                <div class="type-card setup-type-card active" data-val="Mixed Interview" role="radio" aria-checked="true" tabindex="0">
-                  <div class="stc-top">
-                    <div class="stc-icon-box">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                        <polyline points="2 17 12 22 22 17"></polyline>
-                        <polyline points="2 12 12 17 22 12"></polyline>
-                      </svg>
-                    </div>
-                    <div class="opt-check-bubble" aria-hidden="true">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    </div>
-                  </div>
-                  <strong class="stc-title">Mixed Interview</strong>
-                  <p class="stc-desc">Comprehensive combination of technical depth &amp; soft-skill evaluation.</p>
-                </div>
-              </div>
-            </section>
-
-            <!-- CARD 5: INTERVIEW MODE (2 BALANCED HORIZONTAL CARDS) -->
-            <section class="setup-card compact" aria-label="Interview Mode">
-              <div class="setup-card-header">
-                <div class="setup-card-header-left">
-                  <div class="setup-card-icon icon-blue">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                    </svg>
-                  </div>
-                  <div>
-                    <h2 class="setup-card-title" id="label-int-mode">Interview mode</h2>
-                    <p class="setup-card-hint">Choose between real-time camera video or focused audio-only evaluation.</p>
-                  </div>
-                </div>
-              </div>
-              <div class="setup-mode-grid-horizontal" id="setup-mode-grid" role="radiogroup" aria-labelledby="label-int-mode">
-                <div class="opt-card setup-opt-card setup-mode-card active" data-val="Video Interview" role="radio" aria-checked="true" tabindex="0">
-                  <div class="smc-header">
-                    <div class="smc-title-group">
-                      <svg class="smc-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <polygon points="23 7 16 12 23 17 23 7"></polygon>
-                        <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
-                      </svg>
-                      <strong class="soc-title">Video Interview</strong>
-                    </div>
-                    <div class="opt-check-bubble" aria-hidden="true">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    </div>
-                  </div>
-                  <span class="soc-sub">Analyzes visual presence, eye contact, gestures, facial composure &amp; vocal delivery</span>
-                </div>
-
-                <div class="opt-card setup-opt-card setup-mode-card" data-val="Audio Interview" role="radio" aria-checked="false" tabindex="-1">
-                  <div class="smc-header">
-                    <div class="smc-title-group">
-                      <svg class="smc-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                        <path d="M19 10v1a7 7 0 0 1-14 0v-1"></path>
-                        <line x1="12" y1="19" x2="12" y2="23"></line>
-                        <line x1="8" y1="23" x2="16" y2="23"></line>
-                      </svg>
-                      <strong class="soc-title">Audio Interview</strong>
-                    </div>
-                    <div class="opt-check-bubble" aria-hidden="true">
-                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    </div>
-                  </div>
-                  <span class="soc-sub">Focused voice analysis, speech cadence, transcription accuracy &amp; technical answers</span>
+                  <p class="stc-desc">Coding, architecture &amp; CS concepts</p>
+                  <span class="stc-count-badge" id="type-count-technical">-- questions</span>
                 </div>
               </div>
             </section>
@@ -3784,7 +3666,7 @@
                     </div>
                     <div>
                       <h2 class="setup-card-title" id="label-difficulty">Difficulty</h2>
-                      <p class="setup-card-hint">Question challenge tier.</p>
+                      <p class="setup-card-hint">Entry + Hard = hardest questions for a fresher level</p>
                     </div>
                   </div>
                 </div>
@@ -3874,17 +3756,13 @@
                   <h3 class="ssc-title">Interview summary</h3>
                 </div>
                 <div class="ssc-header-right">
-                  <span class="ssc-live-badge">
-                    <span class="live-pulse-dot"></span>
-                    <span>Live</span>
-                  </span>
                   <svg class="ssc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </div>
               </div>
 
               <!-- Compact mobile teaser visible when collapsed on small screens -->
               <div class="ssc-mobile-teaser hidden" id="ssc-mobile-teaser">
-                <span class="smt-item" id="smt-role">Backend Developer</span> • 
+                <span class="smt-item" id="smt-role">Not selected</span> • 
                 <span class="smt-item" id="smt-exp">Mid</span> • 
                 <span class="smt-item" id="smt-type">Mixed</span> • 
                 <span class="smt-item" id="smt-count">5 Qs</span>
@@ -3902,7 +3780,7 @@
                       </span>
                       <span>Target Role</span>
                     </span>
-                    <span class="ssc-val" id="sum-role">Backend Developer</span>
+                    <span class="ssc-val" id="sum-role">Not selected</span>
                   </div>
                   <div class="ssc-row">
                     <span class="ssc-row-label">
@@ -3926,7 +3804,7 @@
                       </span>
                       <span>Type</span>
                     </span>
-                    <span class="ssc-val" id="sum-type">Mixed Interview</span>
+                    <span class="ssc-val" id="sum-type">Technical Interview</span>
                   </div>
                   <div class="ssc-row">
                     <span class="ssc-row-label">
@@ -3950,19 +3828,20 @@
                       </span>
                       <span>Questions</span>
                     </span>
-                    <span class="ssc-val" id="sum-count">5 Questions</span>
+                    <span class="ssc-val" id="sum-count">5 Questions (~15 mins)</span>
                   </div>
                   <div class="ssc-row">
                     <span class="ssc-row-label">
                       <span class="ssc-row-icon">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <polygon points="23 7 16 12 23 17 23 7"></polygon>
-                          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                          <path d="M19 10v1a7 7 0 0 1-14 0v-1"></path>
+                          <line x1="12" y1="19" x2="12" y2="23"></line>
                         </svg>
                       </span>
                       <span>Mode</span>
                     </span>
-                    <span class="ssc-val" id="sum-mode">Video Interview</span>
+                    <span class="ssc-val" id="sum-mode" title="Fixed Audio Mode (Camera optional in device check)">AUDIO</span>
                   </div>
                   <div class="ssc-row">
                     <span class="ssc-row-label">
@@ -3978,32 +3857,20 @@
                     </span>
                     <div class="sum-resume-val-wrap">
                       <span class="ssc-val res-truncate" id="sum-resume">Standard Profile</span>
-                      <button type="button" class="btn-view-resume-eye" title="View Resume Preview" id="btn-view-resume-eye">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                          <circle cx="12" cy="12" r="3"></circle>
-                        </svg>
-                      </button>
                     </div>
                   </div>
                 </div>
 
-                <!-- PERSONALIZATION INFO CALLOUT (COMPACT) -->
+                <!-- SELECTION BANK INFO CALLOUT (COMPACT) -->
                 <div class="personalized-info-box">
-                  <span class="pib-sparkle">✨</span>
                   <div class="pib-text">
-                    <p>Questions are dynamically tailored to your selected role, level, and parsed technical background.</p>
+                    <p>Questions are selected from our question bank based on your role, level and skills.</p>
                   </div>
                 </div>
               </div>
 
-              <!-- LIVE CONFIGURATION STATUS & SINGLE PRIMARY CONTINUE ACTION (PINNED FOOTER) -->
+              <!-- SINGLE PRIMARY CONTINUE ACTION (PINNED FOOTER) -->
               <div class="ssc-action-footer">
-                <div class="summary-status-badge ready" id="summary-status-badge">
-                  <span class="ssb-pulse-dot" id="ssb-status-dot"></span>
-                  <span class="ssb-status-text" id="ssb-status-text">Configuration ready</span>
-                </div>
-
                 <button type="button" class="btn btn-primary btn-summary-continue" id="btn-continue-device-check">
                   <span>Continue to Device Check</span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -4011,7 +3878,7 @@
                     <polyline points="12 5 19 12 12 19"></polyline>
                   </svg>
                 </button>
-                <p class="ssc-action-note">Verify camera &amp; audio before starting</p>
+                <p class="ssc-action-note">Verify microphone before starting</p>
               </div>
             </div>
           </aside>
@@ -4115,14 +3982,17 @@
                     </svg>
                   </div>
                   <div>
-                    <h3>Camera preview</h3>
-                    <span class="dcc-subtitle">Webcam video stream & framing</span>
+                    <h3>Camera preview (Optional)</h3>
+                    <span class="dcc-subtitle">Webcam video &amp; framing (optional — audio continues without it)</span>
                   </div>
                 </div>
-                <span class="status-badge-pill pill-active" id="cam-status-pill">
-                  <span class="status-dot-active"></span>
-                  <span class="status-badge-text">Camera active</span>
-                </span>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-dc-toggle-cam" aria-pressed="true" style="padding:4px 10px;font-size:0.78rem;">Turn Camera Off</button>
+                  <span class="status-badge-pill pill-active" id="cam-status-pill">
+                    <span class="status-dot-active"></span>
+                    <span class="status-badge-text">Camera active</span>
+                  </span>
+                </div>
               </div>
 
               <!-- Camera Device Selector Row -->
@@ -4165,10 +4035,10 @@
                   <div class="cpe-icon">
                     <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle><line x1="1" y1="1" x2="23" y2="23"></line></svg>
                   </div>
-                  <h4>Camera access blocked</h4>
-                  <p>Camera permission is required so the AI can evaluate your eye contact, engagement, and visual presence.</p>
+                  <h4>Camera unavailable or turned off</h4>
+                  <p>Camera is optional — you can proceed with microphone audio or enable your camera for visual presence feedback.</p>
                   <div class="cpe-actions">
-                    <button type="button" class="btn btn-primary btn-sm" id="btn-request-cam-perm">Allow Camera Access</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-request-cam-perm">Enable Camera</button>
                   </div>
                 </div>
               </div>
@@ -4254,8 +4124,8 @@
                         </svg>
                       </div>
                       <div class="cri-details">
-                        <strong class="cri-title">Camera Stream</strong>
-                        <span class="cri-sub" id="chk-cam-state">Active & Streaming</span>
+                        <strong class="cri-title">Camera Stream (Optional)</strong>
+                        <span class="cri-sub" id="chk-cam-state">Active &amp; Streaming</span>
                         <span class="cri-hint hidden" id="chk-cam-hint"></span>
                       </div>
                     </div>
@@ -4362,7 +4232,7 @@
                   </div>
                   <div class="ctr-row">
                     <span class="ctr-label">Type</span>
-                    <strong class="ctr-value" id="dc-sum-type" title="Mixed Interview">Mixed Interview</strong>
+                    <strong class="ctr-value" id="dc-sum-type" title="Technical Interview">Technical Interview</strong>
                   </div>
                   <div class="ctr-row">
                     <span class="ctr-label">Difficulty</span>
@@ -4374,7 +4244,7 @@
                   </div>
                   <div class="ctr-row">
                     <span class="ctr-label">Mode</span>
-                    <strong class="ctr-value" id="dc-sum-mode" title="Video Interview">Video Interview</strong>
+                    <strong class="ctr-value" id="dc-sum-mode" title="AUDIO">AUDIO</strong>
                   </div>
                 </div>
               </div>
@@ -4451,6 +4321,96 @@
       </div>
     </div>
 
+    <!-- VIEW: ML METRICS & EVALUATION REPORT -->
+    <div class="view-panel" id="view-ml-metrics">
+      <div class="ml-metrics-wrapper page-container">
+        <div class="ml-metrics-header-row">
+          <div>
+            <h1 class="ml-metrics-title">ML Engine Evaluation &amp; Dataset Metrics</h1>
+            <p class="ml-metrics-subtitle">Leak-free offline evaluation across stratified 70 / 15 / 15 splits after near-duplicate removal (TF-IDF cosine &ge; 0.85).</p>
+          </div>
+          <div class="ml-metrics-actions">
+            <button type="button" class="btn btn-secondary btn-h40" id="btn-ml-metrics-refresh">Refresh Metrics</button>
+          </div>
+        </div>
+
+        <div class="ml-disclosures-card card" id="ml-metrics-disclosures">
+          <h3 class="ml-card-heading">Provenance &amp; Evaluation Disclosures</h3>
+          <ul class="ml-disclosures-list" id="ml-disclosures-list">
+            <li>Loading verified disclosures from evaluation artifacts...</li>
+          </ul>
+        </div>
+
+        <div class="ml-splits-grid" id="ml-metrics-splits-grid"></div>
+
+        <div class="ml-tables-grid">
+          <div class="card ml-table-card">
+            <h3 class="ml-card-heading">Difficulty Classifier Comparison (Weak Labels: <code>is_weak_label=True</code>)</h3>
+            <p style="font-size:0.82rem;color:var(--text-secondary,#64748B);margin:0 0 10px;">
+              <strong>Note:</strong> Difficulty labels (Easy / Medium / Hard) are rule-based weak labels, not human ground truth. Behavioral difficulty (n=50) stays rule-based.
+            </p>
+            <div class="ml-table-scroll">
+              <table class="ml-comparison-table" id="ml-metrics-diff-table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>5-Fold CV F1</th>
+                    <th>Val Macro F1</th>
+                    <th>Val Acc</th>
+                    <th>Test Macro F1</th>
+                    <th>Test Acc</th>
+                    <th>Lift vs Rule</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card ml-table-card">
+            <h3 class="ml-card-heading">Category Classifier Comparison (Technical vs Behavioral)</h3>
+            <div class="ml-table-scroll">
+              <table class="ml-comparison-table" id="ml-metrics-cat-table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>5-Fold CV F1</th>
+                    <th>Val Macro F1</th>
+                    <th>Val Acc</th>
+                    <th>Test Macro F1</th>
+                    <th>Test Acc</th>
+                    <th>Lift vs Rule</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="ml-cm-grid">
+          <div class="card ml-cm-card">
+            <h3 class="ml-card-heading">Difficulty Confusion Matrix (Held-out Test Split)</h3>
+            <p class="ml-cm-meta" id="cm-diff-meta">Loading...</p>
+            <img src="/ml-eval-assets/confusion_matrix_difficulty.png" alt="Difficulty Classifier Confusion Matrix" class="ml-cm-img" id="cm-diff-img" />
+            <div id="cm-diff-table-wrap"></div>
+          </div>
+          <div class="card ml-cm-card">
+            <h3 class="ml-card-heading">Sentence Transformer Answer Evaluator <span class="badge badge-warning-subtle">all-MiniLM-L6-v2</span></h3>
+            <p class="ml-cm-meta" id="cm-scorer-meta">Loading evaluation metrics...</p>
+            <div id="cm-scorer-table-wrap"></div>
+          </div>
+        </div>
+
+        <div class="card ml-disclosures-card hidden" id="ml-gold-eval-card" style="margin-top:16px;">
+          <h3 class="ml-card-heading">Human-Labelled Technical Gold Evaluation</h3>
+          <div id="ml-gold-eval-body"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- VIEW 4: ADMINISTRATOR CONTROL PANEL -->
     <div class="view-panel" id="view-admin">
       <div class="admin-shell">
@@ -4501,11 +4461,35 @@
               </span>
               <span class="admin-nav-label">Question Bank</span>
             </button>
-            <button class="admin-nav-item" id="admin-tab-health-btn" data-tab="health" title="AI System Health">
+            <button class="admin-nav-item" id="admin-tab-question-health-btn" data-tab="question-health" title="Question-Bank Health">
               <span class="admin-nav-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
               </span>
-              <span class="admin-nav-label">AI System Health</span>
+              <span class="admin-nav-label">Bank Health</span>
+            </button>
+            <button class="admin-nav-item" id="admin-tab-ml-models-btn" data-tab="ml-models" title="ML Models">
+              <span class="admin-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              </span>
+              <span class="admin-nav-label">ML Models</span>
+            </button>
+            <button class="admin-nav-item" id="admin-tab-skills-roles-btn" data-tab="skills-roles" title="Skills & Roles">
+              <span class="admin-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+              </span>
+              <span class="admin-nav-label">Skills &amp; Roles</span>
+            </button>
+            <button class="admin-nav-item" id="admin-tab-settings-btn" data-tab="settings" title="Settings">
+              <span class="admin-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+              </span>
+              <span class="admin-nav-label">Settings</span>
+            </button>
+            <button class="admin-nav-item" id="admin-tab-audit-log-btn" data-tab="audit-log" title="Audit Log">
+              <span class="admin-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="2"></rect><line x1="9" y1="12" x2="15" y2="12"></line><line x1="9" y1="16" x2="13" y2="16"></line></svg>
+              </span>
+              <span class="admin-nav-label">Audit Log</span>
             </button>
           </nav>
 
@@ -4514,10 +4498,10 @@
               <div class="admin-user-avatar" id="admin-sidebar-user-avatar">AD</div>
               <div class="admin-user-meta">
                 <div class="admin-user-headline">
-                  <span class="admin-user-name" id="admin-sidebar-user-name">Administrator</span>
+                  <span class="admin-user-name" id="admin-sidebar-user-name">Loading...</span>
                   <span class="badge badge-admin-chip">Admin</span>
                 </div>
-                <span class="admin-user-email" id="admin-sidebar-user-email">admin@platform.ai</span>
+                <span class="admin-user-email" id="admin-sidebar-user-email">—</span>
               </div>
             </div>
 
@@ -4575,30 +4559,69 @@
           <div class="admin-content-canvas">
             <div class="admin-content-container">
 
-              <!-- TAB 1: OVERVIEW & ANALYTICS -->
+              <!-- TAB 1: DASHBOARD (REAL MYSQL SQL AGGREGATES) -->
               <div class="admin-tab-content active" id="admin-panel-overview">
-                <!-- Page Header -->
                 <div class="admin-view-header">
                   <div>
-                    <h1 class="admin-view-title">Overview & Performance Analytics</h1>
-                    <p class="admin-view-sub">Real-time candidate throughput, evaluation benchmarks, and ML model diagnostic telemetry.</p>
+                    <h1 class="admin-view-title">Dashboard & Platform Analytics</h1>
+                    <p class="admin-view-sub">Live SQL aggregates from MySQL across users, interview sessions, heuristic scores, and question bank coverage.</p>
                   </div>
                   <div class="admin-view-header-badges">
-                    <span class="badge badge-success-subtle">● Live Database Connected</span>
-                    <span class="badge badge-neutral-subtle">Evaluation Engine Active</span>
+                    <span class="badge badge-success-subtle" id="admin-dash-cache-badge">MySQL Live · 60s Cache</span>
                   </div>
                 </div>
 
-                <!-- 4 Executive KPI Cards -->
+                <!-- Date-Range Filter Bar -->
+                <div class="admin-date-bar">
+                  <div class="admin-date-controls">
+                    <label for="admin-dash-start" style="font-size:0.8125rem;font-weight:600;color:var(--admin-text-muted);">From:</label>
+                    <input type="date" id="admin-dash-start" class="admin-date-input" />
+                    <label for="admin-dash-end" style="font-size:0.8125rem;font-weight:600;color:var(--admin-text-muted);">To:</label>
+                    <input type="date" id="admin-dash-end" class="admin-date-input" />
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-admin-dash-apply">Apply Range</button>
+                  </div>
+                  <div class="admin-date-controls">
+                    <button type="button" class="btn btn-secondary btn-xs admin-dash-preset" data-days="7">Last 7d</button>
+                    <button type="button" class="btn btn-secondary btn-xs admin-dash-preset" data-days="30">Last 30d</button>
+                    <button type="button" class="btn btn-secondary btn-xs admin-dash-preset" data-days="90">Last 90d</button>
+                    <button type="button" class="btn btn-secondary btn-xs admin-dash-preset" data-days="3650">All Time</button>
+                    <button type="button" class="btn btn-secondary btn-xs" id="btn-admin-dash-bypass" title="Bypass 60s cache">↻ Force Reload</button>
+                  </div>
+                </div>
+
+                <!-- Loading / Error / Empty States -->
+                <div id="admin-dash-loading" class="admin-state-banner loading hidden">
+                  <span>Loading SQL dashboard aggregates from MySQL...</span>
+                </div>
+                <div id="admin-dash-error" class="admin-state-banner error hidden">
+                  <span id="admin-dash-error-text">Failed to load dashboard metrics.</span>
+                  <button type="button" class="btn btn-secondary btn-xs" id="btn-admin-dash-retry">Retry</button>
+                </div>
+                <div id="admin-dash-empty" class="admin-state-banner empty hidden">
+                  <span>No interview sessions recorded in this date range. Adjust the dates above or run practice interviews.</span>
+                </div>
+
+                <!-- 6 Executive KPI Cards -->
                 <div class="admin-kpi-grid">
                   <div class="admin-kpi-card">
                     <div class="kpi-icon-wrap kpi-blue">
                       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                     </div>
                     <div class="kpi-details">
-                      <span class="kpi-label">Registered Candidates</span>
+                      <span class="kpi-label">Total Users</span>
                       <div class="kpi-num" id="admin-stat-users">--</div>
-                      <span class="kpi-hint">Total candidate accounts in DB</span>
+                      <span class="kpi-hint">Non-deleted accounts in MySQL</span>
+                    </div>
+                  </div>
+
+                  <div class="admin-kpi-card">
+                    <div class="kpi-icon-wrap kpi-cyan">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+                    </div>
+                    <div class="kpi-details">
+                      <span class="kpi-label">Active Users (30d)</span>
+                      <div class="kpi-num" id="admin-stat-active-users">--</div>
+                      <span class="kpi-hint">Distinct users active last 30 days</span>
                     </div>
                   </div>
 
@@ -4607,9 +4630,20 @@
                       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
                     </div>
                     <div class="kpi-details">
-                      <span class="kpi-label">Interviews Completed</span>
+                      <span class="kpi-label">Total Sessions</span>
                       <div class="kpi-num" id="admin-stat-interviews">--</div>
-                      <span class="kpi-hint">Audited evaluation sessions</span>
+                      <span class="kpi-hint">Sessions within selected range</span>
+                    </div>
+                  </div>
+
+                  <div class="admin-kpi-card">
+                    <div class="kpi-icon-wrap kpi-indigo">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <div class="kpi-details">
+                      <span class="kpi-label">Completed Sessions</span>
+                      <div class="kpi-num" id="admin-stat-completed">--</div>
+                      <span class="kpi-hint">Sessions with answers completed</span>
                     </div>
                   </div>
 
@@ -4618,107 +4652,101 @@
                       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                     </div>
                     <div class="kpi-details">
-                      <span class="kpi-label">System Average Score</span>
-                      <div class="kpi-num" id="admin-stat-avg-score">--%</div>
-                      <span class="kpi-hint">Across all audited answers</span>
+                      <span class="kpi-label">Average Heuristic Score</span>
+                      <div class="kpi-num" id="admin-stat-avg-score">--</div>
+                      <span class="kpi-hint" id="admin-stat-scored-hint">Across scored sessions in range</span>
                     </div>
                   </div>
 
                   <div class="admin-kpi-card">
                     <div class="kpi-icon-wrap kpi-amber">
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
                     </div>
                     <div class="kpi-details">
-                      <span class="kpi-label">Total Practice Hours</span>
-                      <div class="kpi-num" id="admin-stat-hours">--</div>
-                      <span class="kpi-hint">Live audio & video evaluation time</span>
+                      <span class="kpi-label">Total Questions</span>
+                      <div class="kpi-num" id="admin-stat-questions">--</div>
+                      <span class="kpi-hint" id="admin-stat-questions-sub">Active bank in MySQL</span>
                     </div>
                   </div>
                 </div>
 
-                <!-- Charts Grid -->
+                <!-- 6 Real SQL Aggregate Charts -->
                 <div class="admin-charts-grid">
                   <div class="admin-chart-card">
                     <div class="admin-chart-header">
                       <div>
-                        <h3 class="admin-chart-title">Candidate Score Distribution</h3>
-                        <p class="admin-chart-sub">Histogram of overall interview scores categorized into performance tiers.</p>
+                        <h3 class="admin-chart-title">Sessions per Day</h3>
+                        <p class="admin-chart-sub">Daily volume of recorded interviews in selected date range.</p>
                       </div>
-                      <span class="badge badge-primary-subtle">Tier Analysis</span>
+                      <span class="badge badge-primary-subtle">Daily Trend</span>
                     </div>
-                    <div class="admin-chart-canvas-wrap">
-                      <canvas id="admin-score-chart" height="220"></canvas>
-                    </div>
-                    <div class="admin-chart-legend-row">
-                      <span class="tier-pill tier-needs-focus">● Needs Focus (&lt;60%)</span>
-                      <span class="tier-pill tier-competent">● Competent (60–69%)</span>
-                      <span class="tier-pill tier-proficient">● Proficient (70–79%)</span>
-                      <span class="tier-pill tier-advanced">● Advanced (80–89%)</span>
-                      <span class="tier-pill tier-expert">● Expert (90–100%)</span>
+                    <div class="admin-chart-canvas-wrap" id="admin-wrap-daily-sessions">
+                      <canvas id="admin-daily-sessions-chart" height="210"></canvas>
                     </div>
                   </div>
 
                   <div class="admin-chart-card">
                     <div class="admin-chart-header">
                       <div>
-                        <h3 class="admin-chart-title">Interviews by Target Role</h3>
-                        <p class="admin-chart-sub">Volume of completed mock sessions categorized by engineering tracks.</p>
+                        <h3 class="admin-chart-title">Average Score Trend</h3>
+                        <p class="admin-chart-sub">Daily average heuristic interview score across scored sessions.</p>
                       </div>
-                      <span class="badge badge-success-subtle">Role Popularity</span>
+                      <span class="badge badge-success-subtle">Heuristic Score</span>
                     </div>
-                    <div class="admin-chart-canvas-wrap">
-                      <canvas id="admin-role-chart" height="220"></canvas>
-                    </div>
-                    <div class="admin-chart-legend-row">
-                      <span class="tier-pill text-muted">Primary tracks: Software Engineer, ML Engineer, Backend</span>
+                    <div class="admin-chart-canvas-wrap" id="admin-wrap-score-trend">
+                      <canvas id="admin-score-trend-chart" height="210"></canvas>
                     </div>
                   </div>
-                </div>
 
-                <!-- Subsystem Diagnostics Banner -->
-                <div class="admin-card mt-4">
-                  <div class="admin-card-header-clean">
-                    <h4 class="admin-card-title-clean">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-                      Live Subsystem Diagnostic Matrix
-                    </h4>
-                    <span class="badge badge-success-subtle">All Subsystems Operational</span>
+                  <div class="admin-chart-card">
+                    <div class="admin-chart-header">
+                      <div>
+                        <h3 class="admin-chart-title">Sessions by Type</h3>
+                        <p class="admin-chart-sub">Distribution across Technical, Behavioral, Mixed, or Unspecified tracks.</p>
+                      </div>
+                      <span class="badge badge-primary-subtle">Type Breakdown</span>
+                    </div>
+                    <div class="admin-chart-canvas-wrap" id="admin-wrap-by-type">
+                      <canvas id="admin-type-chart" height="210"></canvas>
+                    </div>
                   </div>
-                  <div class="admin-subsystems-row">
-                    <div class="subsystem-badge-item">
-                      <span class="status-dot dot-online"></span>
-                      <div class="sbi-text">
-                        <strong>all-MiniLM-L6-v2</strong>
-                        <small>SentenceTransformer (384-d Cosine)</small>
+
+                  <div class="admin-chart-card">
+                    <div class="admin-chart-header">
+                      <div>
+                        <h3 class="admin-chart-title">Sessions by Difficulty</h3>
+                        <p class="admin-chart-sub">Breakdown by selected difficulty / experience tier.</p>
                       </div>
+                      <span class="badge badge-primary-subtle">Difficulty Mix</span>
                     </div>
-                    <div class="subsystem-badge-item">
-                      <span class="status-dot dot-online"></span>
-                      <div class="sbi-text">
-                        <strong>Random Forest Regressor</strong>
-                        <small>Scoring Ensemble (R²=0.887, MAE=4.12)</small>
-                      </div>
+                    <div class="admin-chart-canvas-wrap" id="admin-wrap-by-diff">
+                      <canvas id="admin-diff-chart" height="210"></canvas>
                     </div>
-                    <div class="subsystem-badge-item">
-                      <span class="status-dot dot-online"></span>
-                      <div class="sbi-text">
-                        <strong>Faster-Whisper</strong>
-                        <small>ASR Speech Engine (CTranslate2 Int8)</small>
+                  </div>
+
+                  <div class="admin-chart-card">
+                    <div class="admin-chart-header">
+                      <div>
+                        <h3 class="admin-chart-title">Top Target Roles</h3>
+                        <p class="admin-chart-sub">Most practiced candidate tracks ordered by session count.</p>
                       </div>
+                      <span class="badge badge-success-subtle">Role Volume</span>
                     </div>
-                    <div class="subsystem-badge-item">
-                      <span class="status-dot dot-online"></span>
-                      <div class="sbi-text">
-                        <strong>MediaPipe FaceMesh</strong>
-                        <small>Gaze & Blink CV (468 Landmarks)</small>
-                      </div>
+                    <div class="admin-chart-canvas-wrap" id="admin-wrap-top-roles">
+                      <canvas id="admin-role-chart" height="210"></canvas>
                     </div>
-                    <div class="subsystem-badge-item">
-                      <span class="status-dot dot-online"></span>
-                      <div class="sbi-text">
-                        <strong>Relational Database</strong>
-                        <small>MySQL Storage (Connected)</small>
+                  </div>
+
+                  <div class="admin-chart-card">
+                    <div class="admin-chart-header">
+                      <div>
+                        <h3 class="admin-chart-title">Weakest Skills (Lowest Avg Score)</h3>
+                        <p class="admin-chart-sub">Skills with lowest measured average heuristic score across attempts.</p>
                       </div>
+                      <span class="badge badge-warning-subtle">Skill Gaps</span>
+                    </div>
+                    <div class="admin-chart-canvas-wrap" id="admin-wrap-weak-skills">
+                      <canvas id="admin-weak-skills-chart" height="210"></canvas>
                     </div>
                   </div>
                 </div>
@@ -4740,11 +4768,22 @@
                 </div>
 
                 <div class="admin-card">
-                  <div class="admin-filter-bar">
+                  <div class="admin-filter-bar admin-filter-bar-wrap">
                     <div class="admin-search-wrap">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                       <input type="text" id="admin-users-search-input" placeholder="Search by candidate name or email (press '/' to focus)..." class="admin-input" />
                     </div>
+                    <select id="admin-users-role-filter" class="admin-select" aria-label="Filter by role">
+                      <option value="all">All Roles</option>
+                      <option value="candidate">Candidates Only</option>
+                      <option value="admin">Admins Only</option>
+                    </select>
+                    <select id="admin-users-status-filter" class="admin-select" aria-label="Filter by status">
+                      <option value="all">Active &amp; Inactive</option>
+                      <option value="active">Active Only</option>
+                      <option value="inactive">Deactivated Only</option>
+                      <option value="deleted">Soft-Deleted</option>
+                    </select>
                     <label class="admin-checkbox-label">
                       <input type="checkbox" id="admin-users-hide-test" />
                       <span>Hide test accounts</span>
@@ -4757,18 +4796,19 @@
                     <table class="admin-table" id="admin-users-table">
                       <thead>
                         <tr>
-                          <th style="width: 70px;">ID</th>
+                          <th style="width: 65px;">ID</th>
                           <th>Candidate</th>
                           <th>Target Role</th>
-                          <th style="width: 110px;">Interviews</th>
-                          <th style="width: 120px;">Avg Score</th>
-                          <th style="width: 110px;">Role</th>
-                          <th style="width: 130px;">Registered</th>
-                          <th style="width: 150px; text-align: right;">Actions</th>
+                          <th style="width: 90px;">Sessions</th>
+                          <th style="width: 110px;">Avg Score</th>
+                          <th style="width: 105px;">Role</th>
+                          <th style="width: 100px;">Status</th>
+                          <th style="width: 110px;">Joined</th>
+                          <th style="width: 220px; text-align: right;">Actions</th>
                         </tr>
                       </thead>
                       <tbody id="admin-users-tbody">
-                        <tr><td colspan="8" class="text-center py-4">Loading candidates...</td></tr>
+                        <tr><td colspan="9" class="text-center py-4">Loading candidates...</td></tr>
                       </tbody>
                     </table>
                   </div>
@@ -4799,20 +4839,40 @@
                 </div>
 
                 <div class="admin-card">
-                  <div class="admin-filter-bar">
+                  <div class="admin-filter-bar admin-filter-bar-wrap">
                     <div class="admin-search-wrap">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                      <input type="text" id="admin-inv-search-input" placeholder="Search by candidate name or target role..." class="admin-input" />
+                      <input type="text" id="admin-inv-search-input" placeholder="Search by candidate name, email, or role..." class="admin-input" />
                     </div>
-                    <select id="admin-inv-role-filter" class="admin-select">
-                      <option value="All">All Target Roles</option>
+                    <select id="admin-inv-role-filter" class="admin-select" aria-label="Filter by target role">
+                      <option value="All">All Roles</option>
                       <option value="Software Engineer">Software Engineer</option>
                       <option value="Frontend Developer">Frontend Developer</option>
                       <option value="Backend Developer">Backend Developer</option>
+                      <option value="Full Stack Developer">Full Stack Developer</option>
+                      <option value="Data Scientist">Data Scientist</option>
                       <option value="DevOps Engineer">DevOps Engineer</option>
-                      <option value="Data Analyst">Data Analyst</option>
-                      <option value="Machine Learning Engineer">Machine Learning Engineer</option>
                     </select>
+                    <select id="admin-inv-type-filter" class="admin-select" aria-label="Filter by interview type">
+                      <option value="All">All Types</option>
+                      <option value="Technical">Technical</option>
+                      <option value="Behavioral">Behavioral</option>
+                      <option value="Mixed">Mixed</option>
+                    </select>
+                    <select id="admin-inv-diff-filter" class="admin-select" aria-label="Filter by difficulty">
+                      <option value="All">All Difficulties</option>
+                      <option value="Beginner">Beginner</option>
+                      <option value="Easy">Easy</option>
+                      <option value="Medium">Medium</option>
+                      <option value="Hard">Hard</option>
+                    </select>
+                    <select id="admin-inv-status-filter" class="admin-select" aria-label="Filter by status">
+                      <option value="all">All Statuses</option>
+                      <option value="completed">Completed</option>
+                      <option value="incomplete">Incomplete</option>
+                    </select>
+                    <input type="date" id="admin-inv-start-date" class="admin-date-input" title="From date" />
+                    <input type="date" id="admin-inv-end-date" class="admin-date-input" title="To date" />
                     <button class="btn btn-primary btn-sm" id="btn-admin-search-inv">Filter</button>
                   </div>
 
@@ -4820,18 +4880,19 @@
                     <table class="admin-table" id="admin-inv-table">
                       <thead>
                         <tr>
-                          <th style="width: 100px;">Session ID</th>
+                          <th style="width: 80px;">ID</th>
                           <th>Candidate</th>
-                          <th>Target Role</th>
-                          <th style="width: 100px;">Questions</th>
-                          <th style="width: 100px;">Duration</th>
-                          <th style="width: 120px;">Overall Score</th>
-                          <th style="width: 130px;">Completed Date</th>
+                          <th>Role / Track</th>
+                          <th style="width: 110px;">Type · Diff</th>
+                          <th style="width: 85px;">Status</th>
+                          <th style="width: 80px;">Qs</th>
+                          <th style="width: 120px;">Heuristic Score</th>
+                          <th style="width: 130px;">Date</th>
                           <th style="width: 150px; text-align: right;">Actions</th>
                         </tr>
                       </thead>
                       <tbody id="admin-inv-tbody">
-                        <tr><td colspan="8" class="text-center py-4">Loading interview records...</td></tr>
+                        <tr><td colspan="9" class="text-center py-4">Loading interview records...</td></tr>
                       </tbody>
                     </table>
                   </div>
@@ -4920,7 +4981,7 @@
                   </div>
 
                   <div class="admin-pagination-bar">
-                    <span class="pagination-info" id="admin-q-page-info">Showing 1 to 15 of 1,264 questions</span>
+                    <span class="pagination-info" id="admin-q-page-info">Loading question bank...</span>
                     <div class="pagination-actions">
                       <button class="btn btn-secondary btn-sm" id="btn-admin-q-prev" disabled>← Previous</button>
                       <button class="btn btn-secondary btn-sm" id="btn-admin-q-next">Next →</button>
@@ -4929,174 +4990,295 @@
                 </div>
               </div>
 
-              <!-- TAB 5: AI SYSTEM HEALTH & DIAGNOSTICS -->
-              <div class="admin-tab-content hidden" id="admin-panel-health">
+              <!-- TAB: QUESTION BANK HEALTH -->
+              <div class="admin-tab-content hidden" id="admin-panel-question-health">
                 <div class="admin-view-header">
                   <div>
-                    <h1 class="admin-view-title">System Architecture & Telemetry</h1>
-                    <p class="admin-view-sub">Real-time health status of NLP embeddings, ML regressor, ASR pipeline, Computer Vision, and relational storage.</p>
+                    <h1 class="admin-view-title">Question-Bank Health</h1>
+                    <p class="admin-view-sub">Live MySQL pool coverage by category, difficulty, role, and skill (&lt; 20 skill alerts &amp; &lt; 2× max session size warnings).</p>
                   </div>
-                  <div class="admin-view-header-badges">
-                    <button class="btn btn-secondary btn-sm" id="btn-admin-health-refresh">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-                      <span>Ping Subsystems</span>
+                </div>
+                <div id="admin-qb-health-summary" class="admin-health-grid">
+                  <div class="health-card"><p class="text-center py-4">Loading question-bank health from MySQL...</p></div>
+                </div>
+                <div class="admin-card" style="margin-top:16px;">
+                  <h3 style="margin-top:0;">Skills Below 20 Active Questions (Priority Skills First)</h3>
+                  <div id="admin-qb-skills-below-20"></div>
+                </div>
+                <div class="admin-card" style="margin-top:16px;">
+                  <h3 style="margin-top:0;">Small Pool Warnings (&lt; 2 × Max Session Size)</h3>
+                  <div id="admin-qb-pool-warnings"></div>
+                </div>
+              </div>
+
+              <!-- TAB 5: ML MODELS, CONFUSION MATRICES & RETRAIN -->
+              <div class="admin-tab-content hidden" id="admin-panel-ml-models">
+                <div class="admin-view-header">
+                  <div>
+                    <h1 class="admin-view-title">Classical ML Models & Training Runs</h1>
+                    <p class="admin-view-sub">Active scikit-learn classifiers synced in MySQL, baseline lift, confusion matrices, weak-label disclosures, and threshold-gated retraining.</p>
+                  </div>
+                  <div class="admin-view-header-badges" style="display:flex;gap:8px;align-items:center;">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-admin-ml-retrain">
+                      <span>↻ Retrain Classifiers</span>
                     </button>
                   </div>
                 </div>
 
-                <div class="admin-health-grid" id="admin-health-container">
-                  <div class="health-card">
-                    <div class="health-card-top">
-                      <div class="hct-left">
-                        <span class="health-badge-icon icon-blue">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
-                        </span>
-                        <div>
-                          <h4 class="health-card-title">NLP Semantic Embeddings</h4>
-                          <span class="health-card-model">sentence-transformers/all-MiniLM-L6-v2</span>
-                        </div>
-                      </div>
-                      <span class="health-status-badge status-green">Online</span>
-                    </div>
-                    <div class="health-metric-rows">
-                      <div class="hm-row"><span>Vector Dimension</span><strong>384 Dense Float32</strong></div>
-                      <div class="hm-row"><span>Metric Engine</span><strong>Cosine Similarity</strong></div>
-                      <div class="hm-row"><span>Device Context</span><strong id="health-embed-device">CPU (Optimized)</strong></div>
-                      <div class="hm-row"><span>Latency</span><strong>~18ms / sentence</strong></div>
-                    </div>
-                  </div>
+                <!-- Disclosures: Weak Labels & Heuristic Answer Scoring -->
+                <div id="admin-ml-disclosures" class="admin-state-banner empty" style="flex-direction:column;align-items:flex-start;gap:4px;">
+                  <div><strong>Difficulty Classifier Disclosure:</strong> Technical difficulty labels are deterministic rule-based <strong>weak labels</strong> (`is_weak_label=True`). Behavioral difficulty remains rule-based.</div>
+                  <div><strong>Answer Scoring Disclosure:</strong> Candidate answer scoring is strictly a rule-based <strong>heuristic</strong> score (TF-IDF cosine + keyword/STAR rules); no ML accuracy/confusion matrix applies to answer scoring.</div>
+                </div>
 
-                  <div class="health-card">
-                    <div class="health-card-top">
-                      <div class="hct-left">
-                        <span class="health-badge-icon icon-green">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-                        </span>
-                        <div>
-                          <h4 class="health-card-title">Evaluation ML Regressor</h4>
-                          <span class="health-card-model">RandomForestRegressor (n=100)</span>
-                        </div>
-                      </div>
-                      <span class="health-status-badge status-green">Active</span>
-                    </div>
-                    <div class="health-metric-rows">
-                      <div class="hm-row"><span>Validation R² Score</span><strong>0.887 (Benchmark)</strong></div>
-                      <div class="hm-row"><span>Mean Absolute Error (MAE)</span><strong>4.12 points</strong></div>
-                      <div class="hm-row"><span>Engine Pipeline</span><strong>Semantic + Length + Keywords</strong></div>
-                      <div class="hm-row"><span>Status</span><strong id="health-rf-status">Loaded in Memory</strong></div>
-                    </div>
-                  </div>
+                <!-- Background Retrain Job Banner -->
+                <div id="admin-ml-job-banner" class="admin-state-banner loading hidden">
+                  <span id="admin-ml-job-text">Retraining job queued...</span>
+                </div>
 
-                  <div class="health-card">
-                    <div class="health-card-top">
-                      <div class="hct-left">
-                        <span class="health-badge-icon icon-purple">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
-                        </span>
-                        <div>
-                          <h4 class="health-card-title">Speech-to-Text ASR</h4>
-                          <span class="health-card-model">Faster-Whisper (tiny.en)</span>
-                        </div>
-                      </div>
-                      <span class="health-status-badge status-green">Online</span>
-                    </div>
-                    <div class="health-metric-rows">
-                      <div class="hm-row"><span>Inference Engine</span><strong>CTranslate2 (Int8 Quantized)</strong></div>
-                      <div class="hm-row"><span>Beam Size</span><strong>1 (Real-Time Low Latency)</strong></div>
-                      <div class="hm-row"><span>Features</span><strong>Pacing WPM & Filler Counter</strong></div>
-                      <div class="hm-row"><span>Status</span><strong id="health-whisper-status">Ready for Audio</strong></div>
-                    </div>
-                  </div>
+                <!-- Active Models Grid (rendered from MySQL ml_models) -->
+                <div id="admin-ml-models-cards" class="admin-health-grid">
+                  <div class="health-card"><p class="text-center py-4">Loading active models from MySQL...</p></div>
+                </div>
 
-                  <div class="health-card">
-                    <div class="health-card-top">
-                      <div class="hct-left">
-                        <span class="health-badge-icon icon-amber">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                        </span>
-                        <div>
-                          <h4 class="health-card-title">Vision Landmarking & Gaze</h4>
-                          <span class="health-card-model">MediaPipe FaceMesh v0.4</span>
-                        </div>
-                      </div>
-                      <span class="health-status-badge status-green">Operational</span>
-                    </div>
-                    <div class="health-metric-rows">
-                      <div class="hm-row"><span>Landmarks Monitored</span><strong>468 Points (3D Coordinates)</strong></div>
-                      <div class="hm-row"><span>Iris Landmarking</span><strong>Indices [468-477]</strong></div>
-                      <div class="hm-row"><span>Gaze Confidence Metric</span><strong>Head Pose + Euclidean Deviation</strong></div>
-                      <div class="hm-row"><span>Execution Context</span><strong>Client-Side WebGL / Browser</strong></div>
-                    </div>
-                  </div>
+                <!-- Conditional Gold Evaluation Card (only shown when evaluated) -->
+                <div id="admin-ml-gold-card" class="admin-card mt-4 hidden">
+                  <h4 style="margin:0 0 8px 0;">Blind Human Gold-Set Evaluation (Technical Difficulty)</h4>
+                  <div id="admin-ml-gold-body"></div>
+                </div>
 
-                  <div class="health-card">
-                    <div class="health-card-top">
-                      <div class="hct-left">
-                        <span class="health-badge-icon icon-cyan">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-                        </span>
-                        <div>
-                          <h4 class="health-card-title">Relational Database Engine</h4>
-                          <span class="health-card-model">MySQL Relational Engine</span>
-                        </div>
-                      </div>
-                      <span class="health-status-badge status-green" id="health-db-status">Connected</span>
-                    </div>
-                    <div class="health-metric-rows">
-                      <div class="hm-row"><span>Connection Status</span><strong>Active & Resilient</strong></div>
-                      <div class="hm-row"><span>Primary Schemas</span><strong>Candidates, Sessions, Rubrics</strong></div>
-                      <div class="hm-row"><span>Active Question Count</span><strong id="health-q-count">1,264 records</strong></div>
-                      <div class="hm-row"><span>Total Audited Sessions</span><strong id="health-inv-count">-- sessions</strong></div>
-                    </div>
+                <!-- Model Comparison & Retraining History Table -->
+                <div class="admin-card mt-4">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                    <h3 class="admin-chart-title" style="margin:0;">Model Comparison &amp; Training Run History</h3>
+                    <span class="badge badge-neutral-subtle">Backed by `ml_training_runs`</span>
                   </div>
+                  <div class="admin-table-wrap">
+                    <table class="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Task</th>
+                          <th>Model</th>
+                          <th>Status</th>
+                          <th>Train / Val / Test</th>
+                          <th>Test Acc</th>
+                          <th>Macro-F1</th>
+                          <th>Lift vs Rule</th>
+                          <th>Selected</th>
+                        </tr>
+                      </thead>
+                      <tbody id="admin-ml-runs-tbody">
+                        <tr><td colspan="8" class="text-center py-4">Loading training runs...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
 
-                  <div class="health-card">
-                    <div class="health-card-top">
-                      <div class="hct-left">
-                        <span class="health-badge-icon icon-indigo">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
-                        </span>
-                        <div>
-                          <h4 class="health-card-title">Institutional Scoring Weights</h4>
-                          <span class="health-card-model">Multimodal Synthesis Engine</span>
-                        </div>
-                      </div>
-                      <span class="health-status-badge status-green">Enforced</span>
-                    </div>
-                    <div class="health-metric-rows">
-                      <div class="hm-row"><span>Semantic Relevance (NLP)</span><strong>45% (Primary Weight)</strong></div>
-                      <div class="hm-row"><span>Technical Depth & Concepts</span><strong>25% (Secondary Weight)</strong></div>
-                      <div class="hm-row"><span>Speech & Delivery Fluency</span><strong>15% (ASR Pacing + Fillers)</strong></div>
-                      <div class="hm-row"><span>Visual Eye Contact & Gaze</span><strong>15% (Landmark Tracking)</strong></div>
-                    </div>
+              <!-- TAB 7: SKILLS, SYNONYMS & ROLE MAPPING CRUD -->
+              <div class="admin-tab-content hidden" id="admin-panel-skills-roles">
+                <div class="admin-view-header">
+                  <div>
+                    <h1 class="admin-view-title">Skills, Synonyms &amp; Role Auto-Detection</h1>
+                    <p class="admin-view-sub">Live MySQL-backed taxonomy used immediately by the Question Selector and Resume Parser. YAML files act as seed/export.</p>
+                  </div>
+                  <div class="admin-view-header-badges" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-sr-export-yaml">Export YAML</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-sr-sync-yaml">Reseed YAML → DB</button>
                   </div>
                 </div>
 
-                <!-- Technical Details Disclosure for Super Admin -->
-                <details class="admin-details-card mt-4">
-                  <summary class="admin-details-summary">
-                    <span>Advanced Infrastructure Telemetry (Super Administrator Only)</span>
-                  </summary>
-                  <div class="admin-details-body">
-                    <div class="hm-row"><span>Database Host</span><code>127.0.0.1:3307</code></div>
-                    <div class="hm-row"><span>Database Name</span><code>ai_interview_analyzer</code></div>
-                    <div class="hm-row"><span>Uvicorn App Server</span><code>FastAPI / Python 3.12 (ASGI)</code></div>
-                    <div class="hm-row"><span>Database Connection Pool</span><code>SQLAlchemy QueuePool (pool_size=10, max_overflow=20)</code></div>
+                <!-- Create Canonical Skill Form -->
+                <div class="admin-card mb-4">
+                  <h3 class="admin-chart-title" style="margin-bottom:10px;">Add Canonical Skill &amp; Aliases</h3>
+                  <div class="admin-filters-bar" style="margin-bottom:0;">
+                    <input type="text" id="admin-new-skill-name" class="admin-search-input" placeholder="Canonical skill (e.g. GraphQL)" style="max-width:210px;" />
+                    <input type="text" id="admin-new-skill-category" class="admin-search-input" placeholder="Category (e.g. Frameworks & Web Technologies)" style="max-width:230px;" />
+                    <input type="text" id="admin-new-skill-aliases" class="admin-search-input" placeholder="Comma aliases (e.g. gql, graphql-js)" />
+                    <input type="number" id="admin-new-skill-target" class="admin-search-input" value="20" min="1" style="max-width:95px;" title="Target min questions" />
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-admin-create-skill">+ Add Skill</button>
                   </div>
-                </details>
+                </div>
 
-                <!-- University Viva / Demo Role Switcher -->
-                <div class="admin-demo-box mt-4">
-                  <div class="demo-box-icon">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                <!-- Skills & Synonyms Table -->
+                <div class="admin-card mb-4">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <h3 class="admin-chart-title" style="margin:0;">Canonical Skills &amp; Synonym Aliases</h3>
+                    <span class="badge badge-neutral-subtle" id="admin-skills-count-badge">-- skills</span>
                   </div>
-                  <div class="demo-box-content">
-                    <h4 class="demo-box-title">University Viva & Live Demonstration Mode</h4>
-                    <p class="demo-box-desc">For examiner evaluations or viva testing, use this quick action to toggle between Administrator privileges and standard Candidate practice views instantly without manual database manipulation.</p>
+                  <div class="admin-table-wrap">
+                    <table class="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Canonical Skill</th>
+                          <th>Category</th>
+                          <th>Aliases (click × to remove, or add below)</th>
+                          <th style="width:90px;">Qs</th>
+                          <th style="width:90px;">Status</th>
+                          <th style="width:190px;text-align:right;">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="admin-skills-tbody">
+                        <tr><td colspan="6" class="text-center py-4">Loading skills from MySQL...</td></tr>
+                      </tbody>
+                    </table>
                   </div>
-                  <button class="btn btn-primary btn-sm" id="btn-admin-quick-promote" style="white-space: nowrap;">
-                    <span>⚡ 1-Click Toggle My Admin Role</span>
-                  </button>
+                </div>
+
+                <!-- Roles & Skill->Role Mapping CRUD -->
+                <div class="admin-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <h3 class="admin-chart-title" style="margin:0;">Target Roles &amp; Resume Auto-Detect Skill Keywords</h3>
+                    <span class="badge badge-neutral-subtle" id="admin-roles-count-badge">-- roles</span>
+                  </div>
+                  <div class="admin-filters-bar">
+                    <input type="text" id="admin-new-role-name" class="admin-search-input" placeholder="Canonical Role (e.g. Mobile Developer)" style="max-width:210px;" />
+                    <input type="text" id="admin-new-role-chip" class="admin-search-input" placeholder="Chip Label (e.g. Mobile)" style="max-width:140px;" />
+                    <input type="text" id="admin-new-role-ds" class="admin-search-input" placeholder="Dataset roles (comma-sep)" style="max-width:200px;" />
+                    <input type="text" id="admin-new-role-kws" class="admin-search-input" placeholder="Skill keywords for auto-detect (comma-sep)" />
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-admin-create-role">+ Add Role</button>
+                  </div>
+                  <div class="admin-table-wrap">
+                    <table class="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Canonical Role / Chip</th>
+                          <th>Dataset &amp; Fallback Pools</th>
+                          <th>Skill Keywords (Resume Auto-Detect)</th>
+                          <th style="width:95px;">Status</th>
+                          <th style="width:155px;text-align:right;">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody id="admin-roles-tbody">
+                        <tr><td colspan="5" class="text-center py-4">Loading role mappings from MySQL...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 8: SYSTEM SETTINGS (DIFFICULTY MIX & SCORING WEIGHTS) -->
+              <div class="admin-tab-content hidden" id="admin-panel-settings">
+                <div class="admin-view-header">
+                  <div>
+                    <h1 class="admin-view-title">Selection Mix &amp; Heuristic Scoring Settings</h1>
+                    <p class="admin-view-sub">Stored in MySQL `system_settings` and read dynamically by the question selector and heuristic scorer.</p>
+                  </div>
+                  <div class="admin-view-header-badges" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-settings-export-yaml">Export YAML</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-admin-save-settings">Save Settings to DB</button>
+                  </div>
+                </div>
+
+                <div id="admin-settings-status-banner" class="admin-state-banner empty hidden">
+                  <span id="admin-settings-status-text"></span>
+                </div>
+
+                <!-- Difficulty Mix Table (12 cells, each row must sum to 100%) -->
+                <div class="admin-card mb-4">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <h3 class="admin-chart-title" style="margin:0;">Difficulty Mix Matrix (% per cell; each row must sum to 100)</h3>
+                    <span class="badge badge-neutral-subtle">Selector Live Config</span>
+                  </div>
+                  <div class="admin-table-wrap">
+                    <table class="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Experience Level</th>
+                          <th>Chosen Difficulty</th>
+                          <th style="width:110px;">Easy %</th>
+                          <th style="width:110px;">Medium %</th>
+                          <th style="width:110px;">Hard %</th>
+                          <th style="width:110px;">Row Sum</th>
+                        </tr>
+                      </thead>
+                      <tbody id="admin-settings-mix-tbody">
+                        <tr><td colspan="6" class="text-center py-4">Loading difficulty mix...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Heuristic Scoring Weights -->
+                <div class="admin-charts-grid-2">
+                  <div class="admin-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                      <h3 class="admin-chart-title" style="margin:0;">Technical Scoring Weights (sum = 1.00)</h3>
+                      <span class="badge badge-neutral-subtle" id="admin-tech-weights-sum-badge">Sum: 1.00</span>
+                    </div>
+                    <div class="health-metric-rows" id="admin-settings-tech-weights">
+                      <div class="hm-row"><span>TF-IDF Similarity</span><input type="number" step="0.01" min="0" max="1" id="wt-tech-tfidf" class="admin-search-input" style="max-width:110px;" /></div>
+                      <div class="hm-row"><span>Keyword Coverage</span><input type="number" step="0.01" min="0" max="1" id="wt-tech-kw" class="admin-search-input" style="max-width:110px;" /></div>
+                      <div class="hm-row"><span>Length Completeness</span><input type="number" step="0.01" min="0" max="1" id="wt-tech-len" class="admin-search-input" style="max-width:110px;" /></div>
+                    </div>
+                  </div>
+                  <div class="admin-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                      <h3 class="admin-chart-title" style="margin:0;">Behavioral Scoring Weights (sum = 1.00)</h3>
+                      <span class="badge badge-neutral-subtle" id="admin-beh-weights-sum-badge">Sum: 1.00</span>
+                    </div>
+                    <div class="health-metric-rows" id="admin-settings-beh-weights">
+                      <div class="hm-row"><span>TF-IDF Similarity</span><input type="number" step="0.01" min="0" max="1" id="wt-beh-tfidf" class="admin-search-input" style="max-width:110px;" /></div>
+                      <div class="hm-row"><span>Keyword Coverage</span><input type="number" step="0.01" min="0" max="1" id="wt-beh-kw" class="admin-search-input" style="max-width:110px;" /></div>
+                      <div class="hm-row"><span>Length Completeness</span><input type="number" step="0.01" min="0" max="1" id="wt-beh-len" class="admin-search-input" style="max-width:110px;" /></div>
+                      <div class="hm-row"><span>STAR Structure</span><input type="number" step="0.01" min="0" max="1" id="wt-beh-star" class="admin-search-input" style="max-width:110px;" /></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 9: READ-ONLY AUDIT LOG -->
+              <div class="admin-tab-content hidden" id="admin-panel-audit-log">
+                <div class="admin-view-header">
+                  <div>
+                    <h1 class="admin-view-title">Administrator Audit Log (Read-Only)</h1>
+                    <p class="admin-view-sub">Immutable record of admin create, update, delete, settings, and model lifecycle operations in MySQL.</p>
+                  </div>
+                  <div class="admin-view-header-badges">
+                    <span class="badge badge-neutral-subtle" id="admin-audit-total-badge">-- entries</span>
+                  </div>
+                </div>
+
+                <div class="admin-card">
+                  <div class="admin-filters-bar">
+                    <input type="text" id="admin-audit-admin-filter" class="admin-search-input" placeholder="Filter by admin email or ID..." />
+                    <select id="admin-audit-action-filter" class="admin-select" aria-label="Filter by action">
+                      <option value="All">All Actions</option>
+                    </select>
+                    <select id="admin-audit-entity-filter" class="admin-select" aria-label="Filter by entity">
+                      <option value="All">All Entities</option>
+                    </select>
+                    <input type="date" id="admin-audit-start-date" class="admin-date-input" title="From date" />
+                    <input type="date" id="admin-audit-end-date" class="admin-date-input" title="To date" />
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-admin-audit-filter">Apply Filters</button>
+                  </div>
+
+                  <div class="admin-table-wrap">
+                    <table class="admin-table">
+                      <thead>
+                        <tr>
+                          <th style="width:70px;">ID</th>
+                          <th style="width:165px;">Timestamp</th>
+                          <th>Admin</th>
+                          <th>Action</th>
+                          <th style="width:120px;">Entity</th>
+                          <th style="width:110px;">Target ID</th>
+                          <th>Details</th>
+                        </tr>
+                      </thead>
+                      <tbody id="admin-audit-tbody">
+                        <tr><td colspan="7" class="text-center py-4">Loading audit log...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="admin-pagination-bar">
+                    <span class="pagination-info" id="admin-audit-page-info">Showing 0 entries</span>
+                    <div class="pagination-actions">
+                      <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-audit-prev" disabled>← Previous</button>
+                      <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-audit-next" disabled>Next →</button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -5136,48 +5318,6 @@
     </div>
 
   </main>
-
-  <!-- SHARED GLOBAL APPLICATION FOOTER -->
-  <footer class="app-footer" id="global-app-footer">
-    <div class="footer-container">
-      <div class="footer-top-row">
-        <!-- Col 1: Brand & Tagline -->
-        <div class="footer-left-col">
-          <div class="footer-brand-logo">
-            <div class="brand-icon small">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-              </svg>
-            </div>
-            <span class="footer-brand-title">AI Interview Analyzer</span>
-          </div>
-          <p class="footer-brand-desc">AI-powered interview practice and real-time evaluation.</p>
-        </div>
-
-        <!-- Col 2: Product Links -->
-        <div class="footer-nav-col">
-          <span class="footer-col-header">Product</span>
-          <a href="#how-it-works" class="footer-link">How It Works</a>
-          <a href="#features" class="footer-link">Features</a>
-          <button class="footer-link-btn" id="btn-login-footer">Login</button>
-        </div>
-
-        <!-- Col 3: Legal Links -->
-        <div class="footer-nav-col">
-          <span class="footer-col-header">Legal</span>
-          <a href="#" class="footer-link policy-privacy-link">Privacy</a>
-          <a href="#" class="footer-link policy-terms-link">Terms</a>
-        </div>
-      </div>
-
-      <!-- Bottom Row: Copyright -->
-      <div class="footer-bottom-row">
-        <span class="footer-copyright-text">© 2026 AI Interview Analyzer. All rights reserved.</span>
-      </div>
-    </div>
-  </footer>
-
-
 
   <!-- AUTHENTICATION MODAL OVERLAY -->
   <div class="modal-overlay hidden" id="auth-modal">
