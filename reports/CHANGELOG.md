@@ -5,3 +5,8 @@
 - **Technical-Only UI Alignment:** Replaced leftover `"Mixed Interview"` fallback labels in `frontend/index.html` and `frontend/script.js` with `"Technical Interview"`.
 - **No RandomForestRegressor in Production:** Confirmed `RandomForestRegressor` is not used anywhere in backend or frontend runtime code; System Health / ML Models reads exclusively from MySQL `ml_models` (`difficulty_classifier` only).
 - **Single Source of Truth (`reports/metrics.json` & `scripts/consistency_check.py`):** Created `scripts/consistency_check.py` to generate `reports/metrics.json` from live DB + evaluation JSONs and verify DB == `reports/metrics.json` (`PASS`/`FAIL`).
+
+## Phase 2: Dataset Honesty & Documentation
+- **Difficulty Heuristic Documentation (`docs/difficulty_heuristic.md`):** Documented `explain_weak_difficulty()` / `assign_weak_difficulty()`, `HARD_KEYWORDS`, `MEDIUM_KEYWORDS`, `BASIC_WHAT_IS_CONCEPTS`, length thresholds (`>= 44`, `>= 65`), and known surface-form limitations (`is_weak_label=True`).
+- **Complete 13-Column Data Dictionary (`reports/data_dictionary.csv`):** Generated `name, dtype, description, example, missing_pct` for all 13 columns of `ml/ml_pipeline/clean_technical_dataset.csv` via `scripts/compute_dataset_stats.py`.
+- **Dataset Statistics in `reports/metrics.json`:** Computed and saved class counts, all 10 domain counts, 6 role counts, split counts, average lengths, missing values, duplicate/overlap checks, length skewness, IQR outliers, and templated-question provenance counts (`492 / 1,768` = `27.83%`).

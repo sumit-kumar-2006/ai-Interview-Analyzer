@@ -35,6 +35,160 @@
       "train_val": 0.8428,
       "train_test": 0.8489,
       "val_test": 0.8447
+    },
+    "n_columns": 13,
+    "class_counts": {
+      "medium": 968,
+      "hard": 691,
+      "easy": 109
+    },
+    "domain_counts": {
+      "Cloud & Cybersecurity": 501,
+      "Software Engineering & Architecture": 490,
+      "Operating Systems & Systems": 150,
+      "Database & Storage Architecture": 145,
+      "Machine Learning & AI": 130,
+      "DevOps & Cloud Infrastructure": 109,
+      "Frontend & Web Development": 78,
+      "Backend & Distributed Systems": 75,
+      "Data Science & Analytics": 60,
+      "Data Engineering & Governance": 30
+    },
+    "role_counts": {
+      "Software Engineer": 640,
+      "DevOps Engineer": 610,
+      "Backend Developer": 220,
+      "Machine Learning Engineer": 130,
+      "Data Analyst": 90,
+      "Frontend Developer": 78
+    },
+    "split_counts": {
+      "train": 1247,
+      "val": 266,
+      "test": 255
+    },
+    "avg_lengths": {
+      "q_words": 7.56,
+      "q_chars": 49.2868,
+      "a_words": 17.3733,
+      "a_chars": 128.3094
+    },
+    "missing_values": {
+      "question_id": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "question": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "question_clean": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "ideal_answer": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "domain_category": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "role": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "skills": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "weak_difficulty": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "source_dataset": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "source_license": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "split": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "is_weak_label": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "difficulty_source": {
+        "count": 0,
+        "pct": 0.0
+      }
+    },
+    "duplicate_checks": {
+      "total_rows": 1768,
+      "exact_clean_duplicates": 0,
+      "exact_id_duplicates": 0,
+      "cross_split_text_overlap": 0
+    },
+    "skewness": {
+      "q_words": 0.3957,
+      "q_chars": 1.0011,
+      "a_words": 0.4054,
+      "a_chars": 0.5273
+    },
+    "outliers_iqr": {
+      "q_words": {
+        "q1": 6.0,
+        "q3": 9.0,
+        "iqr": 3.0,
+        "lower_fence": 1.5,
+        "upper_fence": 13.5,
+        "outlier_count": 37,
+        "outlier_pct": 2.09
+      },
+      "q_chars": {
+        "q1": 35.0,
+        "q3": 60.0,
+        "iqr": 25.0,
+        "lower_fence": -2.5,
+        "upper_fence": 97.5,
+        "outlier_count": 35,
+        "outlier_pct": 1.98
+      },
+      "a_words": {
+        "q1": 15.0,
+        "q3": 19.0,
+        "iqr": 4.0,
+        "lower_fence": 9.0,
+        "upper_fence": 25.0,
+        "outlier_count": 17,
+        "outlier_pct": 0.96
+      },
+      "a_chars": {
+        "q1": 107.0,
+        "q3": 148.0,
+        "iqr": 41.0,
+        "lower_fence": 45.5,
+        "upper_fence": 209.5,
+        "outlier_count": 1,
+        "outlier_pct": 0.06
+      }
+    },
+    "provenance_templated": {
+      "total_templated_union": 492,
+      "pct_of_clean_dataset": 27.83,
+      "pattern_counts": {
+        "What is the role of X?": 78,
+        "Explain the concept of X.": 187,
+        "How does X support Y?": 20,
+        "What is the purpose of X?": 113,
+        "How do/does X enhance/improve/ensure Y?": 8,
+        "What are the benefits/challenges of X?": 2,
+        "security_automation_template": 160
+      }
     }
   },
   "difficulty_classifier": {
