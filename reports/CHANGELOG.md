@@ -33,3 +33,8 @@
 ## Phase 7: Clean Post-Cleanup Playwright Screenshots (1440x900)
 - **Playwright Capture (`scripts/capture_phase7_screenshots.py`):** Captured 7 fresh headless Chrome screenshots (`fig_8_2.png` through `fig_8_8.png`) plus `reports/screenshots/manifest.json` after Phase 1 cleanup and Phase 4 DB sync.
 - **Privacy & UI Hygiene:** Used clean audio-mode camera placeholder, waited for toast notifications to auto-dismiss, suppressed permission banners, masked all visible personal emails (`user@masked.local` / `admin@masked.local`), and verified zero `@example.com` or `RandomForestRegressor` entries in Admin views.
+
+## Phase 8: Examiner-Proof Word (.docx) & PDF Report
+- **Remaining 300-DPI Figures (`scripts/phase8_generate_eda_and_arch_figures.py`):** Generated `eda_domain_role_counts.png`, `eda_distributions.png`, `eda_correlation_heatmap.png`, `arch_system.png`, `er_schema_cardinality.png` (with 1:1 / 1:N cardinality including `audit_logs`), and `dfd_level1.png`.
+- **Word Report (`scripts/phase8_build_docx_report.py` -> `reports/AI_Interview_Analyzer_Final_Report.docx`):** Built 35-page A4 report starting at Abstract (Left `1.5"`, others `1.0"`, Times New Roman throughout, 2-column header/footer, Roman front matter + Arabic main body, auto Word `TOC` / `List of Figures` / `List of Tables` fields, IEEE Bibliography `[1]`–`[11]`, Honest Limitations, and Appendix Code Listings).
+- **Word COM Field Update & PDF Page Verification:** Updated all Word fields via Microsoft Word COM, exported `reports/AI_Interview_Analyzer_Final_Report.pdf` (35 pages; 38 pages once 3 preliminary pages are pasted), rendered all 35 pages to PNG in `reports/page_previews/`, and verified `scripts/consistency_check.py` passes (`PASS`).
