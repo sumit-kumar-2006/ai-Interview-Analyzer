@@ -608,5 +608,323 @@
         }
       ]
     }
+  },
+  "phase5_advanced_pattern_discovery": {
+    "seed": 42,
+    "tfidf_shape": [
+      1768,
+      6316
+    ],
+    "svd_100_explained_variance": 0.2101,
+    "svd_2d_explained_variance_pct": [
+      1.2,
+      1.0
+    ],
+    "kmeans_k_sweep": [
+      {
+        "k": 2,
+        "inertia": 1642.75,
+        "silhouette": 0.0318
+      },
+      {
+        "k": 3,
+        "inertia": 1597.19,
+        "silhouette": 0.0422
+      },
+      {
+        "k": 4,
+        "inertia": 1557.5,
+        "silhouette": 0.0529
+      },
+      {
+        "k": 5,
+        "inertia": 1518.79,
+        "silhouette": 0.0636
+      },
+      {
+        "k": 6,
+        "inertia": 1486.37,
+        "silhouette": 0.067
+      },
+      {
+        "k": 7,
+        "inertia": 1460.95,
+        "silhouette": 0.0711
+      },
+      {
+        "k": 8,
+        "inertia": 1435.77,
+        "silhouette": 0.0728
+      },
+      {
+        "k": 9,
+        "inertia": 1414.34,
+        "silhouette": 0.0795
+      },
+      {
+        "k": 10,
+        "inertia": 1398.18,
+        "silhouette": 0.0836
+      },
+      {
+        "k": 11,
+        "inertia": 1378.15,
+        "silhouette": 0.0924
+      },
+      {
+        "k": 12,
+        "inertia": 1364.62,
+        "silhouette": 0.0902
+      }
+    ],
+    "selected_k": 11,
+    "selected_k_silhouette": 0.0924,
+    "cluster_sizes": {
+      "Cluster 0": 107,
+      "Cluster 1": 657,
+      "Cluster 2": 163,
+      "Cluster 3": 39,
+      "Cluster 4": 130,
+      "Cluster 5": 161,
+      "Cluster 6": 102,
+      "Cluster 7": 104,
+      "Cluster 8": 28,
+      "Cluster 9": 129,
+      "Cluster 10": 148
+    },
+    "top10_terms_per_cluster": {
+      "Cluster 0": [
+        "explain",
+        "explain purpose",
+        "purpose",
+        "analysis",
+        "algorithm",
+        "histogram",
+        "javascript",
+        "learning",
+        "vs",
+        "python"
+      ],
+      "Cluster 1": [
+        "function",
+        "used",
+        "data",
+        "testing",
+        "cloud",
+        "algorithm",
+        "architecture",
+        "python",
+        "web",
+        "important"
+      ],
+      "Cluster 2": [
+        "concept",
+        "explain concept",
+        "explain",
+        "concept database",
+        "concept data",
+        "data",
+        "security",
+        "database",
+        "concept security",
+        "concept cloud"
+      ],
+      "Cluster 3": [
+        "pattern",
+        "object",
+        "specification",
+        "explain",
+        "command pattern",
+        "command",
+        "use",
+        "does",
+        "saga pattern",
+        "use case"
+      ],
+      "Cluster 4": [
+        "difference",
+        "explain difference",
+        "data",
+        "difference data",
+        "explain",
+        "security",
+        "controls",
+        "replication",
+        "difference synchronous",
+        "synchronous asynchronous"
+      ],
+      "Cluster 5": [
+        "security control",
+        "control",
+        "security",
+        "automation",
+        "concept security",
+        "monitoring",
+        "explain concept",
+        "concept",
+        "purpose security",
+        "role security"
+      ],
+      "Cluster 6": [
+        "design",
+        "model",
+        "use",
+        "memory",
+        "api",
+        "context",
+        "propagation",
+        "message",
+        "view",
+        "mapped"
+      ],
+      "Cluster 7": [
+        "role",
+        "data",
+        "role data",
+        "security",
+        "cloud",
+        "role cloud",
+        "explain role",
+        "management",
+        "role database",
+        "role security"
+      ],
+      "Cluster 8": [
+        "attack",
+        "man",
+        "attack surface",
+        "surface",
+        "channel",
+        "phishing",
+        "dns",
+        "concept attack",
+        "man middle",
+        "middle"
+      ],
+      "Cluster 9": [
+        "does",
+        "work",
+        "differ",
+        "does work",
+        "improve",
+        "does differ",
+        "prevent",
+        "secure",
+        "does secure",
+        "security"
+      ],
+      "Cluster 10": [
+        "purpose",
+        "purpose database",
+        "data",
+        "purpose data",
+        "purpose cloud",
+        "database",
+        "cloud",
+        "security",
+        "purpose security",
+        "like"
+      ]
+    },
+    "ari_vs_domain": 0.0369,
+    "nmi_vs_domain": 0.1007,
+    "dbscan_grid": [
+      {
+        "eps": 0.5,
+        "min_samples": 3,
+        "n_clusters": 129,
+        "n_noise": 928,
+        "noise_pct": 52.49
+      },
+      {
+        "eps": 0.5,
+        "min_samples": 5,
+        "n_clusters": 59,
+        "n_noise": 1191,
+        "noise_pct": 67.36
+      },
+      {
+        "eps": 0.5,
+        "min_samples": 10,
+        "n_clusters": 16,
+        "n_noise": 1502,
+        "noise_pct": 84.95
+      },
+      {
+        "eps": 0.7,
+        "min_samples": 3,
+        "n_clusters": 95,
+        "n_noise": 366,
+        "noise_pct": 20.7
+      },
+      {
+        "eps": 0.7,
+        "min_samples": 5,
+        "n_clusters": 76,
+        "n_noise": 556,
+        "noise_pct": 31.45
+      },
+      {
+        "eps": 0.7,
+        "min_samples": 10,
+        "n_clusters": 39,
+        "n_noise": 1013,
+        "noise_pct": 57.3
+      },
+      {
+        "eps": 0.9,
+        "min_samples": 3,
+        "n_clusters": 3,
+        "n_noise": 67,
+        "noise_pct": 3.79
+      },
+      {
+        "eps": 0.9,
+        "min_samples": 5,
+        "n_clusters": 5,
+        "n_noise": 90,
+        "noise_pct": 5.09
+      },
+      {
+        "eps": 0.9,
+        "min_samples": 10,
+        "n_clusters": 4,
+        "n_noise": 194,
+        "noise_pct": 10.97
+      },
+      {
+        "eps": 1.1,
+        "min_samples": 3,
+        "n_clusters": 1,
+        "n_noise": 0,
+        "noise_pct": 0.0
+      },
+      {
+        "eps": 1.1,
+        "min_samples": 5,
+        "n_clusters": 1,
+        "n_noise": 0,
+        "noise_pct": 0.0
+      },
+      {
+        "eps": 1.1,
+        "min_samples": 10,
+        "n_clusters": 1,
+        "n_noise": 0,
+        "noise_pct": 0.0
+      }
+    ],
+    "mmr_diversity_experiment": {
+      "n_sessions": 200,
+      "questions_per_session": 10,
+      "mmr_lambda": 0.7,
+      "random_pairwise_sim_mean": 0.0069,
+      "random_pairwise_sim_std": 0.0069,
+      "topk_relevance_pairwise_sim_mean": 0.0364,
+      "topk_relevance_pairwise_sim_std": 0.036,
+      "mmr_pairwise_sim_mean": 0.0164,
+      "mmr_pairwise_sim_std": 0.0203,
+      "redundancy_reduction_vs_topk_pct": 54.84
+    }
   }
 }
