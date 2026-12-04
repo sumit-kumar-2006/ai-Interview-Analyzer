@@ -233,11 +233,374 @@
     "disclosure": "IMPORTANT: Difficulty labels are rule-based weak heuristics (is_weak_label=True). The difficulty score measures how well the model learns the heuristic, NOT true human-labelled difficulty."
   },
   "sentence_transformer_evaluator": {
+    "label": "sanity check (synthetic pairs)",
     "model_name": "all-MiniLM-L6-v2",
+    "seed": 42,
     "configured_thresholds": {
       "full_threshold": 0.85,
       "partial_threshold": 0.6
     },
+    "proposed_val_calibrated_thresholds": {
+      "full_threshold": 0.97,
+      "partial_threshold": 0.55
+    },
+    "val_calibration_grid": [
+      {
+        "full_threshold": 0.85,
+        "partial_threshold": 0.6,
+        "n_pairs": 798,
+        "pearson_r": 0.9569,
+        "spearman_r": 0.9608,
+        "mae": 8.692,
+        "band_accuracy": 0.7807,
+        "confusion_matrix_labels": [
+          "Low",
+          "Partial",
+          "Full"
+        ],
+        "confusion_matrix": [
+          [
+            266,
+            0,
+            0
+          ],
+          [
+            2,
+            91,
+            173
+          ],
+          [
+            0,
+            0,
+            266
+          ]
+        ],
+        "per_band_metrics": {
+          "Low": {
+            "precision": 0.9925,
+            "recall": 1.0,
+            "f1": 0.9963,
+            "support": 266
+          },
+          "Partial": {
+            "precision": 1.0,
+            "recall": 0.3421,
+            "f1": 0.5098,
+            "support": 266
+          },
+          "Full": {
+            "precision": 0.6059,
+            "recall": 1.0,
+            "f1": 0.7546,
+            "support": 266
+          }
+        },
+        "cosine_stats_by_band": {
+          "Full": {
+            "count": 266,
+            "mean_cosine": 1.0,
+            "min_cosine": 1.0,
+            "max_cosine": 1.0
+          },
+          "Partial": {
+            "count": 266,
+            "mean_cosine": 0.8581,
+            "min_cosine": 0.5744,
+            "max_cosine": 0.9706
+          },
+          "Low": {
+            "count": 266,
+            "mean_cosine": 0.1353,
+            "min_cosine": -0.0901,
+            "max_cosine": 0.5098
+          }
+        }
+      },
+      {
+        "full_threshold": 0.9,
+        "partial_threshold": 0.55,
+        "n_pairs": 798,
+        "pearson_r": 0.9668,
+        "spearman_r": 0.9608,
+        "mae": 7.3986,
+        "band_accuracy": 0.8922,
+        "confusion_matrix_labels": [
+          "Low",
+          "Partial",
+          "Full"
+        ],
+        "confusion_matrix": [
+          [
+            266,
+            0,
+            0
+          ],
+          [
+            0,
+            180,
+            86
+          ],
+          [
+            0,
+            0,
+            266
+          ]
+        ],
+        "per_band_metrics": {
+          "Low": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 266
+          },
+          "Partial": {
+            "precision": 1.0,
+            "recall": 0.6767,
+            "f1": 0.8072,
+            "support": 266
+          },
+          "Full": {
+            "precision": 0.7557,
+            "recall": 1.0,
+            "f1": 0.8608,
+            "support": 266
+          }
+        },
+        "cosine_stats_by_band": {
+          "Full": {
+            "count": 266,
+            "mean_cosine": 1.0,
+            "min_cosine": 1.0,
+            "max_cosine": 1.0
+          },
+          "Partial": {
+            "count": 266,
+            "mean_cosine": 0.8581,
+            "min_cosine": 0.5744,
+            "max_cosine": 0.9706
+          },
+          "Low": {
+            "count": 266,
+            "mean_cosine": 0.1353,
+            "min_cosine": -0.0901,
+            "max_cosine": 0.5098
+          }
+        }
+      },
+      {
+        "full_threshold": 0.92,
+        "partial_threshold": 0.55,
+        "n_pairs": 798,
+        "pearson_r": 0.9714,
+        "spearman_r": 0.9608,
+        "mae": 6.7925,
+        "band_accuracy": 0.9373,
+        "confusion_matrix_labels": [
+          "Low",
+          "Partial",
+          "Full"
+        ],
+        "confusion_matrix": [
+          [
+            266,
+            0,
+            0
+          ],
+          [
+            0,
+            216,
+            50
+          ],
+          [
+            0,
+            0,
+            266
+          ]
+        ],
+        "per_band_metrics": {
+          "Low": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 266
+          },
+          "Partial": {
+            "precision": 1.0,
+            "recall": 0.812,
+            "f1": 0.8963,
+            "support": 266
+          },
+          "Full": {
+            "precision": 0.8418,
+            "recall": 1.0,
+            "f1": 0.9141,
+            "support": 266
+          }
+        },
+        "cosine_stats_by_band": {
+          "Full": {
+            "count": 266,
+            "mean_cosine": 1.0,
+            "min_cosine": 1.0,
+            "max_cosine": 1.0
+          },
+          "Partial": {
+            "count": 266,
+            "mean_cosine": 0.8581,
+            "min_cosine": 0.5744,
+            "max_cosine": 0.9706
+          },
+          "Low": {
+            "count": 266,
+            "mean_cosine": 0.1353,
+            "min_cosine": -0.0901,
+            "max_cosine": 0.5098
+          }
+        }
+      },
+      {
+        "full_threshold": 0.95,
+        "partial_threshold": 0.55,
+        "n_pairs": 798,
+        "pearson_r": 0.9771,
+        "spearman_r": 0.9608,
+        "mae": 5.9882,
+        "band_accuracy": 0.9875,
+        "confusion_matrix_labels": [
+          "Low",
+          "Partial",
+          "Full"
+        ],
+        "confusion_matrix": [
+          [
+            266,
+            0,
+            0
+          ],
+          [
+            0,
+            256,
+            10
+          ],
+          [
+            0,
+            0,
+            266
+          ]
+        ],
+        "per_band_metrics": {
+          "Low": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 266
+          },
+          "Partial": {
+            "precision": 1.0,
+            "recall": 0.9624,
+            "f1": 0.9808,
+            "support": 266
+          },
+          "Full": {
+            "precision": 0.9638,
+            "recall": 1.0,
+            "f1": 0.9815,
+            "support": 266
+          }
+        },
+        "cosine_stats_by_band": {
+          "Full": {
+            "count": 266,
+            "mean_cosine": 1.0,
+            "min_cosine": 1.0,
+            "max_cosine": 1.0
+          },
+          "Partial": {
+            "count": 266,
+            "mean_cosine": 0.8581,
+            "min_cosine": 0.5744,
+            "max_cosine": 0.9706
+          },
+          "Low": {
+            "count": 266,
+            "mean_cosine": 0.1353,
+            "min_cosine": -0.0901,
+            "max_cosine": 0.5098
+          }
+        }
+      },
+      {
+        "full_threshold": 0.97,
+        "partial_threshold": 0.55,
+        "n_pairs": 798,
+        "pearson_r": 0.9796,
+        "spearman_r": 0.9608,
+        "mae": 5.5752,
+        "band_accuracy": 0.9987,
+        "confusion_matrix_labels": [
+          "Low",
+          "Partial",
+          "Full"
+        ],
+        "confusion_matrix": [
+          [
+            266,
+            0,
+            0
+          ],
+          [
+            0,
+            265,
+            1
+          ],
+          [
+            0,
+            0,
+            266
+          ]
+        ],
+        "per_band_metrics": {
+          "Low": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 266
+          },
+          "Partial": {
+            "precision": 1.0,
+            "recall": 0.9962,
+            "f1": 0.9981,
+            "support": 266
+          },
+          "Full": {
+            "precision": 0.9963,
+            "recall": 1.0,
+            "f1": 0.9981,
+            "support": 266
+          }
+        },
+        "cosine_stats_by_band": {
+          "Full": {
+            "count": 266,
+            "mean_cosine": 1.0,
+            "min_cosine": 1.0,
+            "max_cosine": 1.0
+          },
+          "Partial": {
+            "count": 266,
+            "mean_cosine": 0.8581,
+            "min_cosine": 0.5744,
+            "max_cosine": 0.9706
+          },
+          "Low": {
+            "count": 266,
+            "mean_cosine": 0.1353,
+            "min_cosine": -0.0901,
+            "max_cosine": 0.5098
+          }
+        }
+      }
+    ],
     "val_metrics": {
       "full_threshold": 0.85,
       "partial_threshold": 0.6,
@@ -246,6 +609,48 @@
       "spearman_r": 0.9608,
       "mae": 8.692,
       "band_accuracy": 0.7807,
+      "confusion_matrix_labels": [
+        "Low",
+        "Partial",
+        "Full"
+      ],
+      "confusion_matrix": [
+        [
+          266,
+          0,
+          0
+        ],
+        [
+          2,
+          91,
+          173
+        ],
+        [
+          0,
+          0,
+          266
+        ]
+      ],
+      "per_band_metrics": {
+        "Low": {
+          "precision": 0.9925,
+          "recall": 1.0,
+          "f1": 0.9963,
+          "support": 266
+        },
+        "Partial": {
+          "precision": 1.0,
+          "recall": 0.3421,
+          "f1": 0.5098,
+          "support": 266
+        },
+        "Full": {
+          "precision": 0.6059,
+          "recall": 1.0,
+          "f1": 0.7546,
+          "support": 266
+        }
+      },
       "cosine_stats_by_band": {
         "Full": {
           "count": 266,
@@ -268,11 +673,126 @@
       }
     },
     "test_metrics": {
+      "full_threshold": 0.85,
+      "partial_threshold": 0.6,
       "n_pairs": 765,
       "pearson_r": 0.9568,
       "spearman_r": 0.9608,
       "mae": 8.6726,
       "band_accuracy": 0.7804,
+      "confusion_matrix_labels": [
+        "Low",
+        "Partial",
+        "Full"
+      ],
+      "confusion_matrix": [
+        [
+          255,
+          0,
+          0
+        ],
+        [
+          2,
+          87,
+          166
+        ],
+        [
+          0,
+          0,
+          255
+        ]
+      ],
+      "per_band_metrics": {
+        "Low": {
+          "precision": 0.9922,
+          "recall": 1.0,
+          "f1": 0.9961,
+          "support": 255
+        },
+        "Partial": {
+          "precision": 1.0,
+          "recall": 0.3412,
+          "f1": 0.5088,
+          "support": 255
+        },
+        "Full": {
+          "precision": 0.6057,
+          "recall": 1.0,
+          "f1": 0.7544,
+          "support": 255
+        }
+      },
+      "cosine_stats_by_band": {
+        "Full": {
+          "count": 255,
+          "mean_cosine": 1.0,
+          "min_cosine": 1.0,
+          "max_cosine": 1.0
+        },
+        "Partial": {
+          "count": 255,
+          "mean_cosine": 0.86,
+          "min_cosine": 0.4811,
+          "max_cosine": 0.9673
+        },
+        "Low": {
+          "count": 255,
+          "mean_cosine": 0.1435,
+          "min_cosine": -0.1026,
+          "max_cosine": 0.5763
+        }
+      }
+    },
+    "test_metrics_val_calibrated": {
+      "full_threshold": 0.97,
+      "partial_threshold": 0.55,
+      "n_pairs": 765,
+      "pearson_r": 0.9793,
+      "spearman_r": 0.9608,
+      "mae": 5.566,
+      "band_accuracy": 0.9974,
+      "confusion_matrix_labels": [
+        "Low",
+        "Partial",
+        "Full"
+      ],
+      "confusion_matrix": [
+        [
+          254,
+          1,
+          0
+        ],
+        [
+          1,
+          254,
+          0
+        ],
+        [
+          0,
+          0,
+          255
+        ]
+      ],
+      "per_band_metrics": {
+        "Low": {
+          "precision": 0.9961,
+          "recall": 0.9961,
+          "f1": 0.9961,
+          "support": 255
+        },
+        "Partial": {
+          "precision": 0.9961,
+          "recall": 0.9961,
+          "f1": 0.9961,
+          "support": 255
+        },
+        "Full": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 255
+        }
+      },
       "cosine_stats_by_band": {
         "Full": {
           "count": 255,
@@ -297,7 +817,8 @@
     "human_validation": {
       "status": "human-graded validation pending",
       "dataset_present": false
-    }
+    },
+    "disclosure": "Sanity check (synthetic pairs) using constructed ideal_answer clauses on val/test splits. Not a substitute for real human-graded student validation."
   },
   "phase4_model_building": {
     "seed": 42,
@@ -926,5 +1447,13 @@
       "mmr_pairwise_sim_std": 0.0203,
       "redundancy_reduction_vs_topk_pct": 54.84
     }
+  },
+  "real_human_evaluator_validation": {
+    "status": "pending_manual_dataset",
+    "expected_paths": [
+      "data\\external\\mohler_2011.csv",
+      "data\\external\\asap_sas.csv",
+      "ml\\datasets\\external\\graded_answers.csv"
+    ]
   }
 }
