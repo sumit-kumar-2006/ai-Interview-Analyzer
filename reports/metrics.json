@@ -298,5 +298,315 @@
       "status": "human-graded validation pending",
       "dataset_present": false
     }
+  },
+  "phase4_model_building": {
+    "seed": 42,
+    "split_sizes": {
+      "train": 1247,
+      "val": 266,
+      "test": 255
+    },
+    "class_order": [
+      "easy",
+      "medium",
+      "hard"
+    ],
+    "best_model_by_val_macro_f1": "Logistic Regression",
+    "best_model_bootstrap_95ci_test": {
+      "accuracy_95ci": [
+        0.8471,
+        0.9255
+      ],
+      "macro_f1_95ci": [
+        0.7236,
+        0.8938
+      ]
+    },
+    "models": [
+      {
+        "model": "Majority Baseline",
+        "best_params": "{}",
+        "cv_f1_mean": null,
+        "cv_f1_std": null,
+        "train_accuracy": 0.5501,
+        "val_accuracy": 0.5414,
+        "val_macro_f1": 0.2341,
+        "test_accuracy": 0.5412,
+        "test_precision_macro": 0.1804,
+        "test_recall_macro": 0.3333,
+        "test_macro_f1": 0.2341,
+        "test_macro_roc_auc": null,
+        "fit_seconds": 0.021,
+        "is_selected_by_val_f1": false
+      },
+      {
+        "model": "Logistic Regression",
+        "best_params": "{\"clf__C\": 4.0}",
+        "cv_f1_mean": 0.7401,
+        "cv_f1_std": 0.0351,
+        "train_accuracy": 0.9984,
+        "val_accuracy": 0.8496,
+        "val_macro_f1": 0.7611,
+        "test_accuracy": 0.8863,
+        "test_precision_macro": 0.8877,
+        "test_recall_macro": 0.7828,
+        "test_macro_f1": 0.8203,
+        "test_macro_roc_auc": 0.964,
+        "fit_seconds": 12.14,
+        "is_selected_by_val_f1": true
+      },
+      {
+        "model": "Linear SVM (SVC)",
+        "best_params": "{\"clf__C\": 2.0}",
+        "cv_f1_mean": 0.722,
+        "cv_f1_std": 0.022,
+        "train_accuracy": 0.9992,
+        "val_accuracy": 0.8496,
+        "val_macro_f1": 0.7329,
+        "test_accuracy": 0.8588,
+        "test_precision_macro": 0.8589,
+        "test_recall_macro": 0.7246,
+        "test_macro_f1": 0.7639,
+        "test_macro_roc_auc": 0.9625,
+        "fit_seconds": 0.333,
+        "is_selected_by_val_f1": false
+      },
+      {
+        "model": "Multinomial Naive Bayes",
+        "best_params": "{\"clf__alpha\": 0.1}",
+        "cv_f1_mean": 0.5879,
+        "cv_f1_std": 0.0533,
+        "train_accuracy": 0.9912,
+        "val_accuracy": 0.7857,
+        "val_macro_f1": 0.6525,
+        "test_accuracy": 0.7882,
+        "test_precision_macro": 0.8589,
+        "test_recall_macro": 0.5855,
+        "test_macro_f1": 0.5816,
+        "test_macro_roc_auc": 0.9282,
+        "fit_seconds": 0.283,
+        "is_selected_by_val_f1": false
+      },
+      {
+        "model": "KNN (Cosine)",
+        "best_params": "{\"clf__n_neighbors\": 5}",
+        "cv_f1_mean": 0.6537,
+        "cv_f1_std": 0.0345,
+        "train_accuracy": 0.8677,
+        "val_accuracy": 0.7632,
+        "val_macro_f1": 0.6534,
+        "test_accuracy": 0.7804,
+        "test_precision_macro": 0.721,
+        "test_recall_macro": 0.6109,
+        "test_macro_f1": 0.6323,
+        "test_macro_roc_auc": 0.8701,
+        "fit_seconds": 0.458,
+        "is_selected_by_val_f1": false
+      },
+      {
+        "model": "Decision Tree",
+        "best_params": "{\"clf__max_depth\": 40, \"clf__min_samples_leaf\": 1}",
+        "cv_f1_mean": 0.7003,
+        "cv_f1_std": 0.0283,
+        "train_accuracy": 0.9976,
+        "val_accuracy": 0.797,
+        "val_macro_f1": 0.6738,
+        "test_accuracy": 0.8392,
+        "test_precision_macro": 0.7362,
+        "test_recall_macro": 0.8055,
+        "test_macro_f1": 0.7559,
+        "test_macro_roc_auc": 0.8512,
+        "fit_seconds": 1.167,
+        "is_selected_by_val_f1": false
+      }
+    ],
+    "lr_top15_terms_per_class": {
+      "easy": [
+        {
+          "term": "what does",
+          "coef": 2.7082
+        },
+        {
+          "term": "api",
+          "coef": 2.6272
+        },
+        {
+          "term": "function",
+          "coef": 2.5166
+        },
+        {
+          "term": "css",
+          "coef": 2.4424
+        },
+        {
+          "term": "process",
+          "coef": 2.3636
+        },
+        {
+          "term": "when",
+          "coef": 2.356
+        },
+        {
+          "term": "python",
+          "coef": 2.2572
+        },
+        {
+          "term": "object",
+          "coef": 2.1587
+        },
+        {
+          "term": "define",
+          "coef": 2.0495
+        },
+        {
+          "term": "why",
+          "coef": 2.0208
+        },
+        {
+          "term": "is object",
+          "coef": 1.7972
+        },
+        {
+          "term": "an",
+          "coef": 1.7538
+        },
+        {
+          "term": "in python",
+          "coef": 1.7248
+        },
+        {
+          "term": "is dns",
+          "coef": 1.7195
+        },
+        {
+          "term": "when is",
+          "coef": 1.6856
+        }
+      ],
+      "medium": [
+        {
+          "term": "explain",
+          "coef": 2.4696
+        },
+        {
+          "term": "describe",
+          "coef": 1.8408
+        },
+        {
+          "term": "is it",
+          "coef": 1.5994
+        },
+        {
+          "term": "what is",
+          "coef": 1.3878
+        },
+        {
+          "term": "how does",
+          "coef": 1.291
+        },
+        {
+          "term": "is security",
+          "coef": 1.0642
+        },
+        {
+          "term": "role of",
+          "coef": 1.0229
+        },
+        {
+          "term": "the role",
+          "coef": 1.0229
+        },
+        {
+          "term": "system",
+          "coef": 0.9049
+        },
+        {
+          "term": "and why",
+          "coef": 0.8867
+        },
+        {
+          "term": "is",
+          "coef": 0.8564
+        },
+        {
+          "term": "policy",
+          "coef": 0.8448
+        },
+        {
+          "term": "the concept",
+          "coef": 0.817
+        },
+        {
+          "term": "concept",
+          "coef": 0.817
+        },
+        {
+          "term": "concept of",
+          "coef": 0.817
+        }
+      ],
+      "hard": [
+        {
+          "term": "and",
+          "coef": 5.8005
+        },
+        {
+          "term": "purpose",
+          "coef": 3.9604
+        },
+        {
+          "term": "the purpose",
+          "coef": 3.9604
+        },
+        {
+          "term": "purpose of",
+          "coef": 3.9604
+        },
+        {
+          "term": "difference",
+          "coef": 2.8617
+        },
+        {
+          "term": "difference between",
+          "coef": 2.8617
+        },
+        {
+          "term": "the difference",
+          "coef": 2.8258
+        },
+        {
+          "term": "between",
+          "coef": 2.7224
+        },
+        {
+          "term": "distributed",
+          "coef": 2.681
+        },
+        {
+          "term": "of",
+          "coef": 2.0735
+        },
+        {
+          "term": "segmentation",
+          "coef": 1.9788
+        },
+        {
+          "term": "the",
+          "coef": 1.9
+        },
+        {
+          "term": "vs",
+          "coef": 1.893
+        },
+        {
+          "term": "data",
+          "coef": 1.8713
+        },
+        {
+          "term": "compare",
+          "coef": 1.8699
+        }
+      ]
+    }
   }
 }

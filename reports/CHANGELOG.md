@@ -14,3 +14,8 @@
 ## Phase 3: Human-Labeled Gold Set Scaffolding
 - **Stratified 150-Question Gold Sample (`scripts/sample_gold_set.py` -> `data/gold/gold_to_label.csv`):** Sampled 150 questions stratified by `domain_category` and `weak_difficulty` (`seed=42`), leaving `labeler1` and `labeler2` empty.
 - **Gold Evaluation Script (`scripts/gold_eval.py`):** Computes inter-annotator Cohen's kappa, resolves disagreements (`labeler1` or `third_label`), evaluates heuristic vs gold and `difficulty_classifier.joblib` vs gold (accuracy, macro-F1, confusion matrices, 95% bootstrap CI), and saves to `reports/metrics.json` and `reports/figures/gold_confusion_matrices.png` (300 DPI).
+
+## Phase 4: Multi-Model Syllabus Training, Tuning & Selection
+- **5-Algorithm + Baseline Comparison (`scripts/phase4_train_and_compare.py`):** Trained and tuned Logistic Regression, Linear SVM (SVC), Multinomial Naive Bayes, KNN (Cosine), and Decision Tree via 5-fold StratifiedKFold `GridSearchCV` (scored on `f1_macro`, `seed=42`) alongside Majority Baseline on the exact `1,247 / 266 / 255` splits.
+- **Validation-Based Model Selection (`docs/model_selection.md`):** Selected `Logistic Regression (C=4.0, class_weight='balanced')` strictly by validation Macro-F1 (`0.7611`) and updated `models/difficulty_classifier.joblib`. Test metrics (`n=255`): accuracy `0.8863` (95% CI `[0.8471, 0.9255]`), macro-F1 `0.8203` (95% CI `[0.7236, 0.8938]`), macro ROC-AUC `0.9640`.
+- **300-DPI Figures & CSV:** Saved `reports/model_comparison.csv` and 6 figures in `reports/figures/` (`model_comparison.png`, `confusion_matrices_all_models.png`, `roc_curves_difficulty.png`, `hyperparameter_heatmap.png`, `feature_importance_lr.png`, `learning_curve_best_model.png`), and updated `reports/metrics.json`.
