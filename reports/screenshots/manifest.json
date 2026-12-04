@@ -1,0 +1,34 @@
+{
+  "captured_at": "2026-12-04T22:44:49.377407",
+  "viewport": "1440x900",
+  "screenshots": [
+    {
+      "file": "fig_8_2.png",
+      "title": "Technical Interview Setup Screen"
+    },
+    {
+      "file": "fig_8_3.png",
+      "title": "Microphone & Camera Hardware Check"
+    },
+    {
+      "file": "fig_8_4.png",
+      "title": "Live Practice & Sentence Transformer Evaluation"
+    },
+    {
+      "file": "fig_8_5.png",
+      "title": "Admin Overview Dashboard (Live DB Stats)"
+    },
+    {
+      "file": "fig_8_6.png",
+      "title": "Admin Question Bank (1,768 Active Technical Questions)"
+    },
+    {
+      "file": "fig_8_7.png",
+      "title": "Admin Interview Records (Real Sessions Only)"
+    },
+    {
+      "file": "fig_8_8.png",
+      "title": "Admin ML Models & System Health (Logistic Regression Only)"
+    }
+  ]
+}
