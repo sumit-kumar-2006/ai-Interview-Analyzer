@@ -1,0 +1,79 @@
+# Classical Heuristic Answer Evaluation Weights Configuration
+# Used for deterministic classical scoring (0-100) cleanly labeled "heuristic score".
+
+sentence_transformer:
+  model_name: "all-MiniLM-L6-v2"
+  full_threshold: 0.85
+  partial_threshold: 0.60
+
+heuristic_scoring:
+  technical_weights:
+    tfidf_similarity: 0.35
+    keyword_coverage: 0.40
+    length_completeness: 0.25
+
+  behavioral_weights:
+    tfidf_similarity: 0.25
+    keyword_coverage: 0.25
+    length_completeness: 0.20
+    star_structure: 0.30
+
+  non_answer_thresholds:
+    min_words_nonzero: 3
+    min_tfidf_relevance: 0.05
+    min_keyword_coverage: 0.05
+
+  length_bounds:
+    ideal_min_ratio: 0.35
+    ideal_max_ratio: 2.20
+    over_padded_ratio: 3.50
+
+  star_keywords:
+    situation:
+      - "when"
+      - "during"
+      - "project"
+      - "team"
+      - "at work"
+      - "in my previous"
+      - "situation"
+      - "context"
+      - "deadline"
+      - "client"
+    task:
+      - "responsible"
+      - "task"
+      - "goal"
+      - "needed to"
+      - "my role"
+      - "assigned"
+      - "objective"
+      - "challenge"
+    action:
+      - "i implemented"
+      - "i built"
+      - "i refactored"
+      - "i coordinated"
+      - "i analyzed"
+      - "i decided"
+      - "i spoke"
+      - "i created"
+      - "i resolved"
+      - "i tested"
+      - "i proposed"
+      - "steps"
+      - "took initiative"
+      - "collaborated"
+    result:
+      - "result"
+      - "outcome"
+      - "improved"
+      - "reduced"
+      - "increased"
+      - "saved"
+      - "delivered"
+      - "learned"
+      - "percent"
+      - "%"
+      - "successfully"
+      - "on time"

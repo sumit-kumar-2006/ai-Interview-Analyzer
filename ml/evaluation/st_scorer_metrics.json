@@ -14,11 +14,11 @@
     {
       "full_threshold": 0.85,
       "partial_threshold": 0.6,
-      "n_pairs": 798,
-      "pearson_r": 0.9569,
-      "spearman_r": 0.9608,
-      "mae": 8.692,
-      "band_accuracy": 0.7807,
+      "n_pairs": 1254,
+      "pearson_r": 0.9416,
+      "spearman_r": 0.9378,
+      "mae": 11.1427,
+      "band_accuracy": 0.7026,
       "confusion_matrix_labels": [
         "Low",
         "Partial",
@@ -26,70 +26,70 @@
       ],
       "confusion_matrix": [
         [
-          266,
+          418,
           0,
           0
         ],
         [
-          2,
-          91,
-          173
+          1,
+          45,
+          372
         ],
         [
           0,
           0,
-          266
+          418
         ]
       ],
       "per_band_metrics": {
         "Low": {
-          "precision": 0.9925,
+          "precision": 0.9976,
           "recall": 1.0,
-          "f1": 0.9963,
-          "support": 266
+          "f1": 0.9988,
+          "support": 418
         },
         "Partial": {
           "precision": 1.0,
-          "recall": 0.3421,
-          "f1": 0.5098,
-          "support": 266
+          "recall": 0.1077,
+          "f1": 0.1944,
+          "support": 418
         },
         "Full": {
-          "precision": 0.6059,
+          "precision": 0.5291,
           "recall": 1.0,
-          "f1": 0.7546,
-          "support": 266
+          "f1": 0.6921,
+          "support": 418
         }
       },
       "cosine_stats_by_band": {
         "Full": {
-          "count": 266,
+          "count": 418,
           "mean_cosine": 1.0,
           "min_cosine": 1.0,
           "max_cosine": 1.0
         },
         "Partial": {
-          "count": 266,
-          "mean_cosine": 0.8581,
-          "min_cosine": 0.5744,
-          "max_cosine": 0.9706
+          "count": 418,
+          "mean_cosine": 0.9175,
+          "min_cosine": 0.516,
+          "max_cosine": 1.0
         },
         "Low": {
-          "count": 266,
-          "mean_cosine": 0.1353,
-          "min_cosine": -0.0901,
-          "max_cosine": 0.5098
+          "count": 418,
+          "mean_cosine": 0.1013,
+          "min_cosine": -0.1199,
+          "max_cosine": 0.4955
         }
       }
     },
     {
       "full_threshold": 0.9,
       "partial_threshold": 0.55,
-      "n_pairs": 798,
-      "pearson_r": 0.9668,
-      "spearman_r": 0.9608,
-      "mae": 7.3986,
-      "band_accuracy": 0.8922,
+      "n_pairs": 1254,
+      "pearson_r": 0.9488,
+      "spearman_r": 0.9378,
+      "mae": 10.0329,
+      "band_accuracy": 0.7695,
       "confusion_matrix_labels": [
         "Low",
         "Partial",
@@ -97,70 +97,70 @@
       ],
       "confusion_matrix": [
         [
-          266,
+          418,
           0,
           0
         ],
         [
-          0,
-          180,
-          86
+          1,
+          129,
+          288
         ],
         [
           0,
           0,
-          266
+          418
         ]
       ],
       "per_band_metrics": {
         "Low": {
-          "precision": 1.0,
+          "precision": 0.9976,
           "recall": 1.0,
-          "f1": 1.0,
-          "support": 266
+          "f1": 0.9988,
+          "support": 418
         },
         "Partial": {
           "precision": 1.0,
-          "recall": 0.6767,
-          "f1": 0.8072,
-          "support": 266
+          "recall": 0.3086,
+          "f1": 0.4717,
+          "support": 418
         },
         "Full": {
-          "precision": 0.7557,
+          "precision": 0.5921,
           "recall": 1.0,
-          "f1": 0.8608,
-          "support": 266
+          "f1": 0.7438,
+          "support": 418
         }
       },
       "cosine_stats_by_band": {
         "Full": {
-          "count": 266,
+          "count": 418,
           "mean_cosine": 1.0,
           "min_cosine": 1.0,
           "max_cosine": 1.0
         },
         "Partial": {
-          "count": 266,
-          "mean_cosine": 0.8581,
-          "min_cosine": 0.5744,
-          "max_cosine": 0.9706
+          "count": 418,
+          "mean_cosine": 0.9175,
+          "min_cosine": 0.516,
+          "max_cosine": 1.0
         },
         "Low": {
-          "count": 266,
-          "mean_cosine": 0.1353,
-          "min_cosine": -0.0901,
-          "max_cosine": 0.5098
+          "count": 418,
+          "mean_cosine": 0.1013,
+          "min_cosine": -0.1199,
+          "max_cosine": 0.4955
         }
       }
     },
     {
       "full_threshold": 0.92,
       "partial_threshold": 0.55,
-      "n_pairs": 798,
-      "pearson_r": 0.9714,
-      "spearman_r": 0.9608,
-      "mae": 6.7925,
-      "band_accuracy": 0.9373,
+      "n_pairs": 1254,
+      "pearson_r": 0.9532,
+      "spearman_r": 0.9378,
+      "mae": 9.4317,
+      "band_accuracy": 0.8158,
       "confusion_matrix_labels": [
         "Low",
         "Partial",
@@ -168,70 +168,70 @@
       ],
       "confusion_matrix": [
         [
-          266,
+          418,
           0,
           0
         ],
         [
-          0,
-          216,
-          50
+          1,
+          187,
+          230
         ],
         [
           0,
           0,
-          266
+          418
         ]
       ],
       "per_band_metrics": {
         "Low": {
-          "precision": 1.0,
+          "precision": 0.9976,
           "recall": 1.0,
-          "f1": 1.0,
-          "support": 266
+          "f1": 0.9988,
+          "support": 418
         },
         "Partial": {
           "precision": 1.0,
-          "recall": 0.812,
-          "f1": 0.8963,
-          "support": 266
+          "recall": 0.4474,
+          "f1": 0.6182,
+          "support": 418
         },
         "Full": {
-          "precision": 0.8418,
+          "precision": 0.6451,
           "recall": 1.0,
-          "f1": 0.9141,
-          "support": 266
+          "f1": 0.7842,
+          "support": 418
         }
       },
       "cosine_stats_by_band": {
         "Full": {
-          "count": 266,
+          "count": 418,
           "mean_cosine": 1.0,
           "min_cosine": 1.0,
           "max_cosine": 1.0
         },
         "Partial": {
-          "count": 266,
-          "mean_cosine": 0.8581,
-          "min_cosine": 0.5744,
-          "max_cosine": 0.9706
+          "count": 418,
+          "mean_cosine": 0.9175,
+          "min_cosine": 0.516,
+          "max_cosine": 1.0
         },
         "Low": {
-          "count": 266,
-          "mean_cosine": 0.1353,
-          "min_cosine": -0.0901,
-          "max_cosine": 0.5098
+          "count": 418,
+          "mean_cosine": 0.1013,
+          "min_cosine": -0.1199,
+          "max_cosine": 0.4955
         }
       }
     },
     {
       "full_threshold": 0.95,
       "partial_threshold": 0.55,
-      "n_pairs": 798,
-      "pearson_r": 0.9771,
-      "spearman_r": 0.9608,
-      "mae": 5.9882,
-      "band_accuracy": 0.9875,
+      "n_pairs": 1254,
+      "pearson_r": 0.96,
+      "spearman_r": 0.9378,
+      "mae": 8.4692,
+      "band_accuracy": 0.9075,
       "confusion_matrix_labels": [
         "Low",
         "Partial",
@@ -239,70 +239,70 @@
       ],
       "confusion_matrix": [
         [
-          266,
+          418,
           0,
           0
         ],
         [
-          0,
-          256,
-          10
+          1,
+          302,
+          115
         ],
         [
           0,
           0,
-          266
+          418
         ]
       ],
       "per_band_metrics": {
         "Low": {
-          "precision": 1.0,
+          "precision": 0.9976,
           "recall": 1.0,
-          "f1": 1.0,
-          "support": 266
+          "f1": 0.9988,
+          "support": 418
         },
         "Partial": {
           "precision": 1.0,
-          "recall": 0.9624,
-          "f1": 0.9808,
-          "support": 266
+          "recall": 0.7225,
+          "f1": 0.8389,
+          "support": 418
         },
         "Full": {
-          "precision": 0.9638,
+          "precision": 0.7842,
           "recall": 1.0,
-          "f1": 0.9815,
-          "support": 266
+          "f1": 0.8791,
+          "support": 418
         }
       },
       "cosine_stats_by_band": {
         "Full": {
-          "count": 266,
+          "count": 418,
           "mean_cosine": 1.0,
           "min_cosine": 1.0,
           "max_cosine": 1.0
         },
         "Partial": {
-          "count": 266,
-          "mean_cosine": 0.8581,
-          "min_cosine": 0.5744,
-          "max_cosine": 0.9706
+          "count": 418,
+          "mean_cosine": 0.9175,
+          "min_cosine": 0.516,
+          "max_cosine": 1.0
         },
         "Low": {
-          "count": 266,
-          "mean_cosine": 0.1353,
-          "min_cosine": -0.0901,
-          "max_cosine": 0.5098
+          "count": 418,
+          "mean_cosine": 0.1013,
+          "min_cosine": -0.1199,
+          "max_cosine": 0.4955
         }
       }
     },
     {
       "full_threshold": 0.97,
       "partial_threshold": 0.55,
-      "n_pairs": 798,
-      "pearson_r": 0.9796,
-      "spearman_r": 0.9608,
-      "mae": 5.5752,
-      "band_accuracy": 0.9987,
+      "n_pairs": 1254,
+      "pearson_r": 0.9635,
+      "spearman_r": 0.9378,
+      "mae": 7.9374,
+      "band_accuracy": 0.9402,
       "confusion_matrix_labels": [
         "Low",
         "Partial",
@@ -310,59 +310,59 @@
       ],
       "confusion_matrix": [
         [
-          266,
+          418,
           0,
           0
         ],
         [
-          0,
-          265,
-          1
+          1,
+          343,
+          74
         ],
         [
           0,
           0,
-          266
+          418
         ]
       ],
       "per_band_metrics": {
         "Low": {
-          "precision": 1.0,
+          "precision": 0.9976,
           "recall": 1.0,
-          "f1": 1.0,
-          "support": 266
+          "f1": 0.9988,
+          "support": 418
         },
         "Partial": {
           "precision": 1.0,
-          "recall": 0.9962,
-          "f1": 0.9981,
-          "support": 266
+          "recall": 0.8206,
+          "f1": 0.9014,
+          "support": 418
         },
         "Full": {
-          "precision": 0.9963,
+          "precision": 0.8496,
           "recall": 1.0,
-          "f1": 0.9981,
-          "support": 266
+          "f1": 0.9187,
+          "support": 418
         }
       },
       "cosine_stats_by_band": {
         "Full": {
-          "count": 266,
+          "count": 418,
           "mean_cosine": 1.0,
           "min_cosine": 1.0,
           "max_cosine": 1.0
         },
         "Partial": {
-          "count": 266,
-          "mean_cosine": 0.8581,
-          "min_cosine": 0.5744,
-          "max_cosine": 0.9706
+          "count": 418,
+          "mean_cosine": 0.9175,
+          "min_cosine": 0.516,
+          "max_cosine": 1.0
         },
         "Low": {
-          "count": 266,
-          "mean_cosine": 0.1353,
-          "min_cosine": -0.0901,
-          "max_cosine": 0.5098
+          "count": 418,
+          "mean_cosine": 0.1013,
+          "min_cosine": -0.1199,
+          "max_cosine": 0.4955
         }
       }
     }
@@ -370,11 +370,11 @@
   "val_metrics": {
     "full_threshold": 0.85,
     "partial_threshold": 0.6,
-    "n_pairs": 798,
-    "pearson_r": 0.9569,
-    "spearman_r": 0.9608,
-    "mae": 8.692,
-    "band_accuracy": 0.7807,
+    "n_pairs": 1254,
+    "pearson_r": 0.9416,
+    "spearman_r": 0.9378,
+    "mae": 11.1427,
+    "band_accuracy": 0.7026,
     "confusion_matrix_labels": [
       "Low",
       "Partial",
@@ -382,70 +382,70 @@
     ],
     "confusion_matrix": [
       [
-        266,
+        418,
         0,
         0
       ],
       [
-        2,
-        91,
-        173
+        1,
+        45,
+        372
       ],
       [
         0,
         0,
-        266
+        418
       ]
     ],
     "per_band_metrics": {
       "Low": {
-        "precision": 0.9925,
+        "precision": 0.9976,
         "recall": 1.0,
-        "f1": 0.9963,
-        "support": 266
+        "f1": 0.9988,
+        "support": 418
       },
       "Partial": {
         "precision": 1.0,
-        "recall": 0.3421,
-        "f1": 0.5098,
-        "support": 266
+        "recall": 0.1077,
+        "f1": 0.1944,
+        "support": 418
       },
       "Full": {
-        "precision": 0.6059,
+        "precision": 0.5291,
         "recall": 1.0,
-        "f1": 0.7546,
-        "support": 266
+        "f1": 0.6921,
+        "support": 418
       }
     },
     "cosine_stats_by_band": {
       "Full": {
-        "count": 266,
+        "count": 418,
         "mean_cosine": 1.0,
         "min_cosine": 1.0,
         "max_cosine": 1.0
       },
       "Partial": {
-        "count": 266,
-        "mean_cosine": 0.8581,
-        "min_cosine": 0.5744,
-        "max_cosine": 0.9706
+        "count": 418,
+        "mean_cosine": 0.9175,
+        "min_cosine": 0.516,
+        "max_cosine": 1.0
       },
       "Low": {
-        "count": 266,
-        "mean_cosine": 0.1353,
-        "min_cosine": -0.0901,
-        "max_cosine": 0.5098
+        "count": 418,
+        "mean_cosine": 0.1013,
+        "min_cosine": -0.1199,
+        "max_cosine": 0.4955
       }
     }
   },
   "test_metrics": {
     "full_threshold": 0.85,
     "partial_threshold": 0.6,
-    "n_pairs": 765,
-    "pearson_r": 0.9568,
-    "spearman_r": 0.9608,
-    "mae": 8.6726,
-    "band_accuracy": 0.7804,
+    "n_pairs": 1245,
+    "pearson_r": 0.9395,
+    "spearman_r": 0.9343,
+    "mae": 11.2887,
+    "band_accuracy": 0.6964,
     "confusion_matrix_labels": [
       "Low",
       "Partial",
@@ -453,70 +453,70 @@
     ],
     "confusion_matrix": [
       [
-        255,
+        415,
         0,
         0
       ],
       [
-        2,
-        87,
-        166
+        1,
+        37,
+        377
       ],
       [
         0,
         0,
-        255
+        415
       ]
     ],
     "per_band_metrics": {
       "Low": {
-        "precision": 0.9922,
+        "precision": 0.9976,
         "recall": 1.0,
-        "f1": 0.9961,
-        "support": 255
+        "f1": 0.9988,
+        "support": 415
       },
       "Partial": {
         "precision": 1.0,
-        "recall": 0.3412,
-        "f1": 0.5088,
-        "support": 255
+        "recall": 0.0892,
+        "f1": 0.1637,
+        "support": 415
       },
       "Full": {
-        "precision": 0.6057,
+        "precision": 0.524,
         "recall": 1.0,
-        "f1": 0.7544,
-        "support": 255
+        "f1": 0.6877,
+        "support": 415
       }
     },
     "cosine_stats_by_band": {
       "Full": {
-        "count": 255,
+        "count": 415,
         "mean_cosine": 1.0,
         "min_cosine": 1.0,
         "max_cosine": 1.0
       },
       "Partial": {
-        "count": 255,
-        "mean_cosine": 0.86,
-        "min_cosine": 0.4811,
-        "max_cosine": 0.9673
+        "count": 415,
+        "mean_cosine": 0.927,
+        "min_cosine": 0.5594,
+        "max_cosine": 1.0
       },
       "Low": {
-        "count": 255,
-        "mean_cosine": 0.1435,
-        "min_cosine": -0.1026,
-        "max_cosine": 0.5763
+        "count": 415,
+        "mean_cosine": 0.1101,
+        "min_cosine": -0.1172,
+        "max_cosine": 0.4752
       }
     }
   },
   "test_metrics_val_calibrated": {
     "full_threshold": 0.97,
     "partial_threshold": 0.55,
-    "n_pairs": 765,
-    "pearson_r": 0.9793,
-    "spearman_r": 0.9608,
-    "mae": 5.566,
-    "band_accuracy": 0.9974,
+    "n_pairs": 1245,
+    "pearson_r": 0.9613,
+    "spearman_r": 0.9343,
+    "mae": 8.1602,
+    "band_accuracy": 0.9221,
     "confusion_matrix_labels": [
       "Low",
       "Partial",
@@ -524,59 +524,59 @@
     ],
     "confusion_matrix": [
       [
-        254,
-        1,
-        0
-      ],
-      [
-        1,
-        254,
+        415,
+        0,
         0
       ],
       [
         0,
+        318,
+        97
+      ],
+      [
         0,
-        255
+        0,
+        415
       ]
     ],
     "per_band_metrics": {
       "Low": {
-        "precision": 0.9961,
-        "recall": 0.9961,
-        "f1": 0.9961,
-        "support": 255
-      },
-      "Partial": {
-        "precision": 0.9961,
-        "recall": 0.9961,
-        "f1": 0.9961,
-        "support": 255
-      },
-      "Full": {
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
-        "support": 255
+        "support": 415
+      },
+      "Partial": {
+        "precision": 1.0,
+        "recall": 0.7663,
+        "f1": 0.8677,
+        "support": 415
+      },
+      "Full": {
+        "precision": 0.8105,
+        "recall": 1.0,
+        "f1": 0.8954,
+        "support": 415
       }
     },
     "cosine_stats_by_band": {
       "Full": {
-        "count": 255,
+        "count": 415,
         "mean_cosine": 1.0,
         "min_cosine": 1.0,
         "max_cosine": 1.0
       },
       "Partial": {
-        "count": 255,
-        "mean_cosine": 0.86,
-        "min_cosine": 0.4811,
-        "max_cosine": 0.9673
+        "count": 415,
+        "mean_cosine": 0.927,
+        "min_cosine": 0.5594,
+        "max_cosine": 1.0
       },
       "Low": {
-        "count": 255,
-        "mean_cosine": 0.1435,
-        "min_cosine": -0.1026,
-        "max_cosine": 0.5763
+        "count": 415,
+        "mean_cosine": 0.1101,
+        "min_cosine": -0.1172,
+        "max_cosine": 0.4752
       }
     }
   },

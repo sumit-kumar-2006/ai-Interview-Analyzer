@@ -37,6 +37,8 @@ def create_interview(
         parsed_resume=parsed_res,
         target_role=interview_data.target_role or (user_prof.target_role if user_prof else "Software Engineer"),
         experience_level=interview_data.experience_level or (user_prof.experience_type if user_prof else "Mid Level"),
+        interview_type=interview_data.interview_type,
+        difficulty=interview_data.difficulty,
         completed_at=interview_data.completed_at or datetime.utcnow(),
         duration_seconds=interview_data.duration_seconds,
         overall_score=interview_data.overall_score,
@@ -48,14 +50,19 @@ def create_interview(
     db.add(db_interview)
     db.flush()
 
+    missing_ref_questions = {
+        q_data.question for q_data in interview_data.question_results
+        if not q_data.reference_answer or not q_data.reference_answer.strip()
+    }
+    ref_lookup = {}
+    if missing_ref_questions:
+        matched_rows = db.query(Question).filter(Question.question_text.in_(list(missing_ref_questions))).all()
+        ref_lookup = {m.question_text: m.reference_answer for m in matched_rows if m.reference_answer}
+
     for q_data in interview_data.question_results:
         ref_ans = q_data.reference_answer
         if not ref_ans or not ref_ans.strip():
-            matching_q = db.query(Question).filter(
-                Question.question_text == q_data.question
-            ).first()
-            if matching_q and matching_q.reference_answer:
-                ref_ans = matching_q.reference_answer
+            ref_ans = ref_lookup.get(q_data.question, ref_ans)
 
         db_question = QuestionResult(
             interview_id=db_interview.id,

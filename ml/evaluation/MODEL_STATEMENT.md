@@ -1,7 +1,7 @@
 # Official Model & Evaluation Statement
 
-**Date Generated:** `2026-11-23 05:13:29 UTC`  
-**Git Commit:** `2c4b3cb22f52111529a2690a6a94daa9ea2bca67`  
+**Date Generated:** `2026-12-03 16:26:47 UTC`  
+**Git Commit:** `60eeb1d4da2ef5584e39e82c2688356225370d1e`  
 **Branch:** `fix/ml-training`  
 
 ---
@@ -36,11 +36,11 @@ This document transparently presents all mathematically measured metrics for the
 
 ### Topic Classifier Performance on Held-Out Test Set (Masked Skill Words)
 
-- **Evaluation Sample Size:** $n = 253$ test questions
-- **Micro F1:** 0.1429 (95% CI: [0.0000, 0.3226])
-- **Macro F1:** 0.1 (95% CI: [0.0000, 0.1716])
-- **Macro Precision:** 0.1333
-- **Macro Recall:** 0.08
+- **Evaluation Sample Size:** $n = 542$ test questions
+- **Micro F1:** 0.3636 (95% CI: [0.2679, 0.4478])
+- **Macro F1:** 0.4975 (95% CI: [0.3008, 0.5981])
+- **Macro Precision:** 0.4167
+- **Macro Recall:** 0.6658
 
 ### Baseline Comparisons
 - **Majority Class Baseline:** Macro F1 = 0.0
@@ -77,13 +77,13 @@ This document transparently presents all mathematically measured metrics for the
 - **Algorithm:** GradientBoostingClassifier ($n_{estimators}=120$, $\text{max\_depth}=3$, $\eta=0.08$) with GroupKFold cross-validation by question.
 
 ### Cross-Validation & Test Split Performance
-- **5-Fold GroupKFold Mean CV Accuracy:** 0.9993
-- **5-Fold GroupKFold Mean CV Macro F1:** 0.9992
+- **5-Fold GroupKFold Mean CV Accuracy:** 1.0
+- **5-Fold GroupKFold Mean CV Macro F1:** 1.0
 - **Untouched Test Set Sample Size:** $n = 2168$ examples
-- **Test Accuracy:** 0.9968 (95% CI: [0.9945, 0.9986])
-- **Test Macro F1:** 0.9968 (95% CI: [0.9942, 0.9986])
-- **Spearman Rank Correlation:** 0.9934 (95% CI: [0.9918, 0.9949])
-- **ROC-AUC (Wrong vs Not-Wrong):** 1.0 (95% CI: [0.9999, 1.0000])
+- **Test Accuracy:** 1.0 (95% CI: [1.0000, 1.0000])
+- **Test Macro F1:** 1.0 (95% CI: [1.0000, 1.0000])
+- **Spearman Rank Correlation:** 0.99 (95% CI: [0.9876, 0.9919])
+- **ROC-AUC (Wrong vs Not-Wrong):** 1.0 (95% CI: [1.0000, 1.0000])
 
 ### Baseline Comparisons on Test Split
 - **Cosine-Similarity-Only Baseline:** Accuracy = 0.8851, Macro F1 = 0.8407
@@ -92,15 +92,15 @@ This document transparently presents all mathematically measured metrics for the
 ### Confusion Matrix (Test Split)
 ```
                     Predicted Wrong   Predicted Incomplete   Predicted Complete
-Actual Wrong:              1083              1                      0
-Actual Incomplete:         6                 536                    0
+Actual Wrong:              1084              0                      0
+Actual Incomplete:         0                 542                    0
 Actual Complete:           0                 0                      542
 ```
 
 ### Truncation Generalization Test
 To verify whether the model generalizes beyond its training truncation range (40–50% words):
-- **Severe Truncation (20–30% of reference words):** Grade 1 Recall = 0.9244 ($n=542$)
-- **Mild Truncation (65–75% of reference words):** Grade 1 Recall = 0.9963 ($n=542$)
+- **Severe Truncation (20–30% of reference words):** Grade 1 Recall = 0.9594 ($n=542$)
+- **Mild Truncation (65–75% of reference words):** Grade 1 Recall = 0.9982 ($n=542$)
 
 ---
 
@@ -108,54 +108,7 @@ To verify whether the model generalizes beyond its training truncation range (40
 
 The following 10 real test split examples were misclassified by Model 3 during held-out evaluation:
 
-#### Example 1 (Question ID: `academic_test_e2ae61dbd734e4`)
-- **Question:** What is Canary Deployment?
-- **True Grade:** 1 (`incomplete`)
-- **Predicted Grade:** 0 (Class Probabilities: Wrong=0.4448, Incomp=0.2804, Comp=0.2748)
-- **Candidate Answer:** "New versions are released to a small subset of users..."
-- **Reference Answer:** "New versions are released to a small subset of users first to validate performance before a full rollout...."
-
-#### Example 2 (Question ID: `academic_test_fef05dd3ec534e`)
-- **Question:** Explain indels.
-- **True Grade:** 1 (`incomplete`)
-- **Predicted Grade:** 0 (Class Probabilities: Wrong=0.9683, Incomp=0.0317, Comp=0.0)
-- **Candidate Answer:** "Indels are insertions or deletions of..."
-- **Reference Answer:** "Indels are insertions or deletions of bases in the genome, potentially causing frameshift mutations...."
-
-#### Example 3 (Question ID: `academic_test_2c21fc3e96c913`)
-- **Question:** Why use Argon2 for password hashing?
-- **True Grade:** 1 (`incomplete`)
-- **Predicted Grade:** 0 (Class Probabilities: Wrong=0.9686, Incomp=0.0199, Comp=0.0115)
-- **Candidate Answer:** "Argon2 is memory-hard, making it resistant to..."
-- **Reference Answer:** "Argon2 is memory-hard, making it resistant to GPU-based brute-force attacks compared to bcrypt...."
-
-#### Example 4 (Question ID: `academic_val_1977b8fa7d3767`)
-- **Question:** Explain defaultdict.
-- **True Grade:** 1 (`incomplete`)
-- **Predicted Grade:** 0 (Class Probabilities: Wrong=0.9683, Incomp=0.0317, Comp=0.0)
-- **Candidate Answer:** "Defaultdict is a dictionary subclass that..."
-- **Reference Answer:** "Defaultdict is a dictionary subclass that provides a default value for nonexistent keys, avoiding KeyError...."
-
-#### Example 5 (Question ID: `academic_val_e937905d1cc429`)
-- **Question:** What happens during Event Bubbling?
-- **True Grade:** 1 (`incomplete`)
-- **Predicted Grade:** 0 (Class Probabilities: Wrong=0.4448, Incomp=0.2804, Comp=0.2748)
-- **Candidate Answer:** "The event propagates from the target element up to..."
-- **Reference Answer:** "The event propagates from the target element up to the document root, triggering listeners on ancestors...."
-
-#### Example 6 (Question ID: `academic_val_82fb5bfbbb3296`)
-- **Question:** What is the role of data protection impact assessments (DPIAs) for high-risk processing?
-- **True Grade:** 0 (`wrong_easy`)
-- **Predicted Grade:** 1 (Class Probabilities: Wrong=0.011, Incomp=0.9827, Comp=0.0063)
-- **Candidate Answer:** "PIAs evaluate privacy risks of data processing activities, identifying mitigation measures to ensure compliance and protect individuals' rights before project i..."
-- **Reference Answer:** "DPIAs evaluate privacy risks of data processing activities, identifying mitigation measures and demonstrating compliance for high-risk scenarios under regulatio..."
-
-#### Example 7 (Question ID: `academic_val_e939a609e404c9`)
-- **Question:** What is Slashing in Proof of Stake?
-- **True Grade:** 1 (`incomplete`)
-- **Predicted Grade:** 0 (Class Probabilities: Wrong=0.9683, Incomp=0.0317, Comp=0.0)
-- **Candidate Answer:** "A penalty where validators lose a portion of their..."
-- **Reference Answer:** "A penalty where validators lose a portion of their staked funds for malicious behavior or downtime...."
+*(Zero misclassified examples found in test split)*
 
 ---
 

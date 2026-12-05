@@ -1,0 +1,22 @@
+{
+  "seed": 42,
+  "raw_original_count": 3170,
+  "near_duplicates_removed": 354,
+  "other_removed": 6,
+  "clean_unique_count": 2810,
+  "splits": {
+    "train": 1977,
+    "val": 418,
+    "test": 415
+  },
+  "source_dataset_counts": {
+    "Vineeshsuiii/Software_Engineering_interview_datasets": 1282,
+    "shimogerald/interview-coach-dataset": 1202,
+    "juasdexter/interview_questions": 326
+  },
+  "max_cross_split_tfidf_cosine_train_fit": {
+    "train_val": 0.8477,
+    "train_test": 0.849,
+    "val_test": 0.847
+  }
+}

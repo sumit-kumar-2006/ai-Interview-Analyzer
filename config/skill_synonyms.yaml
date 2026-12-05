@@ -1,0 +1,170 @@
+# Canonical Skill Synonym Normalization Map (Single Source of Truth)
+# Normalizes resume tokens, DB tags, and dataset skill tags cleanly.
+
+aliases:
+  # Web fundamentals (User-flagged duplicates)
+  html5: "HTML"
+  html 5: "HTML"
+  html: "HTML"
+  css3: "CSS"
+  css 3: "CSS"
+  css: "CSS"
+  scss: "CSS"
+  sass: "CSS"
+
+  # Microsoft / .NET ecosystem
+  asp.net: "ASP.NET"
+  asp net: "ASP.NET"
+  aspnet: "ASP.NET"
+  asp.net core: "ASP.NET"
+  aspnet core: "ASP.NET"
+  ".net": "ASP.NET"
+  dotnet: "ASP.NET"
+  c sharp: "C#"
+  csharp: "C#"
+  "c#": "C#"
+  mssql: "SQL Server"
+  microsoft sql server: "SQL Server"
+
+  # JavaScript & Frontend Frameworks
+  javascript: "JavaScript"
+  js: "JavaScript"
+  ecmascript: "JavaScript"
+  es6: "JavaScript"
+  javascript / web: "JavaScript"
+  typescript: "TypeScript"
+  ts: "TypeScript"
+  react.js: "React"
+  reactjs: "React"
+  react: "React"
+  next.js: "Next.js"
+  nextjs: "Next.js"
+  vue.js: "Vue"
+  vuejs: "Vue"
+  vue: "Vue"
+  angular: "Angular"
+  angularjs: "Angular"
+  node.js: "Node.js"
+  nodejs: "Node.js"
+  express.js: "Express"
+  expressjs: "Express"
+  express: "Express"
+  tailwind css: "Tailwind CSS"
+  tailwindcss: "Tailwind CSS"
+
+  # Python & Backend Frameworks
+  python: "Python"
+  py: "Python"
+  django: "Django"
+  fastapi: "FastAPI"
+  flask: "Flask"
+  php: "PHP"
+  laravel: "Laravel"
+  java: "Java"
+  spring boot: "Spring Boot"
+  springboot: "Spring Boot"
+  golang: "Go"
+  go: "Go"
+  c++: "C++"
+  cpp: "C++"
+  c plus plus: "C++"
+  c++ / systems: "C++"
+
+  # Databases & Storage
+  mysql: "MySQL"
+  postgres: "PostgreSQL"
+  postgresql: "PostgreSQL"
+  oracle: "Oracle"
+  oracle db: "Oracle"
+  mongodb: "MongoDB"
+  mongo: "MongoDB"
+  sqlite: "SQLite"
+  redis: "Redis"
+  sql: "SQL"
+  sql & databases: "SQL & Databases"
+  apache kafka: "Kafka"
+  kafka: "Kafka"
+
+  # Cloud, DevOps & Version Control
+  git: "Git"
+  git version control: "Git"
+  github: "GitHub"
+  gitlab: "GitLab"
+  docker: "Docker"
+  kubernetes: "Kubernetes"
+  k8s: "Kubernetes"
+  docker / kubernetes: "Kubernetes"
+  ci/cd: "CI/CD"
+  cicd: "CI/CD"
+  amazon web services: "AWS"
+  aws: "AWS"
+  microsoft azure: "Azure"
+  azure: "Azure"
+  google cloud: "GCP"
+  gcp: "GCP"
+  linux: "Linux"
+  linux & systems: "Linux"
+
+  # Core CS & OOP
+  oop: "OOP"
+  oops: "OOP"
+  object oriented programming: "OOP"
+  object-oriented programming: "OOP"
+  object oriented: "OOP"
+  dsa: "Data Structures & Algorithms"
+  data structures: "Data Structures & Algorithms"
+  algorithms: "Data Structures & Algorithms"
+  data structures & algorithms: "Data Structures & Algorithms"
+  rest: "REST"
+  restful apis: "REST"
+  rest api: "REST"
+
+  # ML / Data
+  scikit-learn: "Scikit-Learn"
+  sklearn: "Scikit-Learn"
+  scikit learn: "Scikit-Learn"
+  natural language processing: "NLP"
+  nlp: "NLP"
+  ml: "Machine Learning"
+  machine learning: "Machine Learning"
+  deep learning: "Deep Learning"
+
+# Whole-word search patterns for extracting canonical skills from dataset questions & answers
+skill_search_patterns:
+  Python: '\bpython\b'
+  JavaScript: '\b(?:javascript|ecmascript|es6)\b|(?<![a-z0-9])js(?![a-z0-9])'
+  TypeScript: '\btypescript\b'
+  Java: '\bjava\b'
+  "C#": '(?<![A-Za-z0-9])c#(?![A-Za-z0-9])|\bc\s*sharp\b'
+  "C++": '(?<![A-Za-z0-9])c\+\+(?![A-Za-z0-9])|\bcpp\b'
+  PHP: '\bphp\b'
+  HTML: '\bhtml5?\b'
+  CSS: '\bcss3?\b'
+  Django: '\bdjango\b'
+  FastAPI: '\bfastapi\b'
+  Flask: '\bflask\b'
+  "ASP.NET": '(?<![A-Za-z0-9])asp\.?net(?:\s+core)?(?![A-Za-z0-9])'
+  Laravel: '\blaravel\b'
+  "Spring Boot": '\bspring\s*boot\b'
+  React: '\breact(?:\.?js)?\b'
+  "Node.js": '\bnode(?:\.?js)\b'
+  MySQL: '\bmysql\b'
+  PostgreSQL: '\bpostgres(?:ql)?\b'
+  Oracle: '\boracle\b'
+  SQL: '\bsql\b'
+  MongoDB: '\bmongodb\b'
+  Redis: '\bredis\b'
+  Git: '\bgit\b'
+  Docker: '\bdocker\b'
+  Kubernetes: '\b(?:kubernetes|k8s)\b'
+  AWS: '\b(?:aws|amazon web services)\b'
+  Azure: '\bazure\b'
+  GCP: '\b(?:gcp|google cloud)\b'
+  Linux: '\blinux\b'
+  OOP: '\b(?:oop|oops|object[- ]oriented)\b'
+  "Data Structures & Algorithms": '\b(?:data structures?|algorithms?|linked list|binary tree|hash\s*map|hash\s*table|sorting|big[- ]o|recursion|dynamic programming)\b'
+  Cybersecurity: '\b(?:security|encryption|oauth|jwt|xss|csrf|sql injection|firewall|authentication|authorization|tls|ssl|vulnerability)\b'
+  "Operating Systems": '\b(?:operating system|context switch|virtual memory|paging|deadlock|mutex|semaphore|thread|process scheduling|kernel)\b'
+  "Machine Learning": '\b(?:machine learning|overfitting|underfitting|bias-variance|cross-validation|gradient descent|regression|classification|random forest|svm|tf-idf|clustering)\b'
+  "Data Analysis": '\b(?:hypothesis testing|p-value|pandas|numpy|correlation|a/b test|descriptive statistics|exploratory data)\b'
+  REST: '\b(?:rest|restful|http|graphql|grpc|api gateway|microservice)\b'

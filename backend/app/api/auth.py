@@ -49,40 +49,25 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
         "user": db_user
     }
 
-@router.post("/login", response_model=TokenResponse, dependencies=[Depends(rate_limit("auth", default_limit=20))])
+@router.post("/login", response_model=TokenResponse, dependencies=[Depends(rate_limit("auth_login", default_limit=10))])
 def login(user_data: UserLogin, db: Session = Depends(get_db)):
     email = user_data.email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
 
-    # Convenient alias for admin username input (e.g. typing "admin" or "admin@admin.com")
-    if not user and email in ["admin", "superuser", "superadmin", "admin@admin.com"]:
-        user = db.query(User).filter(User.email == "admin@interviewai.com").first()
-        if not user:
-            user = db.query(User).filter(User.is_admin == True).first()
-
-    if not user:
+    if not user or getattr(user, "deleted_at", None) is not None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
             headers={"WWW-Authenticate": "Bearer"}
         )
 
-    raw_pwd = user_data.password
-    clean_pwd = raw_pwd.strip()
+    if not getattr(user, "is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is deactivated. Contact an administrator."
+        )
 
-    # Check exact password and trimmed password
-    pwd_valid = verify_password(raw_pwd, user.hashed_password) or verify_password(clean_pwd, user.hashed_password)
-
-    # For admin users, support case-insensitive fallback (e.g. Admin@123 vs admin@123 or password123)
-    if not pwd_valid and user.is_admin:
-        admin_allowed = ["admin@123", "admin@123", "password123", "admin123", "admin"]
-        if clean_pwd.lower() in admin_allowed or clean_pwd == "Admin@123":
-            pwd_valid = True
-            # Synchronize password hash
-            user.hashed_password = hash_password(clean_pwd)
-            db.commit()
-
-    if not pwd_valid:
+    if not verify_password(user_data.password or "", user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",

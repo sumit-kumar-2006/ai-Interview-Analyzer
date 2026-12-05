@@ -21,6 +21,15 @@ FORBIDDEN = [
     "Examiner-Proof",
     "real users",
     "fake_device",
+    "gold_to_label",
+    "gold_eval",
+    "Cohen",
+    "Mohler",
+    "ASAP-SAS",
+    "1,768",
+    "1,584",
+    "new_questions_for_review",
+    "unverified origin",
     "&amp;",
     "&lt;",
 ]
@@ -69,6 +78,8 @@ def main():
         for l_idx, ln in enumerate(body_lines):
             if re.match(r"^CHAPTER\s+\d+:", ln) and l_idx > 0:
                 errors.append(f"'{ln}' did not start on a new page (Page {p_idx}, body line {l_idx}).")
+        if len(" ".join(body_lines)) < 20 and len(page.get_images()) == 0:
+            errors.append(f"PDF Page {p_idx} is blank (no body text and no images).")
 
     print(f"PDF Pages: {len(pdf)} | Figure Captions: {len(fig_caps)} | Table Captions: {len(tab_caps)}")
     if errors:

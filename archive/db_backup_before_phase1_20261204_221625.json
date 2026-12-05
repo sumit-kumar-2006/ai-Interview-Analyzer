@@ -1,0 +1,227 @@
+{
+  "timestamp": "20261204_221625",
+  "users": [
+    {
+      "id": 2,
+      "email": "skgounder50@gmail.com",
+      "full_name": "Sumit Gounder"
+    },
+    {
+      "id": 3,
+      "email": "leonatha077@gmail.com",
+      "full_name": "Leo Natha"
+    },
+    {
+      "id": 4,
+      "email": "kanniaya@123gmail.com",
+      "full_name": "kanniya"
+    },
+    {
+      "id": 25,
+      "email": "skgounder55@gmail.com",
+      "full_name": "Sumit Gounder"
+    },
+    {
+      "id": 101,
+      "email": "leontha077@gmail.com",
+      "full_name": "Leo Natha"
+    },
+    {
+      "id": 138,
+      "email": "leonatha074@gmail.com",
+      "full_name": "Leo Natha"
+    },
+    {
+      "id": 424,
+      "email": "kai1232@gmail.com",
+      "full_name": "kaif"
+    },
+    {
+      "id": 841,
+      "email": "admin@interviewai.com",
+      "full_name": "Super Administrator"
+    },
+    {
+      "id": 842,
+      "email": "admin@admin.com",
+      "full_name": "System Admin"
+    },
+    {
+      "id": 3378,
+      "email": "user_a_8ae56a@example.com",
+      "full_name": "User A"
+    },
+    {
+      "id": 3379,
+      "email": "user_b_82cd20@example.com",
+      "full_name": "User B"
+    },
+    {
+      "id": 3380,
+      "email": "user_a_a498cc@example.com",
+      "full_name": "User A"
+    },
+    {
+      "id": 3381,
+      "email": "user_b_d50d9a@example.com",
+      "full_name": "User B"
+    },
+    {
+      "id": 3382,
+      "email": "report_user_efe0ee@example.com",
+      "full_name": "Report Test User"
+    },
+    {
+      "id": 3383,
+      "email": "pdf_user_40d5d0@example.com",
+      "full_name": "PDF Candidate"
+    },
+    {
+      "id": 3440,
+      "email": "user_a_7fc342@example.com",
+      "full_name": "User A"
+    },
+    {
+      "id": 3441,
+      "email": "user_b_3e190a@example.com",
+      "full_name": "User B"
+    },
+    {
+      "id": 3442,
+      "email": "user_a_995abb@example.com",
+      "full_name": "User A"
+    },
+    {
+      "id": 3443,
+      "email": "user_b_51b31b@example.com",
+      "full_name": "User B"
+    },
+    {
+      "id": 3444,
+      "email": "report_user_786d14@example.com",
+      "full_name": "Report Test User"
+    },
+    {
+      "id": 3445,
+      "email": "pdf_user_55b204@example.com",
+      "full_name": "PDF Candidate"
+    }
+  ],
+  "interviews": [
+    {
+      "id": 141,
+      "user_id": 2,
+      "overall_score": 0.0
+    },
+    {
+      "id": 316,
+      "user_id": 841,
+      "overall_score": 6.4
+    },
+    {
+      "id": 357,
+      "user_id": 25,
+      "overall_score": 0.0
+    },
+    {
+      "id": 418,
+      "user_id": 841,
+      "overall_score": 16.1
+    },
+    {
+      "id": 419,
+      "user_id": 841,
+      "overall_score": 7.0
+    },
+    {
+      "id": 427,
+      "user_id": 841,
+      "overall_score": 0.9
+    },
+    {
+      "id": 449,
+      "user_id": 25,
+      "overall_score": 43.1
+    },
+    {
+      "id": 1166,
+      "user_id": 3378,
+      "overall_score": 88.5
+    },
+    {
+      "id": 1167,
+      "user_id": 3380,
+      "overall_score": 85.0
+    },
+    {
+      "id": 1168,
+      "user_id": 3382,
+      "overall_score": 85.0
+    },
+    {
+      "id": 1169,
+      "user_id": 3383,
+      "overall_score": 85.0
+    },
+    {
+      "id": 1193,
+      "user_id": 3440,
+      "overall_score": 88.5
+    },
+    {
+      "id": 1194,
+      "user_id": 3442,
+      "overall_score": 85.0
+    },
+    {
+      "id": 1195,
+      "user_id": 3444,
+      "overall_score": 85.0
+    },
+    {
+      "id": 1196,
+      "user_id": 3445,
+      "overall_score": 85.0
+    }
+  ],
+  "ml_models": [
+    {
+      "id": 1,
+      "model_key": "difficulty_classifier",
+      "model_name": "Logistic Regression",
+      "is_active": true
+    }
+  ],
+  "roles": [
+    {
+      "id": 1,
+      "canonical_role": "Frontend Developer",
+      "is_active": true
+    },
+    {
+      "id": 2,
+      "canonical_role": "Backend Developer",
+      "is_active": true
+    },
+    {
+      "id": 3,
+      "canonical_role": "Full Stack Developer",
+      "is_active": true
+    },
+    {
+      "id": 4,
+      "canonical_role": "Software Engineer",
+      "is_active": true
+    },
+    {
+      "id": 5,
+      "canonical_role": "Data Scientist",
+      "is_active": true
+    },
+    {
+      "id": 6,
+      "canonical_role": "DevOps Engineer",
+      "is_active": true
+    }
+  ]
+}

@@ -198,9 +198,8 @@ def test_no_generative_ai_or_llm_imports():
         "backend/app/api/interviews.py",
         "nlp/answer_analyzer.py",
         "nlp/contradiction_detector.py",
-        "ml/ml_pipeline/train_answer_scorer.py",
-        "ml/ml_pipeline/train_topic_classifier.py",
-        "ml/ml_pipeline/ranker.py"
+        "ml/ml_pipeline/stage4_train_classifiers.py",
+        "ml/ml_pipeline/question_selector.py",
     ]
 
     for fpath in scan_paths:
@@ -381,4 +380,34 @@ def test_in_memory_rate_limiter_triggers_429():
     assert exc_info.value.status_code == 429
     assert "Rate limit exceeded" in exc_info.value.detail
     assert "Retry-After" in exc_info.value.headers
+
+
+def test_clean_transcript_text_sentences():
+    """Verify Whisper transcript cleanup produces properly capitalized and punctuated sentences."""
+    from speech.transcribe import _clean_transcript_text
+
+    assert _clean_transcript_text("  python uses   gil for memory safety  ") == "Python uses gil for memory safety."
+    assert _clean_transcript_text("Node.js uses an event loop ,and handles async I/O") == "Node.js uses an event loop, and handles async I/O."
+    assert _clean_transcript_text("") == ""
+
+
+def test_sentence_alignment_and_no_false_contradiction():
+    """Verify multi-sentence paraphrased answers score high without NLI false-positive contradiction."""
+    from backend.app.evaluator import AnswerEvaluator
+
+    ev = AnswerEvaluator()
+    res = ev.evaluate(
+        "What is a generator function in Python?",
+        (
+            "So basically in Python a generator uses yield instead of return. "
+            "It evaluates lazily on demand rather than allocating the entire list in memory upfront. "
+            "That gives constant memory usage for large streams."
+        ),
+        "A generator function uses the yield keyword to produce values lazily on demand, avoiding full upfront memory allocation."
+    )
+    assert res["score_type"] in {"sentence_transformer", "heuristic score"}
+    assert res["final_score"] >= 55.0, f"Expected heuristic score >= 55, got {res}"
+    assert res["semantic_similarity"] >= 20.0
+    assert res["incorrect_claims"] == []
+
 

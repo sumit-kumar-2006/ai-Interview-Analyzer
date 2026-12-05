@@ -1,0 +1,94 @@
+{
+  "metadata": {
+    "seed": 42,
+    "trained_at_utc": "2026-12-04T15:47:17.324233Z",
+    "dataset_csv": "ml\\ml_pipeline\\clean_technical_dataset.csv",
+    "dataset_sha256": "dd2f2c6702ea2064314086c49d174bf2f0242d6a0749351a84b8ade30298164e",
+    "splits": {
+      "train": 1247,
+      "val": 266,
+      "test": 255
+    },
+    "library_versions": {
+      "scikit-learn": "1.9.0",
+      "joblib": "1.5.3"
+    },
+    "difficulty": {
+      "task": "difficulty",
+      "best_model": "Logistic Regression",
+      "best_params": {
+        "clf__C": 2.0
+      },
+      "model_path": "models\\difficulty_classifier.joblib",
+      "majority_baseline_test": {
+        "accuracy": 0.5412,
+        "f1_macro": 0.2341
+      },
+      "test_metrics": {
+        "accuracy": 0.8824,
+        "f1_macro": 0.8174
+      },
+      "lift_vs_majority": {
+        "accuracy": 0.3412,
+        "f1_macro": 0.5833
+      },
+      "per_class_test": {
+        "easy": {
+          "precision": 0.8889,
+          "recall": 0.5333,
+          "f1": 0.6667,
+          "support": 15
+        },
+        "hard": {
+          "precision": 0.9,
+          "recall": 0.8824,
+          "f1": 0.8911,
+          "support": 102
+        },
+        "medium": {
+          "precision": 0.8699,
+          "recall": 0.9203,
+          "f1": 0.8944,
+          "support": 138
+        }
+      },
+      "disclosure": "IMPORTANT: Difficulty labels are rule-based weak heuristics (is_weak_label=True). The difficulty score measures how well the model learns the heuristic, NOT true human-labelled difficulty."
+    }
+  },
+  "comparison_table": [
+    {
+      "task": "difficulty",
+      "model": "Majority-Class Baseline",
+      "cv_5fold_f1_macro": null,
+      "train_accuracy": null,
+      "train_f1_macro": null,
+      "val_accuracy": 0.5414,
+      "val_f1_macro": 0.2341,
+      "test_accuracy": 0.5412,
+      "test_f1_macro": 0.2341,
+      "overfit_gap_train_cv": null,
+      "overfit_flag": false,
+      "is_selected": false,
+      "fit_seconds": 0.0
+    },
+    {
+      "task": "difficulty",
+      "model": "Logistic Regression",
+      "cv_5fold_f1_macro": 0.7398,
+      "train_accuracy": 0.9888,
+      "train_f1_macro": 0.9863,
+      "val_accuracy": 0.8459,
+      "val_f1_macro": 0.7676,
+      "test_accuracy": 0.8824,
+      "test_f1_macro": 0.8174,
+      "overfit_gap_train_cv": 0.2465,
+      "overfit_flag": true,
+      "is_selected": true,
+      "fit_seconds": 16.98,
+      "best_params": {
+        "clf__C": 2.0
+      },
+      "overfit_gap_train_test": 0.1689
+    }
+  ]
+}

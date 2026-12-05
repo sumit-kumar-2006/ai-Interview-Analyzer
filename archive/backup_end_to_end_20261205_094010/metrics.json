@@ -1,0 +1,1560 @@
+{
+  "seed": 42,
+  "db_counts": {
+    "users_total": 9,
+    "users_example_domain": 0,
+    "interviews_total": 7,
+    "questions_total": 1806,
+    "questions_active": 1768,
+    "questions_inactive": 38,
+    "ml_models_active": 1,
+    "active_model_keys": [
+      "difficulty_classifier"
+    ],
+    "roles_active": 6,
+    "official_roles": [
+      "Frontend Developer",
+      "Backend Developer",
+      "Full Stack Developer",
+      "Software Engineer",
+      "Data Scientist",
+      "DevOps Engineer"
+    ],
+    "audit_logs_total": 177
+  },
+  "dataset": {
+    "raw_original_count": 1806,
+    "near_duplicates_removed": 38,
+    "clean_unique_count": 1768,
+    "splits": {
+      "train": 1247,
+      "val": 266,
+      "test": 255
+    },
+    "max_cross_split_tfidf_cosine_train_fit": {
+      "train_val": 0.8428,
+      "train_test": 0.8489,
+      "val_test": 0.8447
+    },
+    "n_columns": 13,
+    "class_counts": {
+      "medium": 968,
+      "hard": 691,
+      "easy": 109
+    },
+    "domain_counts": {
+      "Cloud & Cybersecurity": 501,
+      "Software Engineering & Architecture": 490,
+      "Operating Systems & Systems": 150,
+      "Database & Storage Architecture": 145,
+      "Machine Learning & AI": 130,
+      "DevOps & Cloud Infrastructure": 109,
+      "Frontend & Web Development": 78,
+      "Backend & Distributed Systems": 75,
+      "Data Science & Analytics": 60,
+      "Data Engineering & Governance": 30
+    },
+    "role_counts": {
+      "Software Engineer": 640,
+      "DevOps Engineer": 610,
+      "Backend Developer": 220,
+      "Machine Learning Engineer": 130,
+      "Data Analyst": 90,
+      "Frontend Developer": 78
+    },
+    "split_counts": {
+      "train": 1247,
+      "val": 266,
+      "test": 255
+    },
+    "avg_lengths": {
+      "q_words": 7.56,
+      "q_chars": 49.2868,
+      "a_words": 17.3733,
+      "a_chars": 128.3094
+    },
+    "missing_values": {
+      "question_id": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "question": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "question_clean": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "ideal_answer": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "domain_category": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "role": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "skills": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "weak_difficulty": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "source_dataset": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "source_license": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "split": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "is_weak_label": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "difficulty_source": {
+        "count": 0,
+        "pct": 0.0
+      }
+    },
+    "duplicate_checks": {
+      "total_rows": 1768,
+      "exact_clean_duplicates": 0,
+      "exact_id_duplicates": 0,
+      "cross_split_text_overlap": 0
+    },
+    "skewness": {
+      "q_words": 0.3957,
+      "q_chars": 1.0011,
+      "a_words": 0.4054,
+      "a_chars": 0.5273
+    },
+    "outliers_iqr": {
+      "q_words": {
+        "q1": 6.0,
+        "q3": 9.0,
+        "iqr": 3.0,
+        "lower_fence": 1.5,
+        "upper_fence": 13.5,
+        "outlier_count": 37,
+        "outlier_pct": 2.09
+      },
+      "q_chars": {
+        "q1": 35.0,
+        "q3": 60.0,
+        "iqr": 25.0,
+        "lower_fence": -2.5,
+        "upper_fence": 97.5,
+        "outlier_count": 35,
+        "outlier_pct": 1.98
+      },
+      "a_words": {
+        "q1": 15.0,
+        "q3": 19.0,
+        "iqr": 4.0,
+        "lower_fence": 9.0,
+        "upper_fence": 25.0,
+        "outlier_count": 17,
+        "outlier_pct": 0.96
+      },
+      "a_chars": {
+        "q1": 107.0,
+        "q3": 148.0,
+        "iqr": 41.0,
+        "lower_fence": 45.5,
+        "upper_fence": 209.5,
+        "outlier_count": 1,
+        "outlier_pct": 0.06
+      }
+    },
+    "provenance_templated": {
+      "total_templated_union": 492,
+      "sum_of_overlapping_patterns": 568,
+      "overlap_count": 76,
+      "pct_of_clean_dataset": 27.83,
+      "pattern_counts": {
+        "What is the role of X?": 78,
+        "Explain the concept of X.": 187,
+        "How does X support Y?": 20,
+        "What is the purpose of X?": 113,
+        "How do/does X enhance/improve/ensure Y?": 8,
+        "What are the benefits/challenges of X?": 2,
+        "security_automation_template": 160
+      }
+    },
+    "skill_counts": {
+      "Cybersecurity": 417,
+      "Software Engineering": 410,
+      "SQL & Databases": 175,
+      "Cloud Architecture": 113,
+      "Operating Systems": 110,
+      "Machine Learning": 106,
+      "JavaScript": 69,
+      "Data Structures & Algorithms": 63,
+      "Backend Architecture": 48,
+      "Data Analysis": 42,
+      "DevOps & Cloud": 39,
+      "Kubernetes": 35,
+      "Distributed Systems & APIs": 33,
+      "Data Engineering": 26,
+      "Java": 22,
+      "Linux": 21,
+      "Python": 17,
+      "Git": 15,
+      "C++": 7
+    }
+  },
+  "difficulty_classifier": {
+    "task": "difficulty",
+    "best_model": "Logistic Regression",
+    "best_params": {
+      "clf__C": 2.0
+    },
+    "model_path": "models\\difficulty_classifier.joblib",
+    "majority_baseline_test": {
+      "accuracy": 0.5412,
+      "f1_macro": 0.2341
+    },
+    "test_metrics": {
+      "accuracy": 0.8824,
+      "f1_macro": 0.8174
+    },
+    "lift_vs_majority": {
+      "accuracy": 0.3412,
+      "f1_macro": 0.5833
+    },
+    "per_class_test": {
+      "easy": {
+        "precision": 0.8889,
+        "recall": 0.5333,
+        "f1": 0.6667,
+        "support": 15
+      },
+      "hard": {
+        "precision": 0.9,
+        "recall": 0.8824,
+        "f1": 0.8911,
+        "support": 102
+      },
+      "medium": {
+        "precision": 0.8699,
+        "recall": 0.9203,
+        "f1": 0.8944,
+        "support": 138
+      }
+    },
+    "disclosure": "IMPORTANT: Difficulty labels are rule-based weak heuristics (is_weak_label=True). The difficulty score measures how well the model learns the heuristic, NOT true human-labelled difficulty."
+  },
+  "sentence_transformer_evaluator": {
+    "label": "sanity check (synthetic pairs)",
+    "model_name": "all-MiniLM-L6-v2",
+    "seed": 42,
+    "configured_thresholds": {
+      "full_threshold": 0.85,
+      "partial_threshold": 0.6
+    },
+    "proposed_val_calibrated_thresholds": {
+      "full_threshold": 0.97,
+      "partial_threshold": 0.55
+    },
+    "val_calibration_grid": [
+      {
+        "full_threshold": 0.85,
+        "partial_threshold": 0.6,
+        "n_pairs": 798,
+        "pearson_r": 0.9569,
+        "spearman_r": 0.9608,
+        "mae": 8.692,
+        "band_accuracy": 0.7807,
+        "confusion_matrix_labels": [
+          "Low",
+          "Partial",
+          "Full"
+        ],
+        "confusion_matrix": [
+          [
+            266,
+            0,
+            0
+          ],
+          [
+            2,
+            91,
+            173
+          ],
+          [
+            0,
+            0,
+            266
+          ]
+        ],
+        "per_band_metrics": {
+          "Low": {
+            "precision": 0.9925,
+            "recall": 1.0,
+            "f1": 0.9963,
+            "support": 266
+          },
+          "Partial": {
+            "precision": 1.0,
+            "recall": 0.3421,
+            "f1": 0.5098,
+            "support": 266
+          },
+          "Full": {
+            "precision": 0.6059,
+            "recall": 1.0,
+            "f1": 0.7546,
+            "support": 266
+          }
+        },
+        "cosine_stats_by_band": {
+          "Full": {
+            "count": 266,
+            "mean_cosine": 1.0,
+            "min_cosine": 1.0,
+            "max_cosine": 1.0
+          },
+          "Partial": {
+            "count": 266,
+            "mean_cosine": 0.8581,
+            "min_cosine": 0.5744,
+            "max_cosine": 0.9706
+          },
+          "Low": {
+            "count": 266,
+            "mean_cosine": 0.1353,
+            "min_cosine": -0.0901,
+            "max_cosine": 0.5098
+          }
+        }
+      },
+      {
+        "full_threshold": 0.9,
+        "partial_threshold": 0.55,
+        "n_pairs": 798,
+        "pearson_r": 0.9668,
+        "spearman_r": 0.9608,
+        "mae": 7.3986,
+        "band_accuracy": 0.8922,
+        "confusion_matrix_labels": [
+          "Low",
+          "Partial",
+          "Full"
+        ],
+        "confusion_matrix": [
+          [
+            266,
+            0,
+            0
+          ],
+          [
+            0,
+            180,
+            86
+          ],
+          [
+            0,
+            0,
+            266
+          ]
+        ],
+        "per_band_metrics": {
+          "Low": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 266
+          },
+          "Partial": {
+            "precision": 1.0,
+            "recall": 0.6767,
+            "f1": 0.8072,
+            "support": 266
+          },
+          "Full": {
+            "precision": 0.7557,
+            "recall": 1.0,
+            "f1": 0.8608,
+            "support": 266
+          }
+        },
+        "cosine_stats_by_band": {
+          "Full": {
+            "count": 266,
+            "mean_cosine": 1.0,
+            "min_cosine": 1.0,
+            "max_cosine": 1.0
+          },
+          "Partial": {
+            "count": 266,
+            "mean_cosine": 0.8581,
+            "min_cosine": 0.5744,
+            "max_cosine": 0.9706
+          },
+          "Low": {
+            "count": 266,
+            "mean_cosine": 0.1353,
+            "min_cosine": -0.0901,
+            "max_cosine": 0.5098
+          }
+        }
+      },
+      {
+        "full_threshold": 0.92,
+        "partial_threshold": 0.55,
+        "n_pairs": 798,
+        "pearson_r": 0.9714,
+        "spearman_r": 0.9608,
+        "mae": 6.7925,
+        "band_accuracy": 0.9373,
+        "confusion_matrix_labels": [
+          "Low",
+          "Partial",
+          "Full"
+        ],
+        "confusion_matrix": [
+          [
+            266,
+            0,
+            0
+          ],
+          [
+            0,
+            216,
+            50
+          ],
+          [
+            0,
+            0,
+            266
+          ]
+        ],
+        "per_band_metrics": {
+          "Low": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 266
+          },
+          "Partial": {
+            "precision": 1.0,
+            "recall": 0.812,
+            "f1": 0.8963,
+            "support": 266
+          },
+          "Full": {
+            "precision": 0.8418,
+            "recall": 1.0,
+            "f1": 0.9141,
+            "support": 266
+          }
+        },
+        "cosine_stats_by_band": {
+          "Full": {
+            "count": 266,
+            "mean_cosine": 1.0,
+            "min_cosine": 1.0,
+            "max_cosine": 1.0
+          },
+          "Partial": {
+            "count": 266,
+            "mean_cosine": 0.8581,
+            "min_cosine": 0.5744,
+            "max_cosine": 0.9706
+          },
+          "Low": {
+            "count": 266,
+            "mean_cosine": 0.1353,
+            "min_cosine": -0.0901,
+            "max_cosine": 0.5098
+          }
+        }
+      },
+      {
+        "full_threshold": 0.95,
+        "partial_threshold": 0.55,
+        "n_pairs": 798,
+        "pearson_r": 0.9771,
+        "spearman_r": 0.9608,
+        "mae": 5.9882,
+        "band_accuracy": 0.9875,
+        "confusion_matrix_labels": [
+          "Low",
+          "Partial",
+          "Full"
+        ],
+        "confusion_matrix": [
+          [
+            266,
+            0,
+            0
+          ],
+          [
+            0,
+            256,
+            10
+          ],
+          [
+            0,
+            0,
+            266
+          ]
+        ],
+        "per_band_metrics": {
+          "Low": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 266
+          },
+          "Partial": {
+            "precision": 1.0,
+            "recall": 0.9624,
+            "f1": 0.9808,
+            "support": 266
+          },
+          "Full": {
+            "precision": 0.9638,
+            "recall": 1.0,
+            "f1": 0.9815,
+            "support": 266
+          }
+        },
+        "cosine_stats_by_band": {
+          "Full": {
+            "count": 266,
+            "mean_cosine": 1.0,
+            "min_cosine": 1.0,
+            "max_cosine": 1.0
+          },
+          "Partial": {
+            "count": 266,
+            "mean_cosine": 0.8581,
+            "min_cosine": 0.5744,
+            "max_cosine": 0.9706
+          },
+          "Low": {
+            "count": 266,
+            "mean_cosine": 0.1353,
+            "min_cosine": -0.0901,
+            "max_cosine": 0.5098
+          }
+        }
+      },
+      {
+        "full_threshold": 0.97,
+        "partial_threshold": 0.55,
+        "n_pairs": 798,
+        "pearson_r": 0.9796,
+        "spearman_r": 0.9608,
+        "mae": 5.5752,
+        "band_accuracy": 0.9987,
+        "confusion_matrix_labels": [
+          "Low",
+          "Partial",
+          "Full"
+        ],
+        "confusion_matrix": [
+          [
+            266,
+            0,
+            0
+          ],
+          [
+            0,
+            265,
+            1
+          ],
+          [
+            0,
+            0,
+            266
+          ]
+        ],
+        "per_band_metrics": {
+          "Low": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 266
+          },
+          "Partial": {
+            "precision": 1.0,
+            "recall": 0.9962,
+            "f1": 0.9981,
+            "support": 266
+          },
+          "Full": {
+            "precision": 0.9963,
+            "recall": 1.0,
+            "f1": 0.9981,
+            "support": 266
+          }
+        },
+        "cosine_stats_by_band": {
+          "Full": {
+            "count": 266,
+            "mean_cosine": 1.0,
+            "min_cosine": 1.0,
+            "max_cosine": 1.0
+          },
+          "Partial": {
+            "count": 266,
+            "mean_cosine": 0.8581,
+            "min_cosine": 0.5744,
+            "max_cosine": 0.9706
+          },
+          "Low": {
+            "count": 266,
+            "mean_cosine": 0.1353,
+            "min_cosine": -0.0901,
+            "max_cosine": 0.5098
+          }
+        }
+      }
+    ],
+    "val_metrics": {
+      "full_threshold": 0.85,
+      "partial_threshold": 0.6,
+      "n_pairs": 798,
+      "pearson_r": 0.9569,
+      "spearman_r": 0.9608,
+      "mae": 8.692,
+      "band_accuracy": 0.7807,
+      "confusion_matrix_labels": [
+        "Low",
+        "Partial",
+        "Full"
+      ],
+      "confusion_matrix": [
+        [
+          266,
+          0,
+          0
+        ],
+        [
+          2,
+          91,
+          173
+        ],
+        [
+          0,
+          0,
+          266
+        ]
+      ],
+      "per_band_metrics": {
+        "Low": {
+          "precision": 0.9925,
+          "recall": 1.0,
+          "f1": 0.9963,
+          "support": 266
+        },
+        "Partial": {
+          "precision": 1.0,
+          "recall": 0.3421,
+          "f1": 0.5098,
+          "support": 266
+        },
+        "Full": {
+          "precision": 0.6059,
+          "recall": 1.0,
+          "f1": 0.7546,
+          "support": 266
+        }
+      },
+      "cosine_stats_by_band": {
+        "Full": {
+          "count": 266,
+          "mean_cosine": 1.0,
+          "min_cosine": 1.0,
+          "max_cosine": 1.0
+        },
+        "Partial": {
+          "count": 266,
+          "mean_cosine": 0.8581,
+          "min_cosine": 0.5744,
+          "max_cosine": 0.9706
+        },
+        "Low": {
+          "count": 266,
+          "mean_cosine": 0.1353,
+          "min_cosine": -0.0901,
+          "max_cosine": 0.5098
+        }
+      }
+    },
+    "test_metrics": {
+      "full_threshold": 0.85,
+      "partial_threshold": 0.6,
+      "n_pairs": 765,
+      "pearson_r": 0.9568,
+      "spearman_r": 0.9608,
+      "mae": 8.6726,
+      "band_accuracy": 0.7804,
+      "confusion_matrix_labels": [
+        "Low",
+        "Partial",
+        "Full"
+      ],
+      "confusion_matrix": [
+        [
+          255,
+          0,
+          0
+        ],
+        [
+          2,
+          87,
+          166
+        ],
+        [
+          0,
+          0,
+          255
+        ]
+      ],
+      "per_band_metrics": {
+        "Low": {
+          "precision": 0.9922,
+          "recall": 1.0,
+          "f1": 0.9961,
+          "support": 255
+        },
+        "Partial": {
+          "precision": 1.0,
+          "recall": 0.3412,
+          "f1": 0.5088,
+          "support": 255
+        },
+        "Full": {
+          "precision": 0.6057,
+          "recall": 1.0,
+          "f1": 0.7544,
+          "support": 255
+        }
+      },
+      "cosine_stats_by_band": {
+        "Full": {
+          "count": 255,
+          "mean_cosine": 1.0,
+          "min_cosine": 1.0,
+          "max_cosine": 1.0
+        },
+        "Partial": {
+          "count": 255,
+          "mean_cosine": 0.86,
+          "min_cosine": 0.4811,
+          "max_cosine": 0.9673
+        },
+        "Low": {
+          "count": 255,
+          "mean_cosine": 0.1435,
+          "min_cosine": -0.1026,
+          "max_cosine": 0.5763
+        }
+      }
+    },
+    "test_metrics_val_calibrated": {
+      "full_threshold": 0.97,
+      "partial_threshold": 0.55,
+      "n_pairs": 765,
+      "pearson_r": 0.9793,
+      "spearman_r": 0.9608,
+      "mae": 5.566,
+      "band_accuracy": 0.9974,
+      "confusion_matrix_labels": [
+        "Low",
+        "Partial",
+        "Full"
+      ],
+      "confusion_matrix": [
+        [
+          254,
+          1,
+          0
+        ],
+        [
+          1,
+          254,
+          0
+        ],
+        [
+          0,
+          0,
+          255
+        ]
+      ],
+      "per_band_metrics": {
+        "Low": {
+          "precision": 0.9961,
+          "recall": 0.9961,
+          "f1": 0.9961,
+          "support": 255
+        },
+        "Partial": {
+          "precision": 0.9961,
+          "recall": 0.9961,
+          "f1": 0.9961,
+          "support": 255
+        },
+        "Full": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 255
+        }
+      },
+      "cosine_stats_by_band": {
+        "Full": {
+          "count": 255,
+          "mean_cosine": 1.0,
+          "min_cosine": 1.0,
+          "max_cosine": 1.0
+        },
+        "Partial": {
+          "count": 255,
+          "mean_cosine": 0.86,
+          "min_cosine": 0.4811,
+          "max_cosine": 0.9673
+        },
+        "Low": {
+          "count": 255,
+          "mean_cosine": 0.1435,
+          "min_cosine": -0.1026,
+          "max_cosine": 0.5763
+        }
+      }
+    },
+    "human_validation": {
+      "status": "human-graded validation pending",
+      "dataset_present": false
+    },
+    "disclosure": "Sanity check (synthetic pairs) using constructed ideal_answer clauses on val/test splits. Not a substitute for real human-graded student validation."
+  },
+  "phase4_model_building": {
+    "seed": 42,
+    "split_sizes": {
+      "train": 1247,
+      "val": 266,
+      "test": 255
+    },
+    "class_order": [
+      "easy",
+      "medium",
+      "hard"
+    ],
+    "best_model_by_val_macro_f1": "Logistic Regression",
+    "best_model_bootstrap_95ci_test": {
+      "accuracy_95ci": [
+        0.8471,
+        0.9255
+      ],
+      "macro_f1_95ci": [
+        0.7236,
+        0.8938
+      ]
+    },
+    "best_model_per_class_test": {
+      "Easy": {
+        "precision": 0.8889,
+        "recall": 0.5333,
+        "f1": 0.6667,
+        "support": 15
+      },
+      "Medium": {
+        "precision": 0.8811,
+        "recall": 0.913,
+        "f1": 0.8968,
+        "support": 138
+      },
+      "Hard": {
+        "precision": 0.8932,
+        "recall": 0.902,
+        "f1": 0.8976,
+        "support": 102
+      }
+    },
+    "cm_error_summary": {
+      "Majority Baseline": {
+        "easy_recall": 0.0,
+        "medium_to_hard_errors": 0,
+        "hard_to_medium_errors": 102
+      },
+      "Logistic Regression": {
+        "easy_recall": 0.5333,
+        "medium_to_hard_errors": 11,
+        "hard_to_medium_errors": 10
+      },
+      "Linear SVM (SVC)": {
+        "easy_recall": 0.4,
+        "medium_to_hard_errors": 14,
+        "hard_to_medium_errors": 12
+      },
+      "Multinomial Naive Bayes": {
+        "easy_recall": 0.0667,
+        "medium_to_hard_errors": 32,
+        "hard_to_medium_errors": 8
+      },
+      "KNN (Cosine)": {
+        "easy_recall": 0.2,
+        "medium_to_hard_errors": 24,
+        "hard_to_medium_errors": 18
+      },
+      "Decision Tree": {
+        "easy_recall": 0.7333,
+        "medium_to_hard_errors": 6,
+        "hard_to_medium_errors": 16
+      }
+    },
+    "models": [
+      {
+        "model": "Majority Baseline",
+        "best_params": "{}",
+        "cv_f1_mean": null,
+        "cv_f1_std": null,
+        "train_accuracy": 0.5501,
+        "val_accuracy": 0.5414,
+        "val_macro_f1": 0.2341,
+        "test_accuracy": 0.5412,
+        "test_precision_macro": 0.1804,
+        "test_recall_macro": 0.3333,
+        "test_macro_f1": 0.2341,
+        "test_macro_roc_auc": null,
+        "fit_seconds": 0.058,
+        "is_selected_by_val_f1": false
+      },
+      {
+        "model": "Logistic Regression",
+        "best_params": "{\"clf__C\": 4.0}",
+        "cv_f1_mean": 0.7401,
+        "cv_f1_std": 0.0351,
+        "train_accuracy": 0.9984,
+        "val_accuracy": 0.8496,
+        "val_macro_f1": 0.7611,
+        "test_accuracy": 0.8863,
+        "test_precision_macro": 0.8877,
+        "test_recall_macro": 0.7828,
+        "test_macro_f1": 0.8203,
+        "test_macro_roc_auc": 0.964,
+        "fit_seconds": 18.29,
+        "is_selected_by_val_f1": true
+      },
+      {
+        "model": "Linear SVM (SVC)",
+        "best_params": "{\"clf__C\": 2.0}",
+        "cv_f1_mean": 0.722,
+        "cv_f1_std": 0.022,
+        "train_accuracy": 0.9992,
+        "val_accuracy": 0.8496,
+        "val_macro_f1": 0.7329,
+        "test_accuracy": 0.8588,
+        "test_precision_macro": 0.8589,
+        "test_recall_macro": 0.7246,
+        "test_macro_f1": 0.7639,
+        "test_macro_roc_auc": 0.9625,
+        "fit_seconds": 0.831,
+        "is_selected_by_val_f1": false
+      },
+      {
+        "model": "Multinomial Naive Bayes",
+        "best_params": "{\"clf__alpha\": 0.1}",
+        "cv_f1_mean": 0.5879,
+        "cv_f1_std": 0.0533,
+        "train_accuracy": 0.9912,
+        "val_accuracy": 0.7857,
+        "val_macro_f1": 0.6525,
+        "test_accuracy": 0.7882,
+        "test_precision_macro": 0.8589,
+        "test_recall_macro": 0.5855,
+        "test_macro_f1": 0.5816,
+        "test_macro_roc_auc": 0.9282,
+        "fit_seconds": 0.771,
+        "is_selected_by_val_f1": false
+      },
+      {
+        "model": "KNN (Cosine)",
+        "best_params": "{\"clf__n_neighbors\": 5}",
+        "cv_f1_mean": 0.6537,
+        "cv_f1_std": 0.0345,
+        "train_accuracy": 0.8677,
+        "val_accuracy": 0.7632,
+        "val_macro_f1": 0.6534,
+        "test_accuracy": 0.7804,
+        "test_precision_macro": 0.721,
+        "test_recall_macro": 0.6109,
+        "test_macro_f1": 0.6323,
+        "test_macro_roc_auc": 0.8701,
+        "fit_seconds": 2.887,
+        "is_selected_by_val_f1": false
+      },
+      {
+        "model": "Decision Tree",
+        "best_params": "{\"clf__max_depth\": 40, \"clf__min_samples_leaf\": 1}",
+        "cv_f1_mean": 0.7003,
+        "cv_f1_std": 0.0283,
+        "train_accuracy": 0.9976,
+        "val_accuracy": 0.797,
+        "val_macro_f1": 0.6738,
+        "test_accuracy": 0.8392,
+        "test_precision_macro": 0.7362,
+        "test_recall_macro": 0.8055,
+        "test_macro_f1": 0.7559,
+        "test_macro_roc_auc": 0.8512,
+        "fit_seconds": 2.72,
+        "is_selected_by_val_f1": false
+      }
+    ],
+    "lr_top15_terms_per_class": {
+      "easy": [
+        {
+          "term": "what does",
+          "coef": 2.7082
+        },
+        {
+          "term": "api",
+          "coef": 2.6272
+        },
+        {
+          "term": "function",
+          "coef": 2.5166
+        },
+        {
+          "term": "css",
+          "coef": 2.4424
+        },
+        {
+          "term": "process",
+          "coef": 2.3636
+        },
+        {
+          "term": "when",
+          "coef": 2.356
+        },
+        {
+          "term": "python",
+          "coef": 2.2572
+        },
+        {
+          "term": "object",
+          "coef": 2.1587
+        },
+        {
+          "term": "define",
+          "coef": 2.0495
+        },
+        {
+          "term": "why",
+          "coef": 2.0208
+        },
+        {
+          "term": "is object",
+          "coef": 1.7972
+        },
+        {
+          "term": "an",
+          "coef": 1.7538
+        },
+        {
+          "term": "in python",
+          "coef": 1.7248
+        },
+        {
+          "term": "is dns",
+          "coef": 1.7195
+        },
+        {
+          "term": "when is",
+          "coef": 1.6856
+        }
+      ],
+      "medium": [
+        {
+          "term": "explain",
+          "coef": 2.4696
+        },
+        {
+          "term": "describe",
+          "coef": 1.8408
+        },
+        {
+          "term": "is it",
+          "coef": 1.5994
+        },
+        {
+          "term": "what is",
+          "coef": 1.3878
+        },
+        {
+          "term": "how does",
+          "coef": 1.291
+        },
+        {
+          "term": "is security",
+          "coef": 1.0642
+        },
+        {
+          "term": "role of",
+          "coef": 1.0229
+        },
+        {
+          "term": "the role",
+          "coef": 1.0229
+        },
+        {
+          "term": "system",
+          "coef": 0.9049
+        },
+        {
+          "term": "and why",
+          "coef": 0.8867
+        },
+        {
+          "term": "is",
+          "coef": 0.8564
+        },
+        {
+          "term": "policy",
+          "coef": 0.8448
+        },
+        {
+          "term": "the concept",
+          "coef": 0.817
+        },
+        {
+          "term": "concept",
+          "coef": 0.817
+        },
+        {
+          "term": "concept of",
+          "coef": 0.817
+        }
+      ],
+      "hard": [
+        {
+          "term": "and",
+          "coef": 5.8005
+        },
+        {
+          "term": "purpose",
+          "coef": 3.9604
+        },
+        {
+          "term": "the purpose",
+          "coef": 3.9604
+        },
+        {
+          "term": "purpose of",
+          "coef": 3.9604
+        },
+        {
+          "term": "difference",
+          "coef": 2.8617
+        },
+        {
+          "term": "difference between",
+          "coef": 2.8617
+        },
+        {
+          "term": "the difference",
+          "coef": 2.8258
+        },
+        {
+          "term": "between",
+          "coef": 2.7224
+        },
+        {
+          "term": "distributed",
+          "coef": 2.681
+        },
+        {
+          "term": "of",
+          "coef": 2.0735
+        },
+        {
+          "term": "segmentation",
+          "coef": 1.9788
+        },
+        {
+          "term": "the",
+          "coef": 1.9
+        },
+        {
+          "term": "vs",
+          "coef": 1.893
+        },
+        {
+          "term": "data",
+          "coef": 1.8713
+        },
+        {
+          "term": "compare",
+          "coef": 1.8699
+        }
+      ]
+    }
+  },
+  "phase5_advanced_pattern_discovery": {
+    "seed": 42,
+    "tfidf_shape": [
+      1768,
+      6316
+    ],
+    "svd_100_explained_variance": 0.2101,
+    "svd_300_explained_variance": 0.3996,
+    "svd_300_k11_silhouette": 0.0444,
+    "svd_300_k11_nmi": 0.1127,
+    "svd_2d_explained_variance_pct": [
+      1.2,
+      1.0
+    ],
+    "kmeans_k_sweep": [
+      {
+        "k": 2,
+        "inertia": 1642.75,
+        "silhouette": 0.0318
+      },
+      {
+        "k": 3,
+        "inertia": 1597.19,
+        "silhouette": 0.0422
+      },
+      {
+        "k": 4,
+        "inertia": 1557.5,
+        "silhouette": 0.0529
+      },
+      {
+        "k": 5,
+        "inertia": 1518.79,
+        "silhouette": 0.0636
+      },
+      {
+        "k": 6,
+        "inertia": 1486.37,
+        "silhouette": 0.067
+      },
+      {
+        "k": 7,
+        "inertia": 1460.95,
+        "silhouette": 0.0711
+      },
+      {
+        "k": 8,
+        "inertia": 1435.77,
+        "silhouette": 0.0728
+      },
+      {
+        "k": 9,
+        "inertia": 1414.34,
+        "silhouette": 0.0795
+      },
+      {
+        "k": 10,
+        "inertia": 1398.18,
+        "silhouette": 0.0836
+      },
+      {
+        "k": 11,
+        "inertia": 1378.15,
+        "silhouette": 0.0924
+      },
+      {
+        "k": 12,
+        "inertia": 1364.62,
+        "silhouette": 0.0902
+      }
+    ],
+    "selected_k": 11,
+    "selected_k_silhouette": 0.0924,
+    "cluster_sizes": {
+      "Cluster 0": 107,
+      "Cluster 1": 657,
+      "Cluster 2": 163,
+      "Cluster 3": 39,
+      "Cluster 4": 130,
+      "Cluster 5": 161,
+      "Cluster 6": 102,
+      "Cluster 7": 104,
+      "Cluster 8": 28,
+      "Cluster 9": 129,
+      "Cluster 10": 148
+    },
+    "top10_terms_per_cluster": {
+      "Cluster 0": [
+        "explain",
+        "explain purpose",
+        "purpose",
+        "analysis",
+        "algorithm",
+        "histogram",
+        "javascript",
+        "learning",
+        "vs",
+        "python"
+      ],
+      "Cluster 1": [
+        "function",
+        "used",
+        "data",
+        "testing",
+        "cloud",
+        "algorithm",
+        "architecture",
+        "python",
+        "web",
+        "important"
+      ],
+      "Cluster 2": [
+        "concept",
+        "explain concept",
+        "explain",
+        "concept database",
+        "concept data",
+        "data",
+        "security",
+        "database",
+        "concept security",
+        "concept cloud"
+      ],
+      "Cluster 3": [
+        "pattern",
+        "object",
+        "specification",
+        "explain",
+        "command pattern",
+        "command",
+        "use",
+        "does",
+        "saga pattern",
+        "use case"
+      ],
+      "Cluster 4": [
+        "difference",
+        "explain difference",
+        "data",
+        "difference data",
+        "explain",
+        "security",
+        "controls",
+        "replication",
+        "difference synchronous",
+        "synchronous asynchronous"
+      ],
+      "Cluster 5": [
+        "security control",
+        "control",
+        "security",
+        "automation",
+        "concept security",
+        "monitoring",
+        "explain concept",
+        "concept",
+        "purpose security",
+        "role security"
+      ],
+      "Cluster 6": [
+        "design",
+        "model",
+        "use",
+        "memory",
+        "api",
+        "context",
+        "propagation",
+        "message",
+        "view",
+        "mapped"
+      ],
+      "Cluster 7": [
+        "role",
+        "data",
+        "role data",
+        "security",
+        "cloud",
+        "role cloud",
+        "explain role",
+        "management",
+        "role database",
+        "role security"
+      ],
+      "Cluster 8": [
+        "attack",
+        "man",
+        "attack surface",
+        "surface",
+        "channel",
+        "phishing",
+        "dns",
+        "concept attack",
+        "man middle",
+        "middle"
+      ],
+      "Cluster 9": [
+        "does",
+        "work",
+        "differ",
+        "does work",
+        "improve",
+        "does differ",
+        "prevent",
+        "secure",
+        "does secure",
+        "security"
+      ],
+      "Cluster 10": [
+        "purpose",
+        "purpose database",
+        "data",
+        "purpose data",
+        "purpose cloud",
+        "database",
+        "cloud",
+        "security",
+        "purpose security",
+        "like"
+      ]
+    },
+    "ari_vs_domain": 0.0369,
+    "nmi_vs_domain": 0.1007,
+    "dbscan_grid": [
+      {
+        "eps": 0.5,
+        "min_samples": 3,
+        "n_clusters": 129,
+        "n_noise": 928,
+        "noise_pct": 52.49
+      },
+      {
+        "eps": 0.5,
+        "min_samples": 5,
+        "n_clusters": 59,
+        "n_noise": 1191,
+        "noise_pct": 67.36
+      },
+      {
+        "eps": 0.5,
+        "min_samples": 10,
+        "n_clusters": 16,
+        "n_noise": 1502,
+        "noise_pct": 84.95
+      },
+      {
+        "eps": 0.7,
+        "min_samples": 3,
+        "n_clusters": 95,
+        "n_noise": 366,
+        "noise_pct": 20.7
+      },
+      {
+        "eps": 0.7,
+        "min_samples": 5,
+        "n_clusters": 76,
+        "n_noise": 556,
+        "noise_pct": 31.45
+      },
+      {
+        "eps": 0.7,
+        "min_samples": 10,
+        "n_clusters": 39,
+        "n_noise": 1013,
+        "noise_pct": 57.3
+      },
+      {
+        "eps": 0.9,
+        "min_samples": 3,
+        "n_clusters": 3,
+        "n_noise": 67,
+        "noise_pct": 3.79
+      },
+      {
+        "eps": 0.9,
+        "min_samples": 5,
+        "n_clusters": 5,
+        "n_noise": 90,
+        "noise_pct": 5.09
+      },
+      {
+        "eps": 0.9,
+        "min_samples": 10,
+        "n_clusters": 4,
+        "n_noise": 194,
+        "noise_pct": 10.97
+      },
+      {
+        "eps": 1.1,
+        "min_samples": 3,
+        "n_clusters": 1,
+        "n_noise": 0,
+        "noise_pct": 0.0
+      },
+      {
+        "eps": 1.1,
+        "min_samples": 5,
+        "n_clusters": 1,
+        "n_noise": 0,
+        "noise_pct": 0.0
+      },
+      {
+        "eps": 1.1,
+        "min_samples": 10,
+        "n_clusters": 1,
+        "n_noise": 0,
+        "noise_pct": 0.0
+      }
+    ],
+    "mmr_diversity_experiment": {
+      "n_sessions": 200,
+      "questions_per_session": 10,
+      "mmr_lambda": 0.7,
+      "random_pairwise_sim_mean": 0.0063,
+      "random_pairwise_sim_std": 0.0052,
+      "random_query_relevance_mean": 0.0063,
+      "topk_relevance_pairwise_sim_mean": 0.0337,
+      "topk_relevance_pairwise_sim_std": 0.0361,
+      "topk_query_relevance_mean": 0.0513,
+      "mmr_pairwise_sim_mean": 0.0162,
+      "mmr_pairwise_sim_std": 0.023,
+      "mmr_query_relevance_mean": 0.0472,
+      "redundancy_reduction_vs_topk_pct": 51.81
+    }
+  },
+  "real_human_evaluator_validation": {
+    "status": "pending_manual_dataset",
+    "expected_paths": [
+      "data\\external\\mohler_2011.csv",
+      "data\\external\\asap_sas.csv",
+      "ml\\datasets\\external\\graded_answers.csv"
+    ]
+  },
+  "public_benchmark_uci_sms": {
+    "dataset_name": "UCI SMS Spam Collection (Almeida & Hidalgo, 2011)",
+    "source_url": "https://archive.ics.uci.edu/ml/machine-learning-databases/00228/smsspamcollection.zip",
+    "n_total": 5572,
+    "n_train": 3900,
+    "n_val": 836,
+    "n_test": 836,
+    "spam_pct": 13.41,
+    "best_params": {
+      "clf__C": 8.0
+    },
+    "cv_f1_macro": 0.9693,
+    "val_accuracy": 0.9892,
+    "val_macro_f1": 0.9762,
+    "test_accuracy": 0.9844,
+    "test_precision_macro": 0.9716,
+    "test_recall_macro": 0.9608,
+    "test_macro_f1": 0.9661,
+    "test_roc_auc": 0.99
+  }
+}

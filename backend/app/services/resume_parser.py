@@ -4,8 +4,38 @@ from typing import Dict, Any, List, Optional, Tuple, Union
 from pypdf import PdfReader
 import docx
 
+from ml.ml_pipeline.text_utils import (
+    normalize_skill,
+    detect_role_from_skills,
+    load_skill_synonyms,
+    _get_compiled_skill_patterns,
+)
+
 ALLOWED_RESUME_EXTENSIONS = {".pdf", ".docx", ".txt"}
-MAX_RESUME_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_RESUME_FILE_SIZE_BYTES = int(os.getenv("MAX_RESUME_UPLOAD_BYTES", str(10 * 1024 * 1024)))  # 10 MB
+
+
+def validate_resume_file(file_bytes: bytes, filename: str) -> str:
+    """Enforces resume extension, size limit, and magic-byte integrity checks."""
+    if not filename or not filename.strip():
+        raise ValueError("Filename must not be empty.")
+    ext = os.path.splitext(filename.strip().lower())[1]
+    strict_pdf = os.getenv("STRICT_PDF_RESUME_ONLY", "false").strip().lower() in ("true", "1", "yes")
+    allowed = {".pdf"} if strict_pdf else ALLOWED_RESUME_EXTENSIONS
+    if ext not in allowed:
+        raise ValueError(f"Unsupported resume format '{ext}'. Allowed: {', '.join(sorted(allowed))}.")
+    if len(file_bytes) > MAX_RESUME_FILE_SIZE_BYTES:
+        raise ValueError(f"Resume file exceeds maximum size limit ({MAX_RESUME_FILE_SIZE_BYTES // (1024 * 1024)}MB).")
+    if len(file_bytes) < 15:
+        raise ValueError("Uploaded resume file is empty or too small.")
+
+    if ext == ".pdf" and not file_bytes.lstrip().startswith(b"%PDF"):
+        raise ValueError("Invalid PDF signature: file does not start with %PDF magic header.")
+    if ext == ".docx" and not file_bytes.startswith(b"PK\x03\x04"):
+        raise ValueError("Invalid DOCX signature: file is not a valid ZIP/DOCX container.")
+    if ext == ".txt" and b"\x00" in file_bytes:
+        raise ValueError("Invalid TXT file: binary NUL bytes detected.")
+    return ext
 
 # Comprehensive Skill Catalog by Category
 SKILL_TAXONOMY: Dict[str, List[str]] = {
@@ -44,7 +74,7 @@ SKILL_TAXONOMY: Dict[str, List[str]] = {
     ],
     "Developer Tools & Practices": [
         "Git", "GitHub", "GitLab", "Bitbucket", "Postman", "Jira", "Figma", "VS Code",
-        "Docker Compose", "Microservices", "System Design", "OOP", "Object Oriented Programming",
+        "Docker Compose", "Microservices", "System Design", "OOP", "OOPs", "Object Oriented Programming",
         "Data Structures", "Algorithms", "Agile", "Scrum", "TDD", "Unit Testing", "PyTest", "Jest"
     ]
 }
@@ -138,44 +168,74 @@ def extract_contact_info(text: str) -> Tuple[Optional[str], Optional[str], Optio
     return name, email, phone
 
 
+def _resolve_resume_category(skill_name: str, db_category: Optional[str] = None) -> str:
+    """Maps a skill name (or DB category) to friendly resume buckets."""
+    sl = skill_name.strip().lower()
+    for cat_name, cat_skills in SKILL_TAXONOMY.items():
+        if any(s.lower() == sl for s in cat_skills):
+            return cat_name
+    if db_category and db_category not in ("resume_core", "taxonomy"):
+        return db_category
+    return "Frameworks & Web Technologies"
+
+
 def extract_skills_from_text(text: str) -> Dict[str, Any]:
     """
-    Identifies technical skills across categories using exact word boundaries
-    and case-sensitive / case-insensitive heuristics.
+    Identifies technical skills using active DB skills + skill_synonyms (via text_utils)
+    augmented with fallback regex patterns for domain categories, then normalizes every
+    matched token via DB-backed `normalize_skill()`.
     """
     detected_by_category: Dict[str, List[str]] = {}
     all_detected_skills: List[str] = []
     seen = set()
 
+    syn_cfg = load_skill_synonyms() or {}
+    skills_meta = syn_cfg.get("skills_meta") or {}
+    inactive_set = set(syn_cfg.get("inactive_skills") or [])
+
+    # 1. Dynamic DB-backed skill & synonym matching (picks up Admin CRUD changes live)
+    for canonical_skill, regex in _get_compiled_skill_patterns():
+        if canonical_skill.lower() in inactive_set:
+            continue
+        flags = 0 if canonical_skill in ("C", "R") else re.IGNORECASE
+        pat = regex.pattern if flags == 0 else regex
+        matched = bool(re.search(pat, text, flags)) if isinstance(pat, str) else bool(regex.search(text))
+        if matched:
+            standardized_name = normalize_skill(canonical_skill)
+            if standardized_name and standardized_name.lower() not in seen and standardized_name.lower() not in inactive_set:
+                bucket = _resolve_resume_category(
+                    standardized_name,
+                    (skills_meta.get(standardized_name) or {}).get("category"),
+                )
+                detected_by_category.setdefault(bucket, []).append(standardized_name)
+                all_detected_skills.append(standardized_name)
+                seen.add(standardized_name.lower())
+
+    # 2. Supplementary fallback scan for static resume taxonomy entries not already in DB
     for category, skills in SKILL_TAXONOMY.items():
-        cat_matches = []
         for skill in skills:
-            # Special handling for single/short letters like C, R, Go
+            standardized_hint = normalize_skill(skill)
+            if standardized_hint.lower() in seen or standardized_hint.lower() in inactive_set:
+                continue
             if skill in ["C", "R"]:
                 pattern = rf'(?:\b|(?<=\s)){re.escape(skill)}(?=\s*[,;/]|\s+(?:programming|language|\+\+|#))'
-                flags = 0  # Case-sensitive
+                flags = 0
             elif skill in ["C++", "C#"]:
                 pattern = rf'{re.escape(skill)}'
                 flags = re.IGNORECASE
             elif skill in ["Go", "Golang"]:
                 pattern = r'\b(Go|Golang)\b'
                 flags = 0 if skill == "Go" else re.IGNORECASE
-            elif skill in ["HTML", "CSS", "SQL", "AWS", "GCP", "CI/CD"]:
-                pattern = rf'\b{re.escape(skill)}\b'
-                flags = re.IGNORECASE
             else:
                 pattern = rf'\b{re.escape(skill)}\b'
                 flags = re.IGNORECASE
 
             if re.search(pattern, text, flags):
-                standardized_name = skill
-                if standardized_name.lower() not in seen:
-                    cat_matches.append(standardized_name)
+                standardized_name = normalize_skill(skill)
+                if standardized_name and standardized_name.lower() not in seen and standardized_name.lower() not in inactive_set:
+                    detected_by_category.setdefault(category, []).append(standardized_name)
                     all_detected_skills.append(standardized_name)
                     seen.add(standardized_name.lower())
-
-        if cat_matches:
-            detected_by_category[category] = cat_matches
 
     # Key language and framework strings for quick prompts
     langs = detected_by_category.get("Programming Languages", [])
@@ -411,35 +471,8 @@ def infer_experience_level_and_role(
     else:
         exp_type = "Senior"
 
-    # 2. Target Role Inference
-    text_lower = text.lower()
-    ai_skills = skills_data.get("ai_data_science", [])
-    cyber_skills = skills_data.get("cybersecurity", [])
-    web_skills = skills_data.get("frameworks", [])
-    langs = [l.lower() for l in skills_data.get("languages", [])]
-
-    if len(cyber_skills) >= 2 or "cybersecurity" in text_lower or "penetration testing" in text_lower or "soc analyst" in text_lower:
-        target_role = "Cybersecurity Engineer / Analyst"
-    elif len(ai_skills) >= 3 or "machine learning" in text_lower or "data science" in text_lower:
-        target_role = "Machine Learning Engineer"
-    elif any(k in text_lower for k in ["react", "next.js", "vue", "frontend", "angular"]):
-        if any(b in text_lower for b in ["django", "node", "express", "fastapi", "spring", "asp.net", "laravel"]):
-            target_role = "Full Stack Developer"
-        else:
-            target_role = "Frontend Developer"
-    elif "spring" in text_lower or "java" in langs:
-        target_role = "Java / Backend Developer"
-    elif "c#" in langs or ".net" in text_lower or "asp.net" in text_lower:
-        target_role = ".NET / Backend Developer"
-    elif "php" in langs or "laravel" in text_lower:
-        target_role = "PHP / Backend Developer"
-    elif any(b in text_lower for b in ["django", "fastapi", "flask", "backend", "microservices"]):
-        target_role = "Backend Developer"
-    elif any(d in text_lower for d in ["docker", "kubernetes", "aws", "devops", "ci/cd"]):
-        target_role = "DevOps Engineer"
-    else:
-        target_role = "Software Engineer"
-
+    # 2. Target Role Inference via config/role_mapping.yaml rules
+    target_role = detect_role_from_skills(skills_data.get("all_skills", []))
     return exp_type, years, target_role
 
 
@@ -467,9 +500,8 @@ def parse_resume(file_input: Union[bytes, str], filename: str) -> Dict[str, Any]
     # 3. Technical Skills Extraction
     skills_data = extract_skills_from_text(raw_text)
 
-    # 4. Projects Extraction
-    projects_text = sections.get("projects", "")
-    projects = extract_projects(projects_text, raw_text)
+    # 4. Projects extraction removed per UI/parser cleanup
+    projects: List[Dict[str, Any]] = []
 
     # 5. Experience / Internships
     exp_text = sections.get("experience", "")
@@ -484,10 +516,9 @@ def parse_resume(file_input: Union[bytes, str], filename: str) -> Dict[str, Any]
 
     # 8. Profile Summary
     skills_preview = ", ".join(skills_data["all_skills"][:8]) if skills_data["all_skills"] else "Software Engineering"
-    proj_preview = projects[0]["title"] if projects else "Core Technical Systems"
     summary = (
-        f"{exp_type} with focus on {target_role}. Technical profile highlights proficiency in {skills_preview}, "
-        f"with practical implementation demonstrated in projects like '{proj_preview}'."
+        f"{exp_type} aligned to {target_role}. Detected {len(skills_data['all_skills'])} unique normalized skills "
+        f"({skills_preview})."
     )
 
     tech_skills = skills_data.get("all_skills", [])
@@ -498,10 +529,12 @@ def parse_resume(file_input: Union[bytes, str], filename: str) -> Dict[str, Any]
         "email": email,
         "phone": phone,
         "target_role": target_role,
+        "detected_role": target_role,
         "experience_type": exp_type,
         "experience_level": exp_type,
         "years_of_experience": years_exp,
         "skills": tech_skills,
+        "clean_skill_count": len(tech_skills),
         "skills_text": ", ".join(tech_skills),
         "programming_languages": ", ".join(skills_data["languages"]),
         "frameworks": ", ".join(skills_data["frameworks"]),
@@ -513,7 +546,7 @@ def parse_resume(file_input: Union[bytes, str], filename: str) -> Dict[str, Any]
         "all_skills_list": skills_data["all_skills"],
         "all_skills_text": ", ".join(skills_data["all_skills"]),
         "projects": projects,
-        "projects_summary": "; ".join(f"{p['title']} ({p['tech_summary']})" for p in projects[:3]),
+        "projects_summary": "",
         "experiences": experiences,
         "education": education,
         "education_summary": education[0]["degree"] if education else "Technical Degree",

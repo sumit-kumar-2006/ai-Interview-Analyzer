@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple, Any, Optional
 import pymysql
 from dotenv import load_dotenv
-from database.enrich_question_bank import classify_question_record
+from ml.ml_pipeline.text_utils import classify_question_record
 
 # Load environment variables
 env_path = Path(__file__).resolve().parent.parent / ".env"
@@ -40,8 +40,8 @@ else:
     load_dotenv()
 
 DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
-DB_USER = os.getenv("DB_USER", "root")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "")
+DB_USER = os.getenv("DB_ADMIN_USER", "").strip() or os.getenv("DB_USER", "root")
+DB_PASSWORD = os.getenv("DB_ADMIN_PASSWORD") if "DB_ADMIN_PASSWORD" in os.environ else os.getenv("DB_PASSWORD", "")
 DEFAULT_DB_NAME = os.getenv("DB_NAME", "ai_interview_analyzer")
 
 # Port auto-detection
@@ -97,15 +97,6 @@ APPROVED_DATASET_SOURCES = [
         "source_version": "1.0",
         "expected_count": 272,
         "id_strategy": "deterministic_fingerprint"
-    },
-    {
-        "name": "Curated Seed Question Bank",
-        "path": "ml/datasets/qa/questions.json",
-        "format": "json",
-        "source_dataset": "curated_seed",
-        "source_version": "1.0",
-        "expected_count": 10,
-        "id_strategy": "explicit_id"
     }
 ]
 

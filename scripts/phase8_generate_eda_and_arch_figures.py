@@ -39,12 +39,14 @@ def main():
 
     metrics = json.loads(METRICS_JSON.read_text(encoding="utf-8"))
     ds = metrics["dataset"]
+    db = metrics["db_counts"]
+    n_total = ds["clean_unique_count"]
 
     # 1. Domain (all 10) & Role (all 6) & Difficulty Class Counts
     fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.4), dpi=300)
     dom_s = pd.Series(ds["domain_counts"]).sort_values(ascending=True)
     axes[0].barh(dom_s.index, dom_s.values, color="#1D4ED8")
-    axes[0].set_title("All 10 Technical Domain Categories (N = 1,768)", fontsize=11.5, fontweight="bold")
+    axes[0].set_title(f"All 10 Technical Domain Categories (N = {n_total:,})", fontsize=11.5, fontweight="bold")
     axes[0].set_xlabel("Question Count", fontsize=10.5)
     axes[0].tick_params(axis="y", labelsize=9.5)
     axes[0].set_xlim(0, max(dom_s.values) * 1.16)
@@ -53,7 +55,7 @@ def main():
 
     role_s = pd.Series(ds["role_counts"]).sort_values(ascending=True)
     axes[1].barh(role_s.index, role_s.values, color="#0D9488")
-    axes[1].set_title("Distribution Across 6 Official Job Roles (N = 1,768)", fontsize=11.5, fontweight="bold")
+    axes[1].set_title(f"Distribution Across 6 Official Job Roles (N = {n_total:,})", fontsize=11.5, fontweight="bold")
     axes[1].set_xlabel("Question Count", fontsize=10.5)
     axes[1].tick_params(axis="y", labelsize=9.5)
     axes[1].set_xlim(0, max(role_s.values) * 1.16)
@@ -101,7 +103,7 @@ def main():
     lbls = ["Q Words", "Q Chars", "A Words", "A Chars", "Difficulty"]
     fig, ax = plt.subplots(figsize=(6.8, 5.2), dpi=300)
     sns.heatmap(corr, annot=True, fmt=".3f", cmap="Blues", xticklabels=lbls, yticklabels=lbls, ax=ax, annot_kws={"size": 10})
-    ax.set_title("Feature Correlation Matrix (Pearson r, N = 1,768)", fontsize=11.5, fontweight="bold")
+    ax.set_title(f"Feature Correlation Matrix (Pearson r, N = {n_total:,})", fontsize=11.5, fontweight="bold")
     ax.tick_params(labelsize=10)
     fig.tight_layout()
     fig.savefig(FIG_DIR / "eda_correlation_heatmap.png", dpi=300, bbox_inches="tight")
@@ -129,7 +131,7 @@ def main():
     box(3.15, 2.75, 2.25, 1.35, "FastAPI Backend", "REST APIs (62 Routes),\nJWT Auth, RBAC, Session &\nAudit Logging", "#F0FDFA", "#0F766E", "#115E59")
     box(6.0, 3.25, 2.5, 1.10, "Core 1: Answer Evaluator", "Cached SentenceTransformer\n(all-MiniLM-L6-v2) +\n7 Anti-Gaming Guards", "#FEF3C7", "#B45309", "#78350F")
     box(6.0, 1.75, 2.5, 1.10, "Core 2: Question Engine", "Difficulty Mix + MMR +\nNo-Repeat History +\nLogistic Regression", "#EDE9FE", "#6D28D9", "#4C1D95")
-    box(8.95, 2.45, 1.80, 1.50, "MySQL / SQLite", "1,768 Active Qs,\n9 Users, 7 Interviews,\n1 Active ML Model,\n177 Audit Logs", "#F1F5F9", "#334155", "#0F172A")
+    box(8.95, 2.45, 1.80, 1.50, "MySQL / SQLite", f"{db['questions_active']:,} Active Qs,\n{db['users_total']} Users, {db['interviews_total']} Interviews,\n{db['ml_models_active']} Active ML Model,\n{db['audit_logs_total']} Audit Logs", "#F1F5F9", "#334155", "#0F172A")
     box(0.3, 0.55, 5.1, 1.30, "Local Speech & Hardware Readiness", "Faster-Whisper (CPU int8) Local Speech-to-Text\nMandatory Mic & Camera Hardware Check + Acoustic Validation", "#ECFDF5", "#059669", "#065F46")
     arrow(2.60, 3.42, 3.10, 3.42)
     arrow(5.45, 3.60, 5.95, 3.80)
@@ -239,7 +241,7 @@ def main():
     proc(3.8, 3.60, 0.78, "1.0\nQuestion\nSelection")
     proc(6.5, 3.60, 0.78, "2.0\nSemantic\nEvaluation")
     proc(3.8, 1.15, 0.78, "3.0\nAdmin &\nML Control")
-    store(8.8, 3.55, 2.4, 0.65, "D1: questions (1,768)")
+    store(8.8, 3.55, 2.4, 0.65, f"D1: questions ({db['questions_active']:,})")
     store(8.8, 2.15, 2.4, 0.65, "D2: interviews & results")
     store(8.8, 0.75, 2.4, 0.65, "D3: ml_models & audit")
 

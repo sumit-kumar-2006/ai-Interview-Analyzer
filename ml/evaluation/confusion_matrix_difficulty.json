@@ -1,0 +1,60 @@
+{
+  "task": "difficulty",
+  "best_model": "Logistic Regression",
+  "labels": [
+    "easy",
+    "hard",
+    "medium"
+  ],
+  "matrix": [
+    [
+      8,
+      0,
+      7
+    ],
+    [
+      0,
+      90,
+      12
+    ],
+    [
+      1,
+      10,
+      127
+    ]
+  ],
+  "classification_report": {
+    "easy": {
+      "precision": 0.8888888888888888,
+      "recall": 0.5333333333333333,
+      "f1-score": 0.6666666666666666,
+      "support": 15.0
+    },
+    "hard": {
+      "precision": 0.9,
+      "recall": 0.8823529411764706,
+      "f1-score": 0.8910891089108911,
+      "support": 102.0
+    },
+    "medium": {
+      "precision": 0.8698630136986302,
+      "recall": 0.9202898550724637,
+      "f1-score": 0.8943661971830986,
+      "support": 138.0
+    },
+    "accuracy": 0.8823529411764706,
+    "macro avg": {
+      "precision": 0.8862506341958397,
+      "recall": 0.7786587098607559,
+      "f1-score": 0.8173739909202188,
+      "support": 255.0
+    },
+    "weighted avg": {
+      "precision": 0.8830369773480168,
+      "recall": 0.8823529411764706,
+      "f1-score": 0.8796612718438374,
+      "support": 255.0
+    }
+  },
+  "disclosure": "IMPORTANT: Difficulty labels are rule-based weak heuristics (is_weak_label=True). The difficulty score measures how well the model learns the heuristic, NOT true human-labelled difficulty."
+}

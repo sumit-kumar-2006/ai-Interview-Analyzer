@@ -50,30 +50,39 @@ def _read_json(path: Path) -> dict:
 
 
 def write_metrics_json() -> dict:
+    existing = _read_json(METRICS_PATH)
     db_counts = collect_live_db_counts()
     split_sum = _read_json(ROOT / "ml" / "ml_pipeline" / "stage2_split_summary.json")
     stage4_meta = _read_json(ROOT / "models" / "stage4_models_metadata.json")
     st_metrics = _read_json(ROOT / "ml" / "evaluation" / "st_scorer_metrics.json")
 
-    payload = {
+    ds_merged = dict(existing.get("dataset") or {})
+    ds_merged.update({
+        "raw_original_count": split_sum.get("raw_original_count"),
+        "near_duplicates_removed": split_sum.get("near_duplicates_removed"),
+        "clean_unique_count": split_sum.get("clean_unique_count"),
+        "splits": split_sum.get("splits"),
+        "max_cross_split_tfidf_cosine_train_fit": split_sum.get("max_cross_split_tfidf_cosine_train_fit"),
+    })
+    st_merged = dict(existing.get("sentence_transformer_evaluator") or {})
+    st_merged.update({
+        "model_name": st_metrics.get("model_name"),
+        "configured_thresholds": st_metrics.get("configured_thresholds"),
+        "proposed_val_calibrated_thresholds": st_metrics.get("proposed_val_calibrated_thresholds"),
+        "val_metrics": st_metrics.get("val_metrics"),
+        "test_metrics": st_metrics.get("test_metrics"),
+        "test_metrics_val_calibrated": st_metrics.get("test_metrics_val_calibrated"),
+        "human_validation": st_metrics.get("human_validation"),
+    })
+
+    payload = dict(existing)
+    payload.update({
         "seed": 42,
         "db_counts": db_counts,
-        "dataset": {
-            "raw_original_count": split_sum.get("raw_original_count"),
-            "near_duplicates_removed": split_sum.get("near_duplicates_removed"),
-            "clean_unique_count": split_sum.get("clean_unique_count"),
-            "splits": split_sum.get("splits"),
-            "max_cross_split_tfidf_cosine_train_fit": split_sum.get("max_cross_split_tfidf_cosine_train_fit"),
-        },
+        "dataset": ds_merged,
         "difficulty_classifier": stage4_meta.get("difficulty") or {},
-        "sentence_transformer_evaluator": {
-            "model_name": st_metrics.get("model_name"),
-            "configured_thresholds": st_metrics.get("configured_thresholds"),
-            "val_metrics": st_metrics.get("val_metrics"),
-            "test_metrics": st_metrics.get("test_metrics"),
-            "human_validation": st_metrics.get("human_validation"),
-        },
-    }
+        "sentence_transformer_evaluator": st_merged,
+    })
     METRICS_PATH.parent.mkdir(parents=True, exist_ok=True)
     METRICS_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     return payload

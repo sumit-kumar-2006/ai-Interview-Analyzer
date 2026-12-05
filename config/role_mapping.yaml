@@ -1,0 +1,129 @@
+# Canonical UI Role -> Dataset Role Pool Mapping & Resume Auto-Detection Rules
+# Decouples clean UI role chips from granular dataset role annotations.
+
+ui_roles:
+  "Frontend Developer":
+    chip_label: "Frontend"
+    dataset_roles:
+      - "Frontend Developer"
+    fallback_roles:
+      - "Software Engineer"
+    keywords:
+      - "HTML"
+      - "CSS"
+      - "JavaScript"
+      - "TypeScript"
+      - "React"
+      - "Angular"
+      - "Vue"
+      - "Next.js"
+      - "Tailwind CSS"
+      - "Bootstrap"
+      - "jQuery"
+
+  "Backend Developer":
+    chip_label: "Backend"
+    dataset_roles:
+      - "Backend Developer"
+    fallback_roles:
+      - "Software Engineer"
+    keywords:
+      - "Python"
+      - "Django"
+      - "FastAPI"
+      - "Flask"
+      - "Java"
+      - "Spring Boot"
+      - "C#"
+      - "ASP.NET"
+      - "PHP"
+      - "Laravel"
+      - "Node.js"
+      - "Express"
+      - "MySQL"
+      - "PostgreSQL"
+      - "Oracle"
+      - "MongoDB"
+      - "Redis"
+      - "REST"
+      - "SQL"
+
+  "Full Stack Developer":
+    chip_label: "Full Stack"
+    dataset_roles:
+      - "Frontend Developer"
+      - "Backend Developer"
+    fallback_roles:
+      - "Software Engineer"
+    # Selected automatically when both frontend and backend skill buckets are strong
+    requires_both_buckets: true
+    keywords:
+      - "HTML"
+      - "CSS"
+      - "JavaScript"
+      - "React"
+      - "Python"
+      - "PHP"
+      - "Laravel"
+      - "Django"
+      - "ASP.NET"
+      - "Node.js"
+      - "MySQL"
+      - "PostgreSQL"
+      - "SQL"
+      - "Git"
+
+  "Software Engineer":
+    chip_label: "SWE"
+    dataset_roles:
+      - "Software Engineer"
+    fallback_roles:
+      - "Backend Developer"
+    keywords:
+      - "OOP"
+      - "Data Structures & Algorithms"
+      - "Operating Systems"
+      - "Git"
+      - "Java"
+      - "Python"
+      - "C++"
+      - "C#"
+      - "System Design"
+
+  "Data Scientist":
+    chip_label: "Data Sci"
+    dataset_roles:
+      - "Machine Learning Engineer"
+      - "Data Analyst"
+    fallback_roles:
+      - "Software Engineer"
+    keywords:
+      - "Machine Learning"
+      - "Deep Learning"
+      - "Data Analysis"
+      - "Scikit-Learn"
+      - "Pandas"
+      - "NumPy"
+      - "PyTorch"
+      - "TensorFlow"
+      - "NLP"
+      - "SQL"
+      - "Python"
+
+  "DevOps Engineer":
+    chip_label: "DevOps"
+    dataset_roles:
+      - "DevOps Engineer"
+    fallback_roles:
+      - "Software Engineer"
+    keywords:
+      - "Docker"
+      - "Kubernetes"
+      - "CI/CD"
+      - "AWS"
+      - "Azure"
+      - "GCP"
+      - "Linux"
+      - "Terraform"
+      - "Nginx"
+      - "Cybersecurity"

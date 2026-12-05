@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from backend.app.main import app
 from backend.app.database import SessionLocal
-from backend.app.models import User, Interview, QuestionResult, UserProfile
+from backend.app.models import User, Interview, QuestionResult, UserProfile, AuditLog
 from backend.app.auth import create_access_token, get_password_hash
 import uuid
 import datetime
@@ -38,6 +38,7 @@ def admin_and_candidate_users():
     admin_token = create_access_token({"sub": str(admin_user.id)})
     cand_token = create_access_token({"sub": str(cand_user.id)})
 
+    user_ids = [admin_user.id, cand_user.id]
     yield {
         "admin_user": admin_user,
         "admin_token": admin_token,
@@ -46,21 +47,18 @@ def admin_and_candidate_users():
         "db": db
     }
 
-    # Teardown
-    try:
-        user_ids = [admin_user.id, cand_user.id]
-        interview_rows = db.query(Interview.id).filter(Interview.user_id.in_(user_ids)).all()
+    # Teardown on a fresh session so dirty test state cannot block cleanup
+    db.close()
+    with SessionLocal() as clean_db:
+        interview_rows = clean_db.query(Interview.id).filter(Interview.user_id.in_(user_ids)).all()
         int_ids = [r[0] for r in interview_rows]
         if int_ids:
-            db.query(QuestionResult).filter(QuestionResult.interview_id.in_(int_ids)).delete(synchronize_session=False)
-        db.query(Interview).filter(Interview.user_id.in_(user_ids)).delete(synchronize_session=False)
-        db.query(UserProfile).filter(UserProfile.user_id.in_(user_ids)).delete(synchronize_session=False)
-        db.query(User).filter(User.id.in_(user_ids)).delete(synchronize_session=False)
-        db.commit()
-    except Exception:
-        db.rollback()
-    finally:
-        db.close()
+            clean_db.query(QuestionResult).filter(QuestionResult.interview_id.in_(int_ids)).delete(synchronize_session=False)
+        clean_db.query(AuditLog).filter(AuditLog.admin_user_id.in_(user_ids)).delete(synchronize_session=False)
+        clean_db.query(Interview).filter(Interview.user_id.in_(user_ids)).delete(synchronize_session=False)
+        clean_db.query(UserProfile).filter(UserProfile.user_id.in_(user_ids)).delete(synchronize_session=False)
+        clean_db.query(User).filter(User.id.in_(user_ids)).delete(synchronize_session=False)
+        clean_db.commit()
 
 
 def test_admin_stats_access_control(admin_and_candidate_users):

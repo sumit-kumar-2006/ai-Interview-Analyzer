@@ -1,0 +1,249 @@
+# Rule-based Taxonomy Configuration (Role, Domain, and Skill Tagging)
+# Used by scripts/build_external_dataset.py to tag external Hugging Face Q&A pairs
+# into the single official 6-role list used across UI, DB, and the report.
+
+official_roles:
+  - Software Engineer
+  - Backend Developer
+  - Frontend Developer
+  - Full Stack Developer
+  - Data Scientist
+  - DevOps Engineer
+
+role_keyword_rules:
+  Frontend Developer:
+    - html
+    - css
+    - react
+    - angular
+    - vue
+    - dom
+    - browser
+    - webpack
+    - tailwind
+    - javascript
+    - typescript
+    - ui
+    - frontend
+    - accessibility
+    - responsive
+  DevOps Engineer:
+    - docker
+    - kubernetes
+    - k8s
+    - ci/cd
+    - jenkins
+    - terraform
+    - ansible
+    - aws
+    - azure
+    - gcp
+    - cloud
+    - container
+    - helm
+    - prometheus
+    - grafana
+    - devops
+    - deployment
+    - load balancer
+    - nginx
+    - linux
+    - shell
+  Data Scientist:
+    - machine learning
+    - deep learning
+    - neural network
+    - transformer
+    - llm
+    - prompt engineering
+    - nlp
+    - regression
+    - classification
+    - clustering
+    - random forest
+    - gradient boosting
+    - pytorch
+    - tensorflow
+    - scikit-learn
+    - pandas
+    - numpy
+    - statistics
+    - probability
+    - overfitting
+    - cross-validation
+    - data science
+    - feature engineering
+    - embedding
+  Backend Developer:
+    - sql
+    - mysql
+    - postgres
+    - mongodb
+    - nosql
+    - database
+    - acid
+    - transaction
+    - index
+    - rest
+    - graphql
+    - api
+    - microservice
+    - spring
+    - django
+    - fastapi
+    - flask
+    - node.js
+    - php
+    - magento
+    - java
+    - redis
+    - kafka
+    - rabbitmq
+    - authentication
+    - jwt
+    - oauth
+    - orm
+  Full Stack Developer:
+    - full stack
+    - mern
+    - mean
+    - session
+    - cookie
+    - cors
+    - websocket
+    - http
+    - https
+    - caching
+    - cdn
+  Software Engineer: []  # Default fallback role for core CS / DSA / OS / OOP / Design Patterns
+
+domain_keyword_rules:
+  Frontend & Web Development:
+    - html
+    - css
+    - react
+    - angular
+    - vue
+    - dom
+    - javascript
+    - typescript
+    - cors
+    - websocket
+    - browser
+    - frontend
+  DevOps & Cloud Infrastructure:
+    - docker
+    - kubernetes
+    - ci/cd
+    - jenkins
+    - terraform
+    - ansible
+    - aws
+    - azure
+    - gcp
+    - cloud
+    - container
+    - devops
+    - load balancer
+  Machine Learning & AI:
+    - machine learning
+    - deep learning
+    - neural network
+    - transformer
+    - llm
+    - prompt engineering
+    - nlp
+    - regression
+    - classification
+    - clustering
+    - overfitting
+    - pytorch
+    - tensorflow
+    - embedding
+  Data Science & Analytics:
+    - pandas
+    - numpy
+    - statistics
+    - probability
+    - data science
+    - correlation
+    - hypothesis
+    - a/b test
+    - visualization
+  Database & Storage Architecture:
+    - sql
+    - mysql
+    - postgres
+    - mongodb
+    - nosql
+    - database
+    - acid
+    - transaction
+    - normalization
+    - sharding
+    - replication
+    - b-tree
+  Cloud & Cybersecurity:
+    - security
+    - encryption
+    - tls
+    - ssl
+    - oauth
+    - jwt
+    - xss
+    - csrf
+    - injection
+    - firewall
+    - zero trust
+    - authentication
+    - authorization
+  Operating Systems & Systems:
+    - operating system
+    - process
+    - thread
+    - deadlock
+    - semaphore
+    - mutex
+    - virtual memory
+    - paging
+    - scheduling
+    - kernel
+    - linux
+    - concurrency
+  Backend & Distributed Systems:
+    - rest
+    - graphql
+    - api
+    - microservice
+    - kafka
+    - rabbitmq
+    - redis
+    - distributed
+    - cap theorem
+    - consensus
+    - grpc
+    - php
+    - magento
+  Data Engineering & Governance:
+    - etl
+    - data warehouse
+    - spark
+    - hadoop
+    - data pipeline
+    - governance
+    - lineage
+  Software Engineering & Architecture: []  # Default fallback for OOP, DSA, Design Patterns, Testing
+
+skill_keyword_rules:
+  Java: [java, jvm, jdk, jre, spring, hashmap, arraylist]
+  Python: [python, django, fastapi, flask, pandas, numpy, decorator, gil]
+  SQL & Databases: [sql, mysql, postgres, mongodb, nosql, database, acid, index, sharding, replication]
+  System Design: [microservice, load balancer, caching, cdn, distributed, cap theorem, scalability, architecture]
+  Docker & Kubernetes: [docker, kubernetes, k8s, container, helm, ci/cd, jenkins, terraform]
+  JavaScript & Web: [javascript, typescript, react, angular, vue, html, css, dom, cors, rest, api]
+  Machine Learning: [machine learning, deep learning, neural, llm, transformer, regression, classification, clustering]
+  Operating Systems: [process, thread, deadlock, semaphore, mutex, scheduling, virtual memory, paging]
+  Data Structures & Algorithms: [binary tree, graph, hash, sort, recursion, dynamic programming, linked list, stack, queue, complexity]
+  Cybersecurity: [encryption, oauth, jwt, xss, csrf, sql injection, tls, ssl, security]
+  PHP & Magento: [php, magento]
+  Software Engineering: []  # Default fallback

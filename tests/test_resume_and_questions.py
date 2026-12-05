@@ -1,150 +1,118 @@
 import pytest
 from backend.app.services.resume_parser import (
-    extract_skills_from_text,
-    infer_experience_level_and_role,
     parse_resume,
-    extract_text_from_file_bytes
+    extract_text_from_file_bytes,
 )
 from backend.app.questions import (
     is_duplicate_question,
-    synthesize_project_question,
-    generate_personalized_questions
+    generate_personalized_questions,
 )
+from backend.app.database import SessionLocal
+import backend.app.models as models
 
-def test_resume_parsing_python_stack():
-    """Verify skill extraction and profile structuring for a Python/Django/MySQL resume."""
-    resume_text = """
+
+def test_resume_parsing_python_backend_synonym_normalization():
+    """Verify skill extraction, canonical synonym merging, clean count, and detected role."""
+    resume_text = b"""
     John Doe
     Email: john@example.com
-    Target Role: Backend Engineer
-    Skills: Python, Django, FastAPI, REST APIs, MySQL, Redis, Docker, Git.
-    Experience: 3 years building microservices at TechCorp.
+    Skills: Python, Django, FastAPI, REST APIs, MySQL, Redis, Docker, Git, OOPs
+    Experience: 3 years building backend microservices.
     Projects:
-    - E-Commerce API: Built high-throughput product catalog using Python, Django, and MySQL.
-    Education: B.Tech in Computer Science, 2021.
+    - E-Commerce API: Built catalog API with Python and Django.
     """
-    parsed = parse_resume(resume_text, "resume.pdf")
+    parsed = parse_resume(resume_text, "resume.txt")
     skills = parsed["skills"]
     assert "Python" in skills
     assert "Django" in skills
     assert "FastAPI" in skills
     assert "MySQL" in skills
-    assert "Redis" in skills
-    # Never invent unmentioned skills
+    assert "OOP" in skills
     assert "Java" not in skills
     assert "PHP" not in skills
-    assert "C#" not in skills
-    assert len(parsed["projects"]) >= 1
-    assert "Mid Level" in parsed["experience_level"]
+    assert parsed["clean_skill_count"] == len(skills)
+    assert parsed["projects"] == []
+    assert parsed["detected_role"] == "Backend Developer"
 
-def test_resume_parsing_java_stack():
-    """Verify skill extraction and profile structuring for a Java/Spring Boot/Oracle resume."""
-    resume_text = """
-    Jane Smith - Senior Java Developer
-    Email: jane@example.com
-    Technical Skills: Java, Spring Boot, Hibernate, Microservices, Oracle, Kafka, Kubernetes.
-    Experience: 6 years developing enterprise banking applications.
-    Projects:
-    - Banking Core Engine: Scalable payment processing pipeline built with Java and Spring Boot.
+
+def test_resume_parsing_html5_css3_merging():
+    """Verify HTML5->HTML and CSS3->CSS synonym merging without duplicate skill inflation."""
+    resume_text = b"""
+    Jane Doe - Full Stack Developer
+    Skills: Python, Django, HTML5, HTML, CSS3, CSS, JavaScript, React, MySQL, Git
+    Experience: 4 years full stack engineering.
     """
-    parsed = parse_resume(resume_text, "jane_resume.pdf")
+    parsed = parse_resume(resume_text, "fs_resume.txt")
     skills = parsed["skills"]
-    assert "Java" in skills
-    assert "Spring Boot" in skills
-    assert "Oracle" in skills
-    assert "Kafka" in skills
-    # Never invent unmentioned skills
-    assert "Django" not in skills
-    assert "PHP" not in skills
-    assert "Senior" in parsed["experience_level"]
+    assert "HTML" in skills and "HTML5" not in skills
+    assert "CSS" in skills and "CSS3" not in skills
+    assert len(skills) == len(set(skills))
+    assert parsed["clean_skill_count"] == len(skills)
+    assert parsed["detected_role"] == "Full Stack Developer"
+
 
 def test_resume_parsing_cybersecurity_stack():
-    """Verify skill extraction for Cybersecurity profile."""
-    resume_text = """
+    """Verify skill extraction for Cybersecurity profile without inventing unmentioned skills."""
+    resume_text = b"""
     Alex Rivera - Security Analyst
-    Skills: Cybersecurity, Penetration Testing, OWASP Top 10, Wireshark, Cryptography, SIEM, Firewalls, Vulnerability Assessment.
+    Skills: Cybersecurity, Penetration Testing, OWASP Top 10, Wireshark, Cryptography, SIEM, Firewalls
     Experience: 2 years conducting web penetration audits.
     """
-    parsed = parse_resume(resume_text, "alex_cyber.pdf")
+    parsed = parse_resume(resume_text, "alex_cyber.txt")
     skills = parsed["skills"]
     assert "Cybersecurity" in skills
     assert "Penetration Testing" in skills
     assert "OWASP" in skills
     assert "Wireshark" in skills
+    assert "Django" not in skills
+
 
 def test_scanned_pdf_detection():
-    """Handle scanned PDFs gracefully by showing a helpful message when text cannot be extracted."""
-    # A dummy binary that contains PDF header but zero extractable text streams
-    dummy_scanned_pdf = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R >>\nendobj\nxref\n0 4\ntrailer\n<< /Root 1 0 R >>\n%%EOF"
-    
+    """Handle scanned PDFs gracefully by showing a helpful error when text cannot be extracted."""
+    dummy_scanned_pdf = (
+        b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
+        b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"
+        b"3 0 obj\n<< /Type /Page /Parent 2 0 R >>\nendobj\nxref\n0 4\ntrailer\n<< /Root 1 0 R >>\n%%EOF"
+    )
     with pytest.raises(ValueError) as excinfo:
         extract_text_from_file_bytes(dummy_scanned_pdf, "scanned_doc.pdf")
-    
     assert "Scanned PDF" in str(excinfo.value) or "no extractable text" in str(excinfo.value)
 
+
 def test_question_duplicate_prevention():
-    """Ensure duplicate or superficial rewordings are rejected."""
+    """Ensure exact and near-duplicate questions are detected by TF-IDF similarity."""
     existing_questions = [
         {"question": "What is polymorphism in object oriented programming?"},
-        {"question": "How does database normalization reduce redundancy?"}
+        {"question": "How does database normalization reduce redundancy?"},
     ]
-    
-    # Exact duplicate
     assert is_duplicate_question("What is polymorphism in object oriented programming?", existing_questions) is True
-    
-    # Lexical / semantic duplicate
     assert is_duplicate_question("Explain polymorphism in object oriented programming with examples.", existing_questions) is True
-    
-    # Distinct question
     assert is_duplicate_question("What are the advantages of B-Tree indexes in MySQL?", existing_questions) is False
 
-def test_personalized_question_generation_python_vs_java():
-    """Verify dynamic question generation generates questions tailored to candidate's actual skills."""
-    python_profile = {
-        "target_role": "Python Backend Engineer",
-        "skills": "Python, Django, MySQL, REST APIs",
-        "parsed_resume": {
-            "skills": ["Python", "Django", "MySQL", "REST APIs"],
-            "projects": [{"title": "Payment Microservice", "description": "Django REST API with MySQL"}]
-        }
-    }
-    
-    java_profile = {
-        "target_role": "Java Enterprise Engineer",
-        "skills": "Java, Spring Boot, Oracle, Microservices",
-        "parsed_resume": {
-            "skills": ["Java", "Spring Boot", "Oracle", "Microservices"],
-            "projects": [{"title": "Trading Platform", "description": "Spring Boot service backed by Oracle"}]
-        }
-    }
-    
-    py_questions = generate_personalized_questions(python_profile, num_questions=3)
-    java_questions = generate_personalized_questions(java_profile, num_questions=3)
-    
-    # Python questions must mention Python, Django, MySQL or candidate project
-    py_topics = [q.get("category", "") + " " + q.get("question", "") for q in py_questions]
-    py_combined = " ".join(py_topics).lower()
-    assert "python" in py_combined or "django" in py_combined or "mysql" in py_combined or "payment microservice" in py_combined
-    assert "spring boot" not in py_combined
-    
-    # Java questions must mention Java, Spring Boot, Oracle or candidate project
-    java_topics = [q.get("category", "") + " " + q.get("question", "") for q in java_questions]
-    java_combined = " ".join(java_topics).lower()
-    assert "java" in java_combined or "spring" in java_combined or "oracle" in java_combined or "trading platform" in java_combined
-    assert "django" not in java_combined
 
-def test_structured_evaluation_spec_present():
-    """Verify each generated question has a full structured evaluation specification."""
-    profile = {
+def test_personalized_question_selection_uses_real_db_rows_only():
+    """Verify generate_personalized_questions returns only real DB questions with no reference leak."""
+    python_profile = {
         "target_role": "Backend Developer",
-        "skills": "Python, Django, MySQL",
-        "parsed_resume": {"skills": ["Python", "Django", "MySQL"]}
+        "skills": ["Python", "SQL", "REST"],
+        "experience_level": "Mid Level",
     }
-    questions = generate_personalized_questions(profile, num_questions=3)
-    for q in questions:
-        assert "question" in q
-        assert "evaluation_spec" in q
-        spec = q["evaluation_spec"]
-        assert "required_concepts" in spec
-        assert "rubric" in spec
-        assert len(spec["required_concepts"]) > 0
+    java_profile = {
+        "target_role": "Software Engineer",
+        "skills": ["Java", "Spring", "Algorithms"],
+        "experience_level": "Mid Level",
+    }
+
+    py_questions = generate_personalized_questions(python_profile, num_questions=5)
+    java_questions = generate_personalized_questions(java_profile, num_questions=5)
+    assert len(py_questions) == 5
+    assert len(java_questions) == 5
+
+    db = SessionLocal()
+    try:
+        for q in py_questions + java_questions:
+            assert isinstance(q["id"], int) and q["id"] > 0
+            row = db.query(models.Question).filter(models.Question.id == q["id"]).first()
+            assert row is not None and row.is_active == 1
+    finally:
+        db.close()

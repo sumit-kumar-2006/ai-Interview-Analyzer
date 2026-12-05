@@ -2,12 +2,18 @@ import os
 import time
 import bcrypt
 import jwt
+from pathlib import Path
+from dotenv import load_dotenv
 from typing import Optional
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from backend.app.database import get_db
 from backend.app.models import User
+
+_env_file = Path(__file__).resolve().parent.parent.parent / ".env"
+if _env_file.exists():
+    load_dotenv(dotenv_path=_env_file)
 
 JWT_SECRET = os.getenv("JWT_SECRET", "ai_interview_analyzer_secure_jwt_secret_key_2026_super_secret_32bytes")
 JWT_ALGORITHM = "HS256"
@@ -69,8 +75,14 @@ def get_current_user(
     else:
         user = db.query(User).filter(User.email == str(user_id)).first()
 
-    if not user:
+    if not user or getattr(user, "deleted_at", None) is not None:
         raise credentials_exception
+
+    if not getattr(user, "is_active", True):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User account is deactivated. Contact an administrator."
+        )
 
     return user
 
@@ -87,8 +99,12 @@ def get_current_user_optional(
     if not user_id:
         return None
     if str(user_id).isdigit():
-        return db.query(User).filter(User.id == int(user_id)).first()
-    return db.query(User).filter(User.email == str(user_id)).first()
+        user = db.query(User).filter(User.id == int(user_id)).first()
+    else:
+        user = db.query(User).filter(User.email == str(user_id)).first()
+    if not user or getattr(user, "deleted_at", None) is not None or not getattr(user, "is_active", True):
+        return None
+    return user
 
 def get_current_admin_user(
     current_user: User = Depends(get_current_user)

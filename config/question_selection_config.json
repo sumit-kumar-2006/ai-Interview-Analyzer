@@ -1,0 +1,41 @@
+{
+  "difficulty_mix": {
+    "entry": {
+      "beginner": {"easy": 0.70, "medium": 0.25, "hard": 0.05},
+      "medium":   {"easy": 0.45, "medium": 0.45, "hard": 0.10},
+      "hard":     {"easy": 0.25, "medium": 0.50, "hard": 0.25}
+    },
+    "mid": {
+      "beginner": {"easy": 0.55, "medium": 0.35, "hard": 0.10},
+      "medium":   {"easy": 0.25, "medium": 0.50, "hard": 0.25},
+      "hard":     {"easy": 0.15, "medium": 0.45, "hard": 0.40}
+    },
+    "senior": {
+      "beginner": {"easy": 0.35, "medium": 0.50, "hard": 0.15},
+      "medium":   {"easy": 0.15, "medium": 0.50, "hard": 0.35},
+      "hard":     {"easy": 0.10, "medium": 0.35, "hard": 0.55}
+    },
+    "lead": {
+      "beginner": {"easy": 0.25, "medium": 0.50, "hard": 0.25},
+      "medium":   {"easy": 0.10, "medium": 0.40, "hard": 0.50},
+      "hard":     {"easy": 0.05, "medium": 0.25, "hard": 0.70}
+    }
+  },
+  "interview_type_ratios": {
+    "technical": {"technical": 1.0, "behavioral": 0.0},
+    "behavioral": {"technical": 0.0, "behavioral": 1.0},
+    "mixed": {"technical": 0.6, "behavioral": 0.4}
+  },
+  "mmr": {
+    "lambda_relevance": 0.70
+  },
+  "sampling": {
+    "temperature": 0.7,
+    "exposure_boost_weight": 0.25
+  },
+  "adaptive_difficulty": {
+    "promote_score_threshold": 75.0,
+    "demote_score_threshold": 40.0,
+    "consecutive_answers_required": 2
+  }
+}

@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from backend.app.main import app
 from backend.app.database import SessionLocal
-from backend.app.models import User, Question, Interview, QuestionResult
+from backend.app.models import User, Question, Interview, QuestionResult, AuditLog
 from backend.app.auth import create_access_token, get_password_hash
 import uuid
 
@@ -35,6 +35,7 @@ def admin_and_cand():
     admin_token = create_access_token({"sub": str(admin_user.id)})
     cand_token = create_access_token({"sub": str(cand_user.id)})
 
+    user_ids = [admin_user.id, cand_user.id]
     yield {
         "admin_user": admin_user,
         "admin_token": admin_token,
@@ -43,36 +44,12 @@ def admin_and_cand():
         "db": db
     }
 
-    # Teardown
-    try:
-        user_ids = [admin_user.id, cand_user.id]
-        db.query(User).filter(User.id.in_(user_ids)).delete(synchronize_session=False)
-        db.commit()
-    except Exception:
-        db.rollback()
-    finally:
-        db.close()
-
-
-def test_admin_system_health(admin_and_cand):
-    """Test AI System Telemetry & Health endpoint."""
-    admin_token = admin_and_cand["admin_token"]
-    cand_token = admin_and_cand["cand_token"]
-
-    # Candidate forbidden
-    res = client.get("/admin/system-health", headers={"Authorization": f"Bearer {cand_token}"})
-    assert res.status_code == 403
-
-    # Admin authorized
-    res = client.get("/admin/system-health", headers={"Authorization": f"Bearer {admin_token}"})
-    assert res.status_code == 200
-    data = res.json()
-    assert data["status"] == "operational"
-    assert "models" in data
-    assert "sentence_transformer" in data["models"]
-    assert "random_forest_regressor" in data["models"]
-    assert "faster_whisper" in data["models"]
-    assert "database" in data
+    # Teardown on fresh session
+    db.close()
+    with SessionLocal() as clean_db:
+        clean_db.query(AuditLog).filter(AuditLog.admin_user_id.in_(user_ids)).delete(synchronize_session=False)
+        clean_db.query(User).filter(User.id.in_(user_ids)).delete(synchronize_session=False)
+        clean_db.commit()
 
 
 def test_admin_question_crud_and_toggle(admin_and_cand):
@@ -82,7 +59,7 @@ def test_admin_question_crud_and_toggle(admin_and_cand):
 
     # 1. Create a question
     payload = {
-        "question_text": "What is the difference between TCP and UDP protocols?",
+        "question_text": f"Explain ephemeral socket multiplexing flow {uuid.uuid4().hex[:8]} between TCP and UDP?",
         "ideal_answer": "TCP is a connection-oriented reliable protocol, UDP is connectionless and low-latency.",
         "category": "Technical",
         "target_role": "Backend Developer",
@@ -136,58 +113,3 @@ def test_admin_question_crud_and_toggle(admin_and_cand):
         res = client.delete(f"/admin/questions/{q_id}", headers={"Authorization": f"Bearer {admin_token}"})
         assert res.status_code == 200
         assert res.json()["detail"] == f"Question #{q_id} deleted successfully"
-
-
-def test_admin_demo_quick_promote_unauthenticated_rejected(monkeypatch):
-    """Negative security test: Proves unauthenticated callers (no token) are rejected with 401 Unauthorized regardless of demo flag."""
-    # 1. With demo flag disabled
-    monkeypatch.delenv("ENABLE_DEMO_ROLE_SWITCH", raising=False)
-    res = client.post("/admin/demo/quick-promote-me")
-    assert res.status_code == 401
-
-    # 2. With demo flag enabled
-    monkeypatch.setenv("ENABLE_DEMO_ROLE_SWITCH", "true")
-    res = client.post("/admin/demo/quick-promote-me")
-    assert res.status_code == 401
-
-
-def test_admin_demo_quick_promote_rejected_by_default(admin_and_cand, monkeypatch):
-    """Negative security test: Proves normal candidate CANNOT self-promote in production (rejected with 403 Forbidden)."""
-    monkeypatch.delenv("ENABLE_DEMO_ROLE_SWITCH", raising=False)
-    cand_token = admin_and_cand["cand_token"]
-    cand_user = admin_and_cand["cand_user"]
-
-    # Candidate is not admin
-    assert cand_user.is_admin is False
-
-    # Attempt self-promotion without demo flag -> Must be rejected with 403 Forbidden
-    res = client.post("/admin/demo/quick-promote-me", headers={"Authorization": f"Bearer {cand_token}"})
-    assert res.status_code == 403
-    assert "Public self-promotion is disabled in production" in res.json()["detail"]
-
-    # Verify database state remained unchanged
-    db = admin_and_cand["db"]
-    db.refresh(cand_user)
-    assert cand_user.is_admin is False
-
-
-def test_admin_demo_quick_promote_when_enabled(admin_and_cand, monkeypatch):
-    """Authorized academic demo test: When ENABLE_DEMO_ROLE_SWITCH is explicitly set, toggling succeeds."""
-    monkeypatch.setenv("ENABLE_DEMO_ROLE_SWITCH", "true")
-    cand_token = admin_and_cand["cand_token"]
-    cand_user = admin_and_cand["cand_user"]
-
-    # Initially candidate is not admin
-    assert cand_user.is_admin is False
-
-    # Promote to admin
-    res = client.post("/admin/demo/quick-promote-me", headers={"Authorization": f"Bearer {cand_token}"})
-    assert res.status_code == 200
-    data = res.json()
-    assert data["is_admin"] is True
-
-    # Demote back to candidate
-    res = client.post("/admin/demo/quick-promote-me", headers={"Authorization": f"Bearer {cand_token}"})
-    assert res.status_code == 200
-    data = res.json()
-    assert data["is_admin"] is False

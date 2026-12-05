@@ -108,13 +108,13 @@ def main():
             # --- 1. CANDIDATE FLOW (Setup, Device Check, Live Practice + Evaluation) ---
             ctx = browser.new_context(viewport={"width": 1440, "height": 900}, permissions=["microphone", "camera"])
             page = ctx.new_page()
-            page.goto(BASE_URL, wait_until="networkidle")
+            page.goto(BASE_URL, wait_until="domcontentloaded")
             page.evaluate("""([tok, usr]) => {
                 localStorage.setItem('ai_interview_token', tok);
                 localStorage.setItem('ai_interview_user', JSON.stringify(usr));
                 localStorage.setItem('ai_interview_theme', 'light');
             }""", [cand_token, cand_info])
-            page.reload(wait_until="networkidle")
+            page.reload(wait_until="domcontentloaded")
             page.wait_for_timeout(800)
 
             # Fig 8.2: Setup Screen
@@ -200,13 +200,13 @@ def main():
             # --- 2. ADMIN FLOW (Overview, Question Bank, Interviews, System Health/ML Models) ---
             ctx_a = browser.new_context(viewport={"width": 1440, "height": 900})
             page_a = ctx_a.new_page()
-            page_a.goto(BASE_URL, wait_until="networkidle")
+            page_a.goto(BASE_URL, wait_until="domcontentloaded")
             page_a.evaluate("""([tok, usr]) => {
                 localStorage.setItem('ai_interview_token', tok);
                 localStorage.setItem('ai_interview_user', JSON.stringify(usr));
                 localStorage.setItem('ai_interview_theme', 'light');
             }""", [admin_token, admin_info])
-            page_a.reload(wait_until="networkidle")
+            page_a.reload(wait_until="domcontentloaded")
             page_a.wait_for_timeout(800)
 
             page_a.click("#nav-admin-btn")
@@ -214,7 +214,7 @@ def main():
 
             for btn_id, fname, title in [
                 ("#admin-tab-overview-btn", "fig_8_5.png", "Admin Overview Dashboard (Live DB Stats)"),
-                ("#admin-tab-questions-btn", "fig_8_6.png", "Admin Question Bank (1,768 Active Technical Questions)"),
+                ("#admin-tab-questions-btn", "fig_8_6.png", "Admin Question Bank (Active Technical Questions)"),
                 ("#admin-tab-interviews-btn", "fig_8_7.png", "Admin Interview Records (Real Sessions Only)"),
                 ("#admin-tab-ml-models-btn", "fig_8_8.png", "Admin ML Models & System Health (Logistic Regression Only)"),
             ]:

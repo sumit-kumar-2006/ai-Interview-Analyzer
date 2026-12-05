@@ -370,34 +370,43 @@ def test_existing_interview_api_regression():
     assert "evaluation_spec" not in first_q
     assert "rubric" not in first_q
 
-    # 2. POST /evaluate-answer with valid question ID 159
+    from backend.app.database import SessionLocal
+    from backend.app import models as db_models
+    _db = SessionLocal()
+    try:
+        _q_obj = _db.query(db_models.Question).filter(db_models.Question.is_active == 1).first()
+        active_qid, active_ref = _q_obj.id, _q_obj.reference_answer
+    finally:
+        _db.close()
+
+    # 2. POST /evaluate-answer with active question ID
     res_eval = client.post(
         "/evaluate-answer",
         json={
-            "question_id": 159,
-            "candidate_answer": "Metaclasses in Python define the behavior and creation of classes themselves.",
+            "question_id": active_qid,
+            "candidate_answer": active_ref,
             "reference_answer": "Injected cheat answer that must be discarded"
         }
     )
     assert res_eval.status_code == 200
     eval_data = res_eval.json()
-    assert eval_data["question_id"] == 159
+    assert eval_data["question_id"] == active_qid
     assert eval_data["final_score"] > 50.0
     assert "reference_answer" not in eval_data
 
-    # 3. POST /interview/audio/upload with valid WAV and question ID 159
+    # 3. POST /interview/audio/upload with valid WAV and active question ID
     valid_wav = create_pcm_wav(duration_sec=2.5)
     res_up = client.post(
         "/interview/audio/upload",
         files={"audio": ("candidate_answer.wav", valid_wav, "audio/wav")},
-        data={"duration_seconds": "2.5", "question_id": "159"}
+        data={"duration_seconds": "2.5", "question_id": str(active_qid)}
     )
     assert res_up.status_code == 200
     up_data = res_up.json()
     assert up_data["status"] == "valid"
     assert up_data["format"] == "wav"
     assert up_data["duration_seconds"] == 2.5
-    assert up_data["question_id"] == 159
+    assert up_data["question_id"] == active_qid
     # Ensure sensitive fields are never exposed
     assert "reference_answer" not in up_data
     assert "rubric" not in up_data

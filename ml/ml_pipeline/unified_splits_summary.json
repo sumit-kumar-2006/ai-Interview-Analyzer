@@ -1,0 +1,118 @@
+{
+  "raw_count": 1856,
+  "exact_duplicates_removed": 0,
+  "near_duplicates_removed": 48,
+  "near_dup_tfidf_threshold": 0.85,
+  "max_global_pairwise_unigram_tfidf": 0.849,
+  "clean_unique_count": 1808,
+  "splits": {
+    "train": 1265,
+    "test": 272,
+    "val": 271
+  },
+  "category_distribution": {
+    "technical": 1758,
+    "behavioral": 50
+  },
+  "difficulty_distribution": {
+    "hard": 701,
+    "medium": 697,
+    "easy": 410
+  },
+  "category_x_difficulty": {
+    "easy": {
+      "behavioral": 12,
+      "technical": 398
+    },
+    "hard": {
+      "behavioral": 17,
+      "technical": 684
+    },
+    "medium": {
+      "behavioral": 21,
+      "technical": 676
+    }
+  },
+  "role_distribution_dataset": {
+    "Software Engineer": 694,
+    "DevOps Engineer": 601,
+    "Backend Developer": 217,
+    "Machine Learning Engineer": 128,
+    "Data Analyst": 90,
+    "Frontend Developer": 78
+  },
+  "role_pool_coverage_ui_mapping": {
+    "Frontend Developer": 78,
+    "Backend Developer": 217,
+    "Full Stack Developer": 295,
+    "Software Engineer": 644,
+    "Data Scientist": 218,
+    "DevOps Engineer": 601
+  },
+  "resume_skills_coverage": {
+    "Python": 21,
+    "JavaScript": 16,
+    "Java": 19,
+    "C#": 0,
+    "PHP": 0,
+    "HTML": 3,
+    "CSS": 12,
+    "Django": 0,
+    "ASP.NET": 0,
+    "Laravel": 0,
+    "MySQL": 0,
+    "Oracle": 1,
+    "Git": 11,
+    "OOP": 3
+  },
+  "resume_skills_under_20": [
+    "JavaScript",
+    "Java",
+    "C#",
+    "PHP",
+    "HTML",
+    "CSS",
+    "Django",
+    "ASP.NET",
+    "Laravel",
+    "MySQL",
+    "Oracle",
+    "Git",
+    "OOP"
+  ],
+  "exhausted_pool_simulation": {
+    "technical_pool": 1758,
+    "behavioral_pool": 50,
+    "sessions_before_repeats": {
+      "behavioral_n5": 10,
+      "mixed_n5": 25,
+      "behavioral_n10": 5,
+      "mixed_n10": 12,
+      "behavioral_n15": 3,
+      "mixed_n15": 8
+    }
+  },
+  "gold_sample_count": 200,
+  "gold_sample_path": "ml/datasets/gold/gold_to_label.csv",
+  "gold_meta_path": "ml/datasets/gold/gold_with_meta.csv",
+  "gold_category_x_difficulty": {
+    "easy": {
+      "behavioral": 2,
+      "technical": 60
+    },
+    "hard": {
+      "behavioral": 2,
+      "technical": 69
+    },
+    "medium": {
+      "behavioral": 3,
+      "technical": 64
+    }
+  },
+  "max_cross_split_tfidf_cosine": {
+    "train_val": 0.846,
+    "train_test": 0.849,
+    "val_test": 0.834
+  },
+  "is_weak_label_note": "Difficulty labels (easy/medium/hard) are rule-based weak labels (is_weak_label=True), not externally graded ground truth."
+}

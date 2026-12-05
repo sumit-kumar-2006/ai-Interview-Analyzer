@@ -13,6 +13,7 @@ from backend.app.schemas import UserProfileUpdate, UserProfileResponse, ResumeUp
 from backend.app.auth import get_current_user, get_current_user_optional
 from backend.app.services.resume_parser import (
     parse_resume,
+    validate_resume_file,
     ALLOWED_RESUME_EXTENSIONS,
     MAX_RESUME_FILE_SIZE_BYTES,
     sanitize_filename
@@ -147,30 +148,13 @@ async def upload_resume(
     Extracts skills, projects, experience, education, and updates candidate profile
     without overwriting manual edits unless explicitly requested.
     """
-    if not file.filename:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Filename must not be empty."
-        )
-
-    ext = os.path.splitext(file.filename.lower())[1]
-    if ext not in ALLOWED_RESUME_EXTENSIONS:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Unsupported file format '{ext}'. Please upload a .pdf, .docx, or .txt file."
-        )
-
     file_bytes = await file.read()
-    if len(file_bytes) > MAX_RESUME_FILE_SIZE_BYTES:
+    try:
+        validate_resume_file(file_bytes, file.filename)
+    except ValueError as val_err:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Resume file exceeds the maximum 10MB size limit."
-        )
-
-    if len(file_bytes) < 15:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file is empty or corrupted."
+            detail=str(val_err)
         )
 
     try:

@@ -99,19 +99,8 @@ class ContradictionDetector:
             self.antonym_map[term2] = term1
 
     def _get_nli_model(self):
-        """Lazy load CrossEncoder NLI model singleton."""
-        if not self.enable_neural_nli:
-            return None
-        if not self._nli_load_attempted and self._nli_model is None:
-            self._nli_load_attempted = True
-            try:
-                from sentence_transformers import CrossEncoder
-                self._nli_model = CrossEncoder("cross-encoder/nli-distilroberta-base")
-                logger.info("Neural NLI CrossEncoder model successfully loaded.")
-            except Exception as e:
-                logger.warning(f"Could not initialize Neural NLI model ({e}). Continuing with deterministic filter.")
-                self._nli_model = None
-        return self._nli_model
+        """Classical Rule-2 compliance: neural NLI CrossEncoder is disabled."""
+        return None
 
     def detect_contradictions(
         self,
@@ -315,25 +304,41 @@ class ContradictionDetector:
         Uses CrossEncoder to evaluate candidate claims against reference truth.
         """
         conflicts = []
-        # Split candidate answer into discrete sentence claims
-        sentences = [s.strip() for s in re.split(r'[.!?\n]', candidate_answer) if len(s.strip().split()) >= 4]
+        # Split candidate answer into discrete, self-contained sentence claims
+        anaphoric_starts = ("it ", "it's ", "that ", "this ", "these ", "those ", "they ", "which ")
+        sentences = [
+            s.strip() for s in re.split(r'[.!?\n]', candidate_answer)
+            if len(s.strip().split()) >= 5 and not s.strip().lower().startswith(anaphoric_starts)
+        ]
 
-        # Only evaluate sentences with technical content to conserve CPU
         if not sentences:
             return []
 
-        pairs = [(reference_answer, s) for s in sentences[:4]]
+        # Also evaluate holistic (reference, candidate) contradiction to avoid out-of-context false positives
+        pairs = [(reference_answer, candidate_answer)] + [(reference_answer, s) for s in sentences[:4]]
         try:
             from scipy.special import softmax
             scores = nli_model.predict(pairs)
-            for idx, raw_score in enumerate(scores):
+            full_probs = softmax(scores[0])
+            full_p_contra = float(full_probs[0])
+            full_p_entail = float(full_probs[1])
+
+            # If whole answer is strongly entailed and not globally contradictory, skip noisy fragment penalties
+            if full_p_entail > 0.50 and full_p_contra < 0.45:
+                return []
+
+            for idx, raw_score in enumerate(scores[1:]):
                 probs = softmax(raw_score)
                 # Model labels: 0: contradiction, 1: entailment, 2: neutral
                 p_contradiction = float(probs[0])
                 p_entailment = float(probs[1])
 
-                # High-confidence neural contradiction: contradiction > 0.70 and contradiction > entailment * 2
-                if p_contradiction >= 0.70 and p_contradiction > (p_entailment * 2.0):
+                # High-confidence neural contradiction backed by holistic mismatch
+                if (
+                    p_contradiction >= 0.85
+                    and p_contradiction > (p_entailment * 2.5)
+                    and full_p_contra >= 0.45
+                ):
                     conflicts.append({
                         "claim": sentences[idx],
                         "conflict_type": "neural_contradiction",

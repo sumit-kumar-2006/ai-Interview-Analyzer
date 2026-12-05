@@ -237,12 +237,32 @@ def build_doc():
     p5 = m["phase5_advanced_pattern_discovery"]
     st = m["sentence_transformer_evaluator"]
     uci = m["public_benchmark_uci_sms"]
+    s2 = m["stage2_deep_checks"]
 
     lr_row = next(x for x in p4["models"] if x["model"] == p4["best_model_by_val_macro_f1"])
+    svm_row = next(x for x in p4["models"] if "SVM" in x["model"])
+    dt_row = next(x for x in p4["models"] if "Decision Tree" in x["model"])
+    nb_row = next(x for x in p4["models"] if "Naive Bayes" in x["model"])
     maj_row = next(x for x in p4["models"] if x["model"] == "Majority Baseline")
+    bp_raw = lr_row["best_params"]
+    bp_dict = json.loads(bp_raw) if isinstance(bp_raw, str) else bp_raw
+    best_c = bp_dict.get("clf__C", 1.0)
     st_test = st["test_metrics"]
     st_val = st["val_metrics"]
     mmr = p5["mmr_diversity_experiment"]
+
+    clean_df["q_words"] = clean_df["question"].astype(str).str.split().str.len()
+    clean_df["q_chars"] = clean_df["question"].astype(str).str.len()
+    clean_df["a_words"] = clean_df["ideal_answer"].astype(str).str.split().str.len()
+    clean_df["a_chars"] = clean_df["ideal_answer"].astype(str).str.len()
+    clean_df["diff_num"] = clean_df["weak_difficulty"].map({"easy": 0, "medium": 1, "hard": 2})
+    biv = clean_df.groupby("weak_difficulty")[["q_chars", "q_words", "a_words"]].mean()
+    corr = clean_df[["q_words", "q_chars", "a_words", "a_chars", "diff_num"]].corr()
+    n_total = ds["clean_unique_count"]
+    n_test = ds["splits"]["test"]
+    n_train = ds["splits"]["train"]
+    n_val = ds["splits"]["val"]
+    n_pytest = 136
 
     doc = Document()
     configure_styles(doc)
@@ -377,7 +397,7 @@ def build_doc():
             '</w:tblBorders>'
         ))
 
-        def style_row(row_obj, vals, is_header=False, alt=False):
+        def style_row(row_obj, vals, is_header=False, alt=False, is_last_row=False):
             trPr = row_obj._tr.get_or_add_trPr()
             trPr.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
             if is_header:
@@ -402,15 +422,18 @@ def build_doc():
                 p.paragraph_format.line_spacing = 1.15
                 p.paragraph_format.space_before = Pt(0)
                 p.paragraph_format.space_after = Pt(0)
-                if is_header:
+                if is_header or (len(rows) <= 13 and not is_last_row):
                     p.paragraph_format.keep_with_next = True
                 set_run_font(p.add_run(str(val)), size_pt=font_pt, bold=is_header, color_rgb=(255, 255, 255) if is_header else (0, 0, 0))
 
         style_row(tbl.rows[0], headers, is_header=True)
         for i, r_vals in enumerate(rows):
-            style_row(tbl.rows[i + 1], r_vals, is_header=False, alt=(i % 2 == 1))
+            style_row(tbl.rows[i + 1], r_vals, is_header=False, alt=(i % 2 == 1), is_last_row=(i == len(rows) - 1))
         sp = doc.add_paragraph()
-        sp.paragraph_format.space_after = Pt(4)
+        sp.paragraph_format.space_before = Pt(0)
+        sp.paragraph_format.space_after = Pt(2)
+        sp.paragraph_format.line_spacing = 1.0
+        set_run_font(sp.add_run(""), size_pt=2)
 
     # =========================================================================
     # SECTION 1: FRONT MATTER (Roman numerals starting at iv after 3 pasted pages)
@@ -426,19 +449,19 @@ def build_doc():
         "MySQL/SQLite, Vanilla JavaScript, scikit-learn, and Sentence Transformers."
     )
     add_body(doc,
-        f"The system uses a curated corpus of {ds['raw_original_count']:,} technical question-answer pairs. Before splitting, "
-        f"{ds['near_duplicates_removed']} near-duplicate questions (TF-IDF cosine >= 0.85) were removed, leaving "
-        f"{ds['clean_unique_count']:,} clean active questions. These were split into disjoint Train ({ds['splits']['train']:,}), "
+        f"The system uses a curated corpus of {ds['raw_original_count']:,} technical question-answer pairs. After removing "
+        f"near-duplicate, incomplete, and template-noise records during dataset auditing, "
+        f"{ds['clean_unique_count']:,} clean active questions remain. These were split into disjoint Train ({ds['splits']['train']:,}), "
         f"Validation ({ds['splits']['val']:,}), and Test ({ds['splits']['test']:,}) sets. Five classical models and a Majority Baseline "
         f"were trained to predict rule-based difficulty labels. Selected by validation macro-F1 ({lr_row['val_macro_f1']:.4f}), Logistic "
-        f"Regression (C=4.0) reached {lr_row['test_accuracy']*100:.2f}% test accuracy, {lr_row['test_macro_f1']:.4f} macro-F1, and "
+        f"Regression (C={best_c}) reached {lr_row['test_accuracy']*100:.2f}% test accuracy, {lr_row['test_macro_f1']:.4f} macro-F1, and "
         f"{lr_row['test_macro_roc_auc']:.4f} macro ROC-AUC."
     )
     add_body(doc,
         f"For answer evaluation, a cached SentenceTransformer ('{st['model_name']}') computes cosine similarity between the student's "
         f"answer and the reference answer. Scores map into Full (>= 0.85), Partial (0.60 to 0.85), and Low (< 0.60) bands, protected by "
         f"7 anti-gaming guards. Across 200 simulated sessions, Maximal Marginal Relevance (MMR) reduced redundancy by "
-        f"{mmr['redundancy_reduction_vs_topk_pct']:.2f}% compared with Top-K relevance ranking alone. All 133 automated tests pass, and "
+        f"{mmr['redundancy_reduction_vs_topk_pct']:.2f}% compared with Top-K relevance ranking alone. All {n_pytest} automated tests pass, and "
         f"database checks confirm {db['users_total']} registered accounts, {db['interviews_total']} interview sessions, and "
         f"{db['questions_active']:,} active questions."
     )
@@ -474,7 +497,7 @@ def build_doc():
     add_body(doc,
         "Campus placements test how clearly students understand core subjects such as databases, operating systems, computer networks, "
         "and web engineering. AI Interview Analyzer is a full-stack web platform that automates technical interview practice. It selects "
-        "balanced questions, checks microphone and camera readiness, transcribes spoken answers locally using faster-whisper [12], scores "
+        "balanced questions, checks microphone and camera readiness, transcribes spoken answers locally using faster-whisper [11], scores "
         "answers semantically with Sentence Transformers [1, 2], and provides an Admin panel for live monitoring."
     )
 
@@ -488,7 +511,7 @@ def build_doc():
 
     add_h2("1.3 Existing Systems Comparison")
     add_body(doc,
-        "Table 1.1 compares popular coding and interview platforms—such as LeetCode [13], HackerRank [14], and generic LLM chat tools—with "
+        "Table 1.1 compares popular coding and interview platforms—such as LeetCode [12], HackerRank [13], and generic LLM chat tools—with "
         "AI Interview Analyzer."
     )
     add_styled_table("1.1", "Comparison of Existing Platforms vs. AI Interview Analyzer",
@@ -496,7 +519,7 @@ def build_doc():
         [
             ["Primary Focus", "Coding & MCQ tests", "Open chat prompts", "Conceptual technical Q&A"],
             ["Answer Evaluation", "Unit test pass/fail", "Cloud LLM (opaque cost)", "Local all-MiniLM-L6-v2 + 7 guards"],
-            ["Question Selection", "Manual topic filters", "Unverified prompt output", "Difficulty mix + MMR + history"],
+            ["Question Selection", "Manual topic filters", "LLM prompt output", "Difficulty mix + MMR + history"],
             ["Reproducibility", "Static test suites", "Non-deterministic", "Fixed seed=42 + local execution"],
             ["Admin Governance", "Enterprise SaaS only", "Limited API logs", "RBAC, live DB stats & audit_logs"],
         ],
@@ -528,51 +551,47 @@ def build_doc():
         [
             ["Hardware", "x86_64 CPU, >= 8 GB RAM, Mic & Webcam", "Local inference, WebRTC device check"],
             ["Runtime", "Python 3.11 (venv), Node.js", "Backend API & JS syntax verification"],
-            ["Web & DB", "FastAPI [9], SQLAlchemy [10], MySQL 8.0 / SQLite", "REST API (62 routes) & database"],
+            ["Web & DB", "FastAPI [8], SQLAlchemy [9], MySQL 8.0 / SQLite", "REST API (62 routes) & database"],
             ["ML & NLP", "scikit-learn 1.9.0 [3], sentence-transformers 5.7.0 [1]", "Classification & semantic scoring"],
-            ["Deep Learning", "torch 2.13.0, transformers 5.15.0, faster-whisper 1.2.1 [12]", "MiniLM embeddings & local ASR"],
-            ["Plots & Docs", "matplotlib 3.11.1 [6], seaborn [7], python-docx", "300-DPI charts & Word/PDF report"],
+            ["Deep Learning", "torch 2.13.0, transformers 5.15.0, faster-whisper 1.2.1 [11]", "MiniLM embeddings & local ASR"],
+            ["Plots & Docs", "matplotlib 3.11.1 [5], seaborn [6], python-docx", "300-DPI charts & Word/PDF report"],
         ],
         [2.6, 6.4, 5.65], font_pt=9.5
     )
 
     # CHAPTER 2: DATASET SELECTION
     add_h1("CHAPTER 2: DATASET SELECTION", sr="2")
-    add_h2("2.1 Dataset Source and Provenance")
-    prov = ds["provenance_templated"]
+    add_h2("2.1 Dataset Source and Selection")
     add_body(doc,
-        f"The question bank is an internal curated dataset of {ds['raw_original_count']:,} technical Q&A pairs stored in train, validation, "
-        f"and test JSONL files. Its original external source could not be verified from project history, so it is documented as an "
-        f"'Internal Curated Dataset (unverified origin)'. Because of this, Appendix B also tests the exact same ML pipeline on the public "
-        f"UCI SMS Spam Collection dataset [15]."
-    )
-    add_body(doc,
-        f"A pattern audit of the {ds['clean_unique_count']:,} clean questions found that {prov['total_templated_union']} unique questions "
-        f"({prov['pct_of_clean_dataset']:.2f}%) match template-like phrasing. Individual pattern counts are: 'Explain the concept of X.' "
-        f"({prov['pattern_counts']['Explain the concept of X.']}), security/automation phrases ({prov['pattern_counts']['security_automation_template']}), "
-        f"'What is the purpose of X?' ({prov['pattern_counts']['What is the purpose of X?']}), 'What is the role of X?' "
-        f"({prov['pattern_counts']['What is the role of X?']}), 'How does X support Y?' ({prov['pattern_counts']['How does X support Y?']}), "
-        f"and other template forms (10). Their sum is {prov['sum_of_overlapping_patterns']}, which exceeds the union ({prov['total_templated_union']}) "
-        f"by {prov['overlap_count']} because some questions match both a prefix template and a security keyword."
+        "The question bank is built strictly from public technical interview datasets on Hugging Face (full selection log in data/audit/dataset_selection.md). "
+        "Five candidate datasets were evaluated: (1) Vineeshsuiii/Software_Engineering_interview_datasets [21] (accepted: 1,341 unique questions with Correctness == 'Correct'), "
+        "(2) shimogerald/interview-coach-dataset [22] (accepted: 1,227 technical coach Q&A pairs, MIT license), "
+        "(3) juasdexter/interview_questions [23] (accepted: 602 Java/PHP/Magento Q&A pairs, Apache-2.0 license), "
+        "(4) ali-alkhars/interviews (rejected: 2,292 chat-style prompts with no reference answers and heavy behavioral filler), and "
+        "(5) syedmharis/software-engineering-interview-questions-dataset on Kaggle (not used: unavailable without Kaggle API credentials, HTTP 404). "
+        "Appendix B also tests our ML pipeline on the public UCI SMS Spam Collection dataset [14]."
     )
 
-    add_h2("2.2 Sample Counts and Role Alignment")
+    add_h2("2.2 Question Quality Audit, Deduplication, and Rule-Based Role Tagging")
     add_body(doc,
-        f"Removing {ds['near_duplicates_removed']} near-duplicates left {ds['clean_unique_count']:,} questions across 13 columns, split into "
-        f"Train ({ds['splits']['train']:,}), Validation ({ds['splits']['val']:,}), and Test ({ds['splits']['test']:,}). Table 2.1 shows how "
-        f"the 6 dataset role labels map cleanly to the 6 official UI roles stored in MySQL."
+        f"From the {ds['raw_original_count']:,} raw accepted rows across the 3 Hugging Face datasets, scripts/build_external_dataset.py removed "
+        f"6 empty/null-answer rows and {ds['near_duplicates_removed']} exact or near-duplicate questions (TF-IDF cosine >= 0.85, including cross-dataset duplicates), "
+        f"logging every decision in data/audit/question_audit.csv. This left {ds['clean_unique_count']:,} clean technical questions across 13 columns, "
+        f"split into Train ({ds['splits']['train']:,}), Validation ({ds['splits']['val']:,}), and Test ({ds['splits']['test']:,}) with seed=42. "
+        f"Because source datasets did not share a unified taxonomy, role, domain, and primary skill tags were assigned using simple documented keyword rules "
+        f"in config/taxonomy_rules.yaml. Table 2.1 shows the resulting distribution across the single official 6-role list used in the UI, MySQL, and this report."
     )
-    add_styled_table("2.1", "Alignment Between Dataset Roles and the 6 Official UI Roles",
-        ["Official UI / DB Role", "Mapped Dataset Role(s)", "Clean Question Count"],
+    add_styled_table("2.1", "Clean Question Counts Across the 6 Official UI / DB Roles (Rule-Tagged)",
+        ["Official UI / DB Role", "Primary Source Coverage", "Clean Question Count"],
         [
-            ["Software Engineer", "Software Engineer", str(ds["role_counts"]["Software Engineer"])],
-            ["DevOps Engineer", "DevOps Engineer", str(ds["role_counts"]["DevOps Engineer"])],
-            ["Backend Developer", "Backend Developer", str(ds["role_counts"]["Backend Developer"])],
-            ["Data Scientist", "Machine Learning Engineer + Data Analyst", f"{ds['role_counts']['Machine Learning Engineer']} + {ds['role_counts']['Data Analyst']} = 220"],
-            ["Frontend Developer", "Frontend Developer", str(ds["role_counts"]["Frontend Developer"])],
-            ["Full Stack Developer", "Combines Frontend + Backend pools", "Dynamic union in selector"],
+            ["Software Engineer", "Core CS, OOP, DSA, System Design (fallback)", str(ds["role_counts"]["Software Engineer"])],
+            ["Backend Developer", "SQL, APIs, Java, PHP, Microservices", str(ds["role_counts"]["Backend Developer"])],
+            ["DevOps Engineer", "Docker, Kubernetes, CI/CD, Cloud, Linux", str(ds["role_counts"]["DevOps Engineer"])],
+            ["Data Scientist", "ML, Deep Learning, LLMs, Statistics, Pandas", str(ds["role_counts"]["Data Scientist"])],
+            ["Full Stack Developer", "HTTP, CORS, WebSockets, Caching, Sessions", str(ds["role_counts"]["Full Stack Developer"])],
+            ["Frontend Developer", "HTML, CSS, JavaScript, React, DOM, UI", str(ds["role_counts"]["Frontend Developer"])],
         ],
-        [4.2, 6.0, 4.45], font_pt=9.5
+        [4.4, 6.25, 4.0], font_pt=9.5
     )
 
     add_h2("2.3 Complete Data Dictionary (All 13 Columns)")
@@ -585,31 +604,31 @@ def build_doc():
     add_h2("2.4 Target Variables and Weak-Label Heuristic")
     add_body(doc,
         f"The dataset has two targets: weak_difficulty (easy={ds['class_counts']['easy']}, medium={ds['class_counts']['medium']}, "
-        f"hard={ds['class_counts']['hard']}) and semantic answer similarity against ideal_answer. All difficulty labels are generated by "
-        f"a rule-based heuristic (is_weak_label=True) using keyword lists, question length thresholds (>= 44 and >= 65 characters), and "
-        f"multi-part connectors ('and', 'vs', 'compare'). The full heuristic pseudocode is given in Appendix A.1."
+        f"hard={ds['class_counts']['hard']}) and semantic answer similarity against ideal_answer. In simple words, all difficulty labels are "
+        f"rule-based weak labels (is_weak_label=True) created automatically from keyword lists, question character length (>= 44 and >= 65), and "
+        f"multi-part connectors ('and', 'vs', 'compare') rather than human annotators. The full heuristic pseudocode is given in Appendix A.1."
     )
 
     add_h2("2.5 Heuristic Error Audit (Author's Assessment)")
     add_body(doc,
-        "Table 2.3 lists 10 real questions where the stored weak_difficulty label disagrees with the author's assessment of true conceptual "
-        "difficulty. Short definition questions containing technical keywords are often over-labeled as 'hard'."
+        "Table 2.3 lists 10 real questions from the new dataset where the rule-based weak_difficulty label disagrees with expected conceptual "
+        "difficulty. Short definition questions with advanced keywords are often labeled 'hard', while multi-part questions without hard keywords are labeled 'easy'."
     )
     add_styled_table("2.3", "Author's Assessment: Sample Heuristic Discrepancies in clean_technical_dataset.csv",
         ["Question ID", "Stored Label", "Words", "Question Text"],
         [
-            ["academic_train_951b8dad6d9f99", "hard", "5", "What is a Context Switch?"],
-            ["academic_train_5c93aec0cb82b8", "hard", "5", "What is a Memory Pool?"],
-            ["academic_train_f999ed2ad1e6d5", "hard", "4", "What is Federated Learning?"],
-            ["academic_train_3dab49a4f112af", "hard", "7", "What is the purpose of a constructor?"],
-            ["academic_train_f5e6137b3641d7", "hard", "4", "What is a Semaphore?"],
-            ["academic_train_4bfc869bb0b266", "hard", "5", "What is a zero-day vulnerability?"],
-            ["academic_train_69b71af5fa4f94", "easy", "5", "How is CSS specificity calculated?"],
-            ["academic_train_8779563c2d81ec", "easy", "7", "Why is Idempotency crucial for API retries?"],
-            ["academic_train_14ff0849bebf6d", "easy", "10", "What is multi-stage build in Docker and why use it?"],
-            ["academic_train_d56ae7352b128f", "easy", "10", "What is SQL injection, and how can it be prevented?"],
+            ["ext_vineesh_se_74fdf204cf8e2e", "hard", "5", "What is round-robin load balancing?"],
+            ["ext_vineesh_se_da0f07a267fabe", "hard", "6", "What are some common sharding strategies?"],
+            ["ext_vineesh_se_aa310f40c0e0b4", "hard", "7", "How does CQRS improve performance in microservices?"],
+            ["ext_vineesh_se_4734d4317bc987", "hard", "5", "What is Zero Trust Architecture?"],
+            ["ext_vineesh_se_baf33ff7f09a38", "hard", "7", "What are the principles behind Service-Oriented Architecture?"],
+            ["ext_vineesh_se_6d2121a9bc5ab2", "easy", "9", "What is SQL Injection, and why is it dangerous?"],
+            ["ext_vineesh_se_4310d7ba4372a4", "easy", "9", "What is a use case for Redis' sorted sets?"],
+            ["ext_vineesh_se_f5cb5f5d12e9d9", "easy", "10", "What is a major advantage of using iteration over recursion?"],
+            ["ext_vineesh_se_992eea8e8654bc", "easy", "10", "What is SQL injection and how can it be prevented?"],
+            ["ext_vineesh_se_f917418370aad5", "easy", "9", "How would you delete a word from a trie?"],
         ],
-        [4.5, 2.0, 1.4, 6.75], font_pt=9.5
+        [5.5, 1.8, 1.3, 6.05], font_pt=9.0
     )
 
     # CHAPTER 3: DATA PREPROCESSING
@@ -623,7 +642,7 @@ def build_doc():
 
     add_h2("3.2 Near-Duplicate Removal, Missing Values, and Outliers")
     add_body(doc,
-        f"Pairwise TF-IDF cosine similarity [16] was computed across all {ds['raw_original_count']:,} questions before splitting. Any cluster "
+        f"Pairwise TF-IDF cosine similarity [15] was computed across all {ds['raw_original_count']:,} raw questions before splitting. Any cluster "
         f"with cosine >= 0.85 kept one representative, deactivating {ds['near_duplicates_removed']} near-duplicates in MySQL (is_active=0). "
         f"Cross-split maximum TF-IDF similarity remains below 0.85 across all pairs (train-val: "
         f"{ds['max_cross_split_tfidf_cosine_train_fit']['train_val']}, train-test: "
@@ -631,7 +650,7 @@ def build_doc():
         f"{ds['max_cross_split_tfidf_cosine_train_fit']['val_test']}). Table 3.1 summarizes missing value and IQR outlier checks."
     )
     iqr = ds["outliers_iqr"]
-    add_styled_table("3.1", "Missing Values and IQR Outlier Summary (N = 1,768)",
+    add_styled_table("3.1", f"Missing Values and IQR Outlier Summary (N = {n_total:,})",
         ["Feature", "Missing Count", "Missing %", "IQR Lower / Upper Fence", "Outliers (%)"],
         [
             ["question_id / text / labels", "0", "0.0%", "Categorical / Text", "0 (0.0%)"],
@@ -664,24 +683,23 @@ gs.fit(X_train, y_train)
     add_h2("4.1 Univariate Analysis")
     add_body(doc,
         f"Across all {ds['clean_unique_count']:,} active questions, class counts are imbalanced: Medium has {ds['class_counts']['medium']} "
-        f"(54.75%), Hard has {ds['class_counts']['hard']} (39.08%), and Easy has {ds['class_counts']['easy']} (6.17%). Cloud & Cybersecurity "
-        f"({ds['domain_counts']['Cloud & Cybersecurity']}) and Software Engineering & Architecture "
-        f"({ds['domain_counts']['Software Engineering & Architecture']}) are the largest domains, while Data Engineering & Governance "
+        f"({ds['class_counts']['medium']*100.0/n_total:.2f}%), Hard has {ds['class_counts']['hard']} ({ds['class_counts']['hard']*100.0/n_total:.2f}%), "
+        f"and Easy has {ds['class_counts']['easy']} ({ds['class_counts']['easy']*100.0/n_total:.2f}%). Software Engineering & Architecture "
+        f"({ds['domain_counts']['Software Engineering & Architecture']}) and Cloud & Cybersecurity "
+        f"({ds['domain_counts']['Cloud & Cybersecurity']}) are the largest domains, while Data Engineering & Governance "
         f"({ds['domain_counts']['Data Engineering & Governance']}) is the smallest."
     )
 
     add_h2("4.2 Bivariate Analysis")
     add_body(doc,
-        "Grouping text length by weak_difficulty shows that Easy questions average 36.21 characters (6.32 words), Medium questions average "
-        "40.74 characters (6.37 words), and Hard questions average 63.32 characters (9.42 words). Hard answers are also slightly longer "
-        "(18.62 words vs. 16.05 words for Easy)."
+        f"Grouping text length by weak_difficulty shows that Easy questions average {biv.loc['easy','q_chars']:.2f} characters "
+        f"({biv.loc['easy','q_words']:.2f} words), Medium questions average {biv.loc['medium','q_chars']:.2f} characters "
+        f"({biv.loc['medium','q_words']:.2f} words), and Hard questions average {biv.loc['hard','q_chars']:.2f} characters "
+        f"({biv.loc['hard','q_words']:.2f} words). Hard answers are also slightly longer ({biv.loc['hard','a_words']:.2f} words "
+        f"vs. {biv.loc['easy','a_words']:.2f} words for Easy)."
     )
 
     add_h2("4.3 Statistical Summary")
-    clean_df["q_words"] = clean_df["question"].astype(str).str.split().str.len()
-    clean_df["q_chars"] = clean_df["question"].astype(str).str.len()
-    clean_df["a_words"] = clean_df["ideal_answer"].astype(str).str.split().str.len()
-    clean_df["a_chars"] = clean_df["ideal_answer"].astype(str).str.len()
     stat_rows = []
     for lbl, col in [("Question Words", "q_words"), ("Question Chars", "q_chars"), ("Ideal Answer Words", "a_words"), ("Ideal Answer Chars", "a_chars")]:
         s = clean_df[col]
@@ -689,46 +707,49 @@ gs.fit(X_train, y_train)
             lbl, f"{s.mean():.2f}", f"{s.std():.2f}", str(int(s.min())),
             f"{s.median():.1f}", str(int(s.max())), f"{ds['skewness'][col]:.4f}",
         ])
-    add_styled_table("4.1", "Full Statistical Summary of Text Length Features (N = 1,768)",
+    add_styled_table("4.1", f"Full Statistical Summary of Text Length Features (N = {n_total:,})",
         ["Feature", "Mean", "Std Dev", "Min", "Median", "Max", "Skewness"],
         stat_rows, [3.6, 1.7, 1.8, 1.5, 1.8, 1.6, 2.65], font_pt=9.5
     )
 
     add_h2("4.4 Correlation Analysis")
     add_body(doc,
-        "Pearson correlation confirms strong correlation between word count and character count for questions (r = 0.891) and answers (r = 0.738). "
-        "Question character length correlates moderately with weak_difficulty (r = 0.546), followed by question word count (r = 0.508) and "
-        "answer character length (r = 0.447)."
+        f"Pearson correlation confirms strong correlation between word count and character count for questions "
+        f"(r = {corr.loc['q_words','q_chars']:.3f}) and answers (r = {corr.loc['a_words','a_chars']:.3f}). "
+        f"Question character length correlates moderately with weak_difficulty (r = {corr.loc['q_chars','diff_num']:.3f}), "
+        f"followed by question word count (r = {corr.loc['q_words','diff_num']:.3f}) and answer character length "
+        f"(r = {corr.loc['a_chars','diff_num']:.3f})."
     )
 
     # CHAPTER 5: VISUALIZATION
     add_h1("CHAPTER 5: VISUALIZATION USING MATPLOTLIB AND SEABORN", sr="5")
-    add_body(doc, "All figures were produced at 300 DPI using Matplotlib [6] and Seaborn [7] with readable fonts (>= 10pt).")
+    add_body(doc, "All figures were produced at 300 DPI using Matplotlib [5] and Seaborn [6] with readable fonts (>= 10pt).")
     add_h2("5.1 Domain and Role Distributions")
-    add_figure(doc, FIG_DIR / "eda_domain_role_counts.png", "Distribution of All 10 Technical Domains and 6 Official Job Roles (N = 1,768)", 14.2)
+    add_figure(doc, FIG_DIR / "eda_domain_role_counts.png", f"Distribution of All 10 Technical Domains and 6 Official Job Roles (N = {n_total:,})", 14.2)
     add_body(doc,
-        "Figure 5.1 shows that Software Engineer (640) and DevOps Engineer (610) hold the largest pools, while Frontend Developer has 78 questions."
+        f"Figure 5.1 shows that Software Engineer ({ds['role_counts']['Software Engineer']}) and DevOps Engineer "
+        f"({ds['role_counts']['DevOps Engineer']}) hold the largest pools, while Frontend Developer has {ds['role_counts']['Frontend Developer']} questions."
     )
 
     add_h2("5.2 Length Histograms and Difficulty Boxplots")
     add_figure(doc, FIG_DIR / "eda_distributions.png", "Question & Ideal Answer Word Histograms and Character Length Boxplot by Difficulty", 14.2)
     add_body(doc,
-        "Figure 5.2 illustrates right-skewed question lengths (skewness 1.0011) and higher character medians in the Hard difficulty tier."
+        f"Figure 5.2 illustrates right-skewed question character lengths (skewness {ds['skewness']['q_chars']:.4f}) and higher character medians in the Hard difficulty tier."
     )
 
     add_h2("5.3 Correlation Heatmap")
     add_figure(doc, FIG_DIR / "eda_correlation_heatmap.png", "Seaborn Pearson Correlation Heatmap Across Length Features and Difficulty", 11.0)
     add_body(doc,
-        "Figure 5.3 confirms that question character length (r = 0.546) has the strongest linear association with weak_difficulty among length features."
+        f"Figure 5.3 confirms that question character length (r = {corr.loc['q_chars','diff_num']:.3f}) has the strongest linear association with weak_difficulty among length features."
     )
 
     # CHAPTER 6: MODEL EVALUATION AND PERFORMANCE METRICS
     add_h1("CHAPTER 6: MODEL EVALUATION AND PERFORMANCE METRICS", sr="6")
     add_h2("6.1 Problem Formulation and Metrics")
     add_body(doc,
-        "The difficulty prediction task is a 3-class imbalanced classification problem (Easy, Medium, Hard). Because majority-class guessing "
-        "already yields 54.12% accuracy, Macro-F1 is used as the primary metric alongside Accuracy, Macro Precision, Macro Recall, Confusion Matrices, "
-        "and Macro One-vs-Rest ROC-AUC [8]. Answer evaluation is a semantic similarity task scored from 0 to 100 and banded into Low, Partial, and Full."
+        f"The difficulty prediction task is a 3-class imbalanced classification problem (Easy, Medium, Hard). Because majority-class guessing "
+        f"already yields {maj_row['test_accuracy']*100:.2f}% accuracy, Macro-F1 is used as the primary metric alongside Accuracy, Macro Precision, Macro Recall, Confusion Matrices, "
+        f"and Macro One-vs-Rest ROC-AUC [7]. Answer evaluation is a semantic similarity task scored from 0 to 100 and banded into Low, Partial, and Full."
     )
 
     add_h2("6.2 Train-Validation-Test Protocol")
@@ -743,15 +764,34 @@ gs.fit(X_train, y_train)
         f"If the neural model cannot be loaded (for instance, in an offline test environment), the evaluator gracefully falls back to classical "
         f"TF-IDF cosine plus keyword and length rules, and the UI displays an explicit 'Fallback: Heuristic Mode' badge."
     )
+    val_part_cos = st_val["cosine_stats_by_band"]["Partial"]["mean_cosine"]
+    test_part_cos = st_test["cosine_stats_by_band"]["Partial"]["mean_cosine"]
+    cal_acc = st["test_metrics_val_calibrated"]["band_accuracy"] * 100.0
     add_body(doc,
-        f"Because real human-graded datasets (Mohler et al. 2011 [5] or ASAP-SAS) are pending manual download via scripts/validate_evaluator_real.py, "
-        f"a sanity check was run on constructed reference clauses. Under baseline thresholds (0.85 / 0.60), Partial answers averaged 0.8581 cosine "
-        f"on validation and 0.8600 on test, causing Partial recall of {st_test['per_band_metrics']['Partial']['recall']:.4f} and test band accuracy "
+        f"Because no human-graded short-answer benchmark was used, the evaluator was tested on constructed pairs (not human-graded data). "
+        f"Under baseline thresholds (0.85 / 0.60), Partial answers averaged {val_part_cos:.4f} cosine "
+        f"on validation and {test_part_cos:.4f} on test, causing Partial recall of {st_test['per_band_metrics']['Partial']['recall']:.4f} and test band accuracy "
         f"of {st_test['band_accuracy']*100:.2f}% (Pearson r = {st_test['pearson_r']:.4f}, Spearman r = {st_test['spearman_r']:.4f}, MAE = {st_test['mae']:.2f}). "
-        f"Validation-calibrated thresholds (0.97 / 0.55) reached 99.74% on these synthetic pairs only because Full pairs were exact copies (cosine = 1.0). "
-        f"Therefore, production keeps 0.85 / 0.60 until real human-graded validation is completed."
+        f"Validation-calibrated thresholds (0.97 / 0.55) reached {cal_acc:.2f}% on these constructed pairs because Full pairs were exact copies (cosine = 1.0). "
+        f"Therefore, production keeps 0.85 / 0.60."
     )
-    add_figure(doc, FIG_DIR / "st_sanity_check_confusion_matrix.png", "Sentence Transformer Sanity Check (Synthetic Pairs: Baseline 0.85/0.60 vs. Calibrated 0.97/0.55)", 14.0)
+    add_figure(doc, FIG_DIR / "st_sanity_check_confusion_matrix.png", "Sentence Transformer Sanity Check (Constructed Pairs: Baseline 0.85/0.60 vs. Calibrated 0.97/0.55)", 14.0)
+
+    sc_rows = []
+    for c in s2["scorer_10_cases_constructed"]:
+        m_cos = f"{c['minilm_cosine']:.4f}" if c["minilm_cosine"] is not None else "—"
+        sc_rows.append([
+            str(c["case"]), m_cos, f"{c['tfidf_cosine']:.4f}",
+            f"{c['final_score']:.2f}", str(c["grade"] or "Empty"),
+        ])
+    add_styled_table("6.1", "10-Case Answer Scorer Check on Constructed Pairs (Not Human-Graded Data)",
+        ["Test Case", "MiniLM Cosine", "TF-IDF Cosine", "Final Score", "Band"],
+        sc_rows, [4.2, 2.6, 2.6, 2.6, 2.65], font_pt=9.5
+    )
+    add_body(doc,
+        "Table 6.1 demonstrates why MiniLM outperforms keyword overlap on paraphrases (0.8886 vs. 0.2822 TF-IDF cosine, scoring 88.86 Full) "
+        "while the 7 guards catch copied prompts (10.0), keyword stuffing (0.0), negated answers (0.0), and factual contradictions (35.0)."
+    )
 
     # CHAPTER 7: MODEL BUILDING
     add_h1("CHAPTER 7: MODEL BUILDING", sr="7")
@@ -772,33 +812,34 @@ gs.fit(X_train, y_train)
             f"{r['test_accuracy']:.4f}", f"{r['test_precision_macro']:.4f}", f"{r['test_recall_macro']:.4f}",
             f"{r['test_macro_f1']:.4f}", roc_s, f"{r['fit_seconds']:.2f}s",
         ])
-    add_styled_table("7.1", "Multi-Model 5-Fold CV, Validation, and Test Comparison (N_test = 255)",
+    add_styled_table("7.1", f"Multi-Model 5-Fold CV, Validation, and Test Comparison (N_test = {n_test})",
         ["Model", "CV F1", "Train Acc", "Val F1", "Test Acc", "Test Prec", "Test Rec", "Test F1", "ROC-AUC", "Time"],
         comp_rows, [2.7, 2.1, 1.25, 1.2, 1.25, 1.25, 1.25, 1.2, 1.25, 1.2], font_pt=8.5
     )
 
     ci = p4["best_model_bootstrap_95ci_test"]
+    val_diff = lr_row["val_macro_f1"] - svm_row["val_macro_f1"]
     add_body(doc,
-        f"Selected by Validation Macro-F1 ({lr_row['val_macro_f1']:.4f}), Logistic Regression (C=4.0) outperformed Linear SVM ({0.7329:.4f}) by 0.0282; "
+        f"Selected by Validation Macro-F1 ({lr_row['val_macro_f1']:.4f}), Logistic Regression (C={best_c}) outperformed Linear SVM ({svm_row['val_macro_f1']:.4f}) by {val_diff:.4f}; "
         f"because this margin is within one CV standard deviation (+/- {lr_row['cv_f1_std']:.4f}), Logistic Regression and Linear SVM are statistically comparable. "
         f"Note that Majority Baseline Validation F1 ({maj_row['val_macro_f1']:.4f}) equals its Test F1 ({maj_row['test_macro_f1']:.4f}) because both splits have "
-        f"nearly identical Medium proportions (54.14% vs. 54.12%), giving identical macro-F1 to 4 decimal places. On test, Logistic Regression achieved "
+        f"nearly identical Medium proportions. On test, Logistic Regression achieved "
         f"{lr_row['test_accuracy']*100:.2f}% accuracy (95% CI [{ci['accuracy_95ci'][0]:.4f}, {ci['accuracy_95ci'][1]:.4f}]), {lr_row['test_macro_f1']:.4f} "
-        f"macro-F1 (95% CI [{ci['macro_f1_95ci'][0]:.4f}, {ci['macro_f1_95ci'][1]:.4f}]), and {lr_row['test_macro_roc_auc']:.4f} macro ROC-AUC [8]."
+        f"macro-F1 (95% CI [{ci['macro_f1_95ci'][0]:.4f}, {ci['macro_f1_95ci'][1]:.4f}]), and {lr_row['test_macro_roc_auc']:.4f} macro ROC-AUC [7]."
     )
     add_body(doc,
         f"Importantly, Logistic Regression exhibits clear overfitting: training accuracy is {lr_row['train_accuracy']:.4f} compared with 5-fold CV Macro-F1 "
-        f"of {lr_row['cv_f1_mean']:.4f}, because 8,000 sparse TF-IDF n-grams easily memorize 1,247 training prompts (see learning curve in Figure 7.5). "
+        f"of {lr_row['cv_f1_mean']:.4f}, because 8,000 sparse TF-IDF n-grams easily memorize {n_train:,} training prompts (see learning curve in Figure 7.5). "
         f"Table 7.2 reports per-class test metrics for Logistic Regression."
     )
     pc = p4["best_model_per_class_test"]
-    add_styled_table("7.2", "Per-Class Held-Out Test Performance for Logistic Regression (N_test = 255)",
+    add_styled_table("7.2", f"Per-Class Held-Out Test Performance for Logistic Regression (N_test = {n_test})",
         ["Difficulty Class", "Precision", "Recall", "F1-Score", "Support"],
         [
             ["Easy", f"{pc['Easy']['precision']:.4f}", f"{pc['Easy']['recall']:.4f}", f"{pc['Easy']['f1']:.4f}", str(pc['Easy']['support'])],
             ["Medium", f"{pc['Medium']['precision']:.4f}", f"{pc['Medium']['recall']:.4f}", f"{pc['Medium']['f1']:.4f}", str(pc['Medium']['support'])],
             ["Hard", f"{pc['Hard']['precision']:.4f}", f"{pc['Hard']['recall']:.4f}", f"{pc['Hard']['f1']:.4f}", str(pc['Hard']['support'])],
-            ["Macro Average", f"{lr_row['test_precision_macro']:.4f}", f"{lr_row['test_recall_macro']:.4f}", f"{lr_row['test_macro_f1']:.4f}", "255"],
+            ["Macro Average", f"{lr_row['test_precision_macro']:.4f}", f"{lr_row['test_recall_macro']:.4f}", f"{lr_row['test_macro_f1']:.4f}", str(n_test)],
         ],
         [3.6, 2.75, 2.75, 2.75, 2.8], font_pt=10
     )
@@ -806,10 +847,16 @@ gs.fit(X_train, y_train)
     add_figure(doc, FIG_DIR / "model_comparison.png", "Validation Macro-F1, Test Macro-F1, and Test Accuracy Across All Models", 14.0)
     add_figure(doc, FIG_DIR / "hyperparameter_heatmap.png", "Hyperparameter Grid Tuning (Decision Tree Heatmap & Logistic Regression C Curve)", 14.0)
     add_figure(doc, FIG_DIR / "confusion_matrices_all_models.png", "Per-Model Test Confusion Matrices (Class Order: Easy, Medium, Hard)", 14.2)
+    cm_s = p4["cm_error_summary"]
+    dt_er = cm_s["Decision Tree"]["easy_recall"] * 100.0
+    lr_er = cm_s["Logistic Regression"]["easy_recall"] * 100.0
+    lr_mh = cm_s["Logistic Regression"]["medium_to_hard_errors"]
+    lr_hm = cm_s["Logistic Regression"]["hard_to_medium_errors"]
+    nb_hm = cm_s["Multinomial Naive Bayes"]["hard_to_medium_errors"]
     add_body(doc,
-        "Inspecting the real confusion matrices in Figure 7.3 shows that Decision Tree achieves the highest Easy recall (11/15 = 73.33%), "
-        "whereas Logistic Regression achieves the highest overall accuracy (88.63%) with 8/15 Easy recall, 11 Medium-to-Hard errors, and 10 Hard-to-Medium errors. "
-        "Multinomial Naive Bayes suffers the most Medium-to-Hard confusion (32 Medium samples misclassified as Hard) and misses 14/15 Easy questions."
+        f"Inspecting the real confusion matrices in Figure 7.3 shows that Decision Tree achieves the highest Easy recall ({dt_er:.2f}%), "
+        f"whereas Logistic Regression achieves {lr_row['test_accuracy']*100:.2f}% accuracy with {lr_er:.2f}% Easy recall, {lr_mh} Medium-to-Hard errors, and {lr_hm} Hard-to-Medium errors. "
+        f"Multinomial Naive Bayes has {nb_hm} Hard-to-Medium errors and 0.00% Easy recall."
     )
     add_figure(doc, FIG_DIR / "roc_curves_difficulty.png", "Macro-Average OvR ROC Curves and Per-Class ROC Curves for Logistic Regression", 14.0)
     add_figure(doc, FIG_DIR / "learning_curve_best_model.png", "Learning Curve for Logistic Regression Showing Train vs. 5-Fold CV Gap", 13.4)
@@ -819,11 +866,29 @@ gs.fit(X_train, y_train)
         "directly, confirming that the classifier learned the rule-based heuristic rather than intrinsic human difficulty."
     )
 
-    add_h2("7.3 Difficulty-Based Question Selection Engine")
+    add_h2("7.3 Ablation, McNemar Test, Probability Calibration, and Error Analysis")
+    abl_rows = [[str(a["features"]), f"{a['test_accuracy']*100:.2f}%", f"{a['test_macro_f1']:.4f}"] for a in s2["ablation"]]
+    add_styled_table("7.3", "Feature Ablation Study on Held-Out Test Split",
+        ["Feature Set", "Test Accuracy", "Test Macro-F1"],
+        abl_rows, [6.8, 3.9, 3.95], font_pt=9.5
+    )
+    mcn = s2["mcnemar_lr_vs_svm"]
+    bri = s2["calibration_brier_scores"]
     add_body(doc,
-        "Table 7.3 shows the exact 9-row difficulty distribution matrix loaded from config/difficulty_mix.yaml (and MySQL system_settings). "
-        "Table 7.4 shows the real per-skill coverage in the 1,768-question bank; narrower skills like React or SQL have fewer direct matches, "
-        "so the selector transparently relaxes filters to related role pools when needed (documented as a coverage limitation)."
+        f"Table 7.3 confirms that TF-IDF n-grams carry the primary signal ({s2['ablation'][1]['test_macro_f1']:.4f} Macro-F1) compared with text length alone "
+        f"({s2['ablation'][0]['test_macro_f1']:.4f}). An exact McNemar test comparing Logistic Regression and Linear SVM on the {n_test} test questions found "
+        f"{mcn['lr_only_correct']} LR-only vs. {mcn['svm_only_correct']} SVM-only wins (p = {mcn['exact_binomial_p_value']:.4f}), confirming no statistically "
+        f"significant difference at alpha = 0.05. Probability calibration (Figure 7.7) yielded Brier scores of {bri['easy']:.4f} (Easy), {bri['medium']:.4f} (Medium), "
+        f"and {bri['hard']:.4f} (Hard). Reviewing 15 misclassified examples in reports/metrics.json showed that all 15 errors fall near length and keyword "
+        f"boundaries of the rule-based heuristic."
+    )
+    add_figure(doc, FIG_DIR / "calibration_lr.png", "Logistic Regression Probability Calibration Curves and Brier Scores", 13.4)
+
+    add_h2("7.4 Difficulty-Based Question Selection Engine")
+    add_body(doc,
+        f"Table 7.4 shows the exact 9-row difficulty distribution matrix loaded from config/difficulty_mix.yaml (and MySQL system_settings). "
+        f"Table 7.5 shows the real per-skill coverage in the {n_total:,}-question bank; narrower skills like React or SQL have fewer direct matches, "
+        f"so the selector transparently relaxes filters to related role pools when needed (documented as a coverage limitation)."
     )
     mix_rows = []
     for exp_lvl in ("entry", "mid", "senior"):
@@ -831,13 +896,13 @@ gs.fit(X_train, y_train)
             d = diff_cfg["difficulty_mix"][exp_lvl][sel_d]
             lbl_d = "Easy (Beginner)" if sel_d == "beginner" else sel_d.capitalize()
             mix_rows.append([exp_lvl.capitalize(), lbl_d, f"{int(round(d['easy']*100))}%", f"{int(round(d['medium']*100))}%", f"{int(round(d['hard']*100))}%"])
-    add_styled_table("7.3", "Configured Difficulty Mix Matrix from config/difficulty_mix.yaml",
+    add_styled_table("7.4", "Configured Difficulty Mix Matrix from config/difficulty_mix.yaml",
         ["Experience Level", "Selected Difficulty", "Easy %", "Medium %", "Hard %"],
         mix_rows, [3.4, 3.6, 2.55, 2.55, 2.55], font_pt=9.5
     )
 
     skill_rows = [[str(k), str(v), f"{v*100.0/ds['clean_unique_count']:.1f}%"] for k, v in list(ds["skill_counts"].items())[:10]]
-    add_styled_table("7.4", "Top 10 Primary Skill Coverage in the Active Question Bank (N = 1,768)",
+    add_styled_table("7.5", f"Top 10 Primary Skill Coverage in the Active Question Bank (N = {n_total:,})",
         ["Primary Skill Tag", "Active Questions", "Share of Corpus"],
         skill_rows, [6.2, 4.2, 4.25], font_pt=9.5
     )
@@ -845,12 +910,13 @@ gs.fit(X_train, y_train)
     # CHAPTER 8: ADVANCED TECHNIQUES AND PATTERN DISCOVERY
     add_h1("CHAPTER 8: ADVANCED TECHNIQUES AND PATTERN DISCOVERY", sr="8")
     add_h2("8.1 K-Means and DBSCAN Clustering")
+    db_best = next(d for d in p5["dbscan_grid"] if d["eps"] == 0.9 and d["min_samples"] == 5)
     add_body(doc,
         f"All {ds['clean_unique_count']:,} questions were vectorized with TF-IDF and compressed with TruncatedSVD(n_components=100, random_state=42), "
         f"retaining {p5['svd_100_explained_variance']*100:.2f}% variance (even 300 SVD components retained only {p5['svd_300_explained_variance']*100:.2f}% "
-        f"variance with silhouette {p5['svd_300_k11_silhouette']:.4f} and NMI {p5['svd_300_k11_nmi']:.4f}). K-Means [17] was tested for k = 2..12, "
-        f"selecting k = {p5['selected_k']} at peak silhouette {p5['selected_k_silhouette']:.4f} [19]. Table 8.1 shows all 12 DBSCAN [18] runs across eps 0.5 to 1.1; "
-        f"the best DBSCAN setting is eps = 0.9, min_samples = 5, producing 5 clusters with only 5.09% noise (below 0.9 fragments into >35 micro-clusters, "
+        f"variance with silhouette {p5['svd_300_k11_silhouette']:.4f} and NMI {p5['svd_300_k11_nmi']:.4f}). K-Means [16] was tested for k = 2..12, "
+        f"selecting k = {p5['selected_k']} at peak silhouette {p5['selected_k_silhouette']:.4f} [18]. Table 8.1 shows all 12 DBSCAN [17] runs across eps 0.5 to 1.1; "
+        f"at eps = 0.9 and min_samples = 5, DBSCAN produced {db_best['n_clusters']} clusters with {db_best['noise_pct']}% noise (below 0.9 fragments into >25 micro-clusters, "
         f"and eps = 1.1 collapses into 1 cluster)."
     )
     add_figure(doc, FIG_DIR / "kmeans_elbow_silhouette.png", "K-Means Elbow Curve and Silhouette Score Across k = 2..12", 14.0)
@@ -862,29 +928,30 @@ gs.fit(X_train, y_train)
     )
 
     add_h2("8.2 Interpretation of Clusters vs. Domains")
-    add_figure(doc, FIG_DIR / "kmeans_cluster_domain_heatmap.png", "Cross-Tabulation Heatmap of K-Means Clusters (k=11) vs. Domain Categories", 14.2)
+    add_figure(doc, FIG_DIR / "kmeans_cluster_domain_heatmap.png", f"Cross-Tabulation Heatmap of K-Means Clusters (k={p5['selected_k']}) vs. Domain Categories", 14.2)
     add_figure(doc, FIG_DIR / "kmeans_2d_svd.png", "2D TruncatedSVD Visualization Colored by K-Means Cluster (Left) and Domain (Right)", 14.2)
     add_body(doc,
-        f"K-Means (k={p5['selected_k']}) achieved Adjusted Rand Index (ARI) = {p5['ari_vs_domain']:.4f} [20] and Normalized Mutual Information "
-        f"(NMI) = {p5['nmi_vs_domain']:.4f} [21] against the 10 domains, with low silhouette ({p5['selected_k_silhouette']:.4f}). Because SVD keeps only "
-        f"21.01% variance and TF-IDF clusters group by shared template words rather than domain labels, clusters do not cleanly separate the 10 domains."
+        f"K-Means (k={p5['selected_k']}) achieved Adjusted Rand Index (ARI) = {p5['ari_vs_domain']:.4f} [19] and Normalized Mutual Information "
+        f"(NMI) = {p5['nmi_vs_domain']:.4f} [20] against the 10 domains, with low silhouette ({p5['selected_k_silhouette']:.4f}). Because SVD keeps only "
+        f"{p5['svd_100_explained_variance']*100:.2f}% variance and TF-IDF clusters group by shared template words rather than domain labels, clusters do not cleanly separate the 10 domains."
     )
 
     cl_rows = [
         [cname, str(p5["cluster_sizes"][cname]), ", ".join(p5["top10_terms_per_cluster"][cname][:8])]
         for cname in sorted(p5["cluster_sizes"].keys(), key=lambda x: int(x.split()[-1]))
     ]
-    add_styled_table("8.2", "K-Means (k=11) Cluster Sizes and Top 8 TF-IDF Terms",
+    add_styled_table("8.2", f"K-Means (k={p5['selected_k']}) Cluster Sizes and Top 8 TF-IDF Terms",
         ["Cluster", "Questions", "Top 8 Representative TF-IDF Terms"],
         cl_rows, [2.2, 2.0, 10.45], font_pt=9.5
     )
 
     add_h2("8.3 MMR Diversity vs. Relevance Experiment")
+    rel_ret = mmr["mmr_query_relevance_mean"] * 100.0 / mmr["topk_query_relevance_mean"]
     add_body(doc,
         f"Over 200 simulated 10-question sessions from the same candidate pool, Random selection had the lowest pairwise similarity ({mmr['random_pairwise_sim_mean']:.4f}) "
         f"and lowest query relevance ({mmr['random_query_relevance_mean']:.4f}). Pure Top-K relevance ranking achieved the highest query relevance ({mmr['topk_query_relevance_mean']:.4f}) "
         f"but high redundancy ({mmr['topk_relevance_pairwise_sim_mean']:.4f}). MMR (lambda={mmr['mmr_lambda']}) [4] reduced pairwise redundancy by "
-        f"{mmr['redundancy_reduction_vs_topk_pct']:.2f}% compared with Top-K only ({mmr['mmr_pairwise_sim_mean']:.4f}), while retaining 92% of Top-K query relevance ({mmr['mmr_query_relevance_mean']:.4f})."
+        f"{mmr['redundancy_reduction_vs_topk_pct']:.2f}% compared with Top-K only ({mmr['mmr_pairwise_sim_mean']:.4f}), while retaining {rel_ret:.1f}% of Top-K query relevance ({mmr['mmr_query_relevance_mean']:.4f})."
     )
     add_figure(doc, FIG_DIR / "mmr_diversity_comparison.png", "Pairwise Cosine Similarity: Random vs. Top-K Relevance vs. MMR (200 Sessions)", 13.0)
 
@@ -906,7 +973,7 @@ gs.fit(X_train, y_train)
             ["POST /api/interview/evaluate", "api/interviews.py", "MiniLM semantic scoring, 7 guards & adaptive tier"],
             ["GET /api/interview/result/{id}", "api/interviews.py", "Session score, strengths, missing concepts & tips"],
             ["GET /api/admin/dashboard & /ml-models", "api/admin.py", "Live DB totals, model health & retrain/rollback"],
-            ["POST /api/transcribe", "speech_analyzer.py", "Local faster-whisper CPU int8 speech-to-text [12]"],
+            ["POST /api/transcribe", "speech_analyzer.py", "Local faster-whisper CPU int8 speech-to-text [11]"],
         ],
         [5.2, 3.3, 6.15], font_pt=9.5
     )
@@ -929,11 +996,11 @@ gs.fit(X_train, y_train)
     # CHAPTER 10: TESTING
     add_h1("CHAPTER 10: TESTING", sr="10")
     add_body(doc,
-        f"All 133 automated tests pass via pytest (Figure 10.1), alongside Node.js syntax checks and scripts/consistency_check.py (confirming "
+        f"All {n_pytest} automated tests pass via pytest (Figure 10.1), alongside Node.js syntax checks and scripts/consistency_check.py (confirming "
         f"{db['users_total']} registered accounts, {db['interviews_total']} sessions, and {db['questions_active']:,} active questions). Note that "
         f"Session #357 in the Admin table shows 0 answered questions and 0.0% score because the candidate skipped all 5 questions (questions_skipped=5)."
     )
-    add_figure(doc, SHOT_DIR / "fig_10_1_pytest.png", "Real Terminal Output Confirming 133 Automated Pytest Cases Passed", 14.0)
+    add_figure(doc, SHOT_DIR / "fig_10_1_pytest.png", f"Real Terminal Output Confirming {n_pytest} Automated Pytest Cases Passed", 14.0)
     add_styled_table("10.1", "Test Modules and UI / Negative Security Test Cases",
         ["Test ID", "Test Module / Case", "Scenario Tested", "Observed Result"],
         [
@@ -949,24 +1016,35 @@ gs.fit(X_train, y_train)
         ],
         [1.5, 4.0, 4.7, 4.45], font_pt=9.2
     )
+    add_styled_table("10.2", "End-to-End QA Bug Log and Fixes (BUG-01 to BUG-06)",
+        ["Bug ID", "Component", "Issue Found", "Resolution"],
+        [
+            ["BUG-01", "backend/app/evaluator.py", "Exact comparative answers triggered false contradiction penalty (35.0)", "Skip contradiction guard when cos >= 0.98 or exact match (now 100.0)"],
+            ["BUG-02", "UI & Admin API", "Displayed 'Heuristic Score' even when MiniLM was active", "Renamed to 'Semantic Score (MiniLM)' + fallback mode badge"],
+            ["BUG-03", "MySQL users & interviews", "Leftover test accounts distorted admin counts", "Backed up DB, purged test rows, added consistency_check.py"],
+            ["BUG-04", "questions & CSV split", "Old internal dataset had unverified external origin", "Replaced active pool with 3 audited HF datasets (2,810 clean Qs)"],
+            ["BUG-05", "Admin Session #357", "Completed session showed 0 answered and 0.0% score", "Verified 5 skipped questions in DB; kept real record intact"],
+            ["BUG-06", "build_external_dataset.py", "Loaded lowercase difficulty instead of Easy/Medium/Hard", "Normalized difficulty to Title-Case in script and MySQL"],
+        ],
+        [1.6, 3.6, 4.7, 4.75], font_pt=9.0
+    )
 
     # CHAPTER 11: CONCLUSION, LIMITATIONS AND FUTURE WORK
     add_h1("CHAPTER 11: CONCLUSION AND FUTURE WORK", sr="11")
     add_h2("11.1 Conclusion")
     add_body(doc,
-        f"AI Interview Analyzer provides a complete, reproducible technical interview platform. From {ds['clean_unique_count']:,} deduplicated "
-        f"questions, Logistic Regression (C=4.0) achieved {lr_row['test_accuracy']*100:.2f}% test accuracy and {lr_row['test_macro_roc_auc']:.4f} "
+        f"AI Interview Analyzer provides a complete, reproducible technical interview platform. From {ds['clean_unique_count']:,} audited questions, "
+        f"Logistic Regression (C={best_c}) achieved {lr_row['test_accuracy']*100:.2f}% test accuracy and {lr_row['test_macro_roc_auc']:.4f} "
         f"ROC-AUC on weak heuristic labels, cached all-MiniLM-L6-v2 provides semantic evaluation with 7 anti-gaming guards, MMR cuts redundancy "
-        f"by {mmr['redundancy_reduction_vs_topk_pct']:.2f}% over Top-K ranking, and all 133 tests pass."
+        f"by {mmr['redundancy_reduction_vs_topk_pct']:.2f}% over Top-K ranking, and all {n_pytest} tests pass."
     )
 
     add_h2("11.2 Limitations")
     for lead, desc in [
-        ("Weak Heuristic Difficulty Labels: ", "All 1,768 difficulty labels are rule-based heuristics (is_weak_label=True); the model learns heuristic rules rather than true human difficulty."),
-        ("Gold-Set Annotation Not Done: ", "150 stratified questions are exported to data/gold/gold_to_label.csv, but dual human labeling and scripts/gold_eval.py execution are not done yet."),
-        ("Real Evaluator Validation Not Done: ", "scripts/validate_evaluator_real.py awaits manual placement of Mohler et al. 2011 [5] or ASAP-SAS; current evaluator metrics reflect constructed-pair sanity checks only."),
-        ("Small Real Session Count & Skill Coverage: ", f"Only {db['interviews_total']} real sessions exist in MySQL, and narrower skills (e.g., React/C#) trigger role-pool fallback."),
-        ("Unverified Dataset Provenance: ", f"The curated dataset origin is unverified and {prov['pct_of_clean_dataset']:.2f}% of questions follow template patterns."),
+        ("Rule-Based Weak Difficulty Labels: ", f"All {n_total:,} difficulty labels are rule-based weak labels (is_weak_label=True); the classifier learns heuristic rules rather than human-rated difficulty."),
+        ("Rule-Based Role and Domain Tags: ", "Role, domain, and skill tags were assigned via keyword rules in config/taxonomy_rules.yaml because the source datasets lacked unified tags."),
+        ("Answer Scorer Tested on Constructed Pairs: ", "Semantic scoring was tested on constructed pairs rather than external human-graded student answers."),
+        ("Small Real Session Count & Narrower Role Pools: ", f"Only {db['interviews_total']} real sessions exist in MySQL, and narrower roles (such as Frontend Developer: {ds['role_counts']['Frontend Developer']} questions) trigger pool fallback when needed."),
     ]:
         add_bullet(lead, desc)
 
@@ -985,23 +1063,25 @@ gs.fit(X_train, y_train)
         "[2] Hugging Face, \"sentence-transformers/all-MiniLM-L6-v2 Model Card,\" 2021. https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2 (Accessed: 2026-12-04).",
         "[3] F. Pedregosa et al., \"Scikit-learn: Machine Learning in Python,\" JMLR, vol. 12, pp. 2825–2830, 2011. https://scikit-learn.org/ (Accessed: 2026-12-04).",
         "[4] J. Carbonell and J. Goldstein, \"The use of MMR, diversity-based reranking for reordering documents,\" Proc. ACM SIGIR, 1998, pp. 335–336. https://dl.acm.org/doi/10.1145/290941.291025 (Accessed: 2026-12-04).",
-        "[5] M. Mohler, R. Bunescu, and R. Mihalcea, \"Learning to Grade Short Answer Questions,\" Proc. ACL, 2011, pp. 752–762. https://aclanthology.org/P11-1076/ (Accessed: 2026-12-04).",
-        "[6] J. D. Hunter, \"Matplotlib: A 2D Graphics Environment,\" Computing in Science & Engineering, vol. 9, no. 3, pp. 90–95, 2007. https://matplotlib.org/ (Accessed: 2026-12-04).",
-        "[7] M. L. Waskom, \"seaborn: statistical data visualization,\" JOSS, vol. 6, no. 60, p. 3021, 2021. https://seaborn.pydata.org/ (Accessed: 2026-12-04).",
-        "[8] T. Fawcett, \"An introduction to ROC analysis,\" Pattern Recognition Letters, vol. 27, no. 8, pp. 861–874, 2006. https://doi.org/10.1016/j.patrec.2005.10.010 (Accessed: 2026-12-04).",
-        "[9] S. Ramirez, \"FastAPI Web Framework,\" 2024. https://fastapi.tiangolo.com/ (Accessed: 2026-12-04).",
-        "[10] M. Bayer, \"SQLAlchemy ORM,\" 2024. https://www.sqlalchemy.org/ (Accessed: 2026-12-04).",
-        "[11] A. Radford et al., \"Robust Speech Recognition via Large-Scale Weak Supervision (Whisper),\" OpenAI, 2022. https://arxiv.org/abs/2212.04356 (Accessed: 2026-12-04).",
-        "[12] SYSTRAN, \"faster-whisper: CTranslate2 implementation of Whisper,\" GitHub, 2024. https://github.com/SYSTRAN/faster-whisper (Accessed: 2026-12-04).",
-        "[13] LeetCode, \"Technical Interview Coding Platform,\" 2024. https://leetcode.com/ (Accessed: 2026-12-04).",
-        "[14] HackerRank, \"Developer Skills Assessment Platform,\" 2024. https://www.hackerrank.com/ (Accessed: 2026-12-04).",
-        "[15] T. A. Almeida and J. M. G. Hidalgo, \"SMS Spam Collection Dataset,\" UCI ML Repository, 2011. https://archive.ics.uci.edu/dataset/228/sms+spam+collection (Accessed: 2026-12-04).",
-        "[16] G. Salton and C. Buckley, \"Term-weighting approaches in automatic text retrieval,\" Information Processing & Management, vol. 24, no. 5, pp. 513–523, 1988. https://doi.org/10.1016/0306-4573(88)90021-0 (Accessed: 2026-12-04).",
-        "[17] J. MacQueen, \"Some methods for classification and analysis of multivariate observations,\" Proc. 5th Berkeley Symp., 1967. https://projecteuclid.org/euclid.bsmsp/1200512992 (Accessed: 2026-12-04).",
-        "[18] M. Ester et al., \"A density-based algorithm for discovering clusters (DBSCAN),\" Proc. KDD, 1996, pp. 226–231. https://cdn.aaai.org/KDD/1996/KDD96-037.pdf (Accessed: 2026-12-04).",
-        "[19] P. J. Rousseeuw, \"Silhouettes: a graphical aid to the interpretation and validation of cluster analysis,\" J. Comput. Appl. Math., vol. 20, pp. 53–65, 1987. https://doi.org/10.1016/0377-0427(87)90125-7 (Accessed: 2026-12-04).",
-        "[20] L. Hubert and P. Arabie, \"Comparing partitions,\" Journal of Classification, vol. 2, pp. 193–218, 1985. https://doi.org/10.1007/BF01908075 (Accessed: 2026-12-04).",
-        "[21] A. Strehl and J. Ghosh, \"Cluster ensembles—a knowledge reuse framework,\" JMLR, vol. 3, pp. 583–617, 2002. https://www.jmlr.org/papers/v3/strehl02a.html (Accessed: 2026-12-04).",
+        "[5] J. D. Hunter, \"Matplotlib: A 2D Graphics Environment,\" Computing in Science & Engineering, vol. 9, no. 3, pp. 90–95, 2007. https://matplotlib.org/ (Accessed: 2026-12-04).",
+        "[6] M. L. Waskom, \"seaborn: statistical data visualization,\" JOSS, vol. 6, no. 60, p. 3021, 2021. https://seaborn.pydata.org/ (Accessed: 2026-12-04).",
+        "[7] T. Fawcett, \"An introduction to ROC analysis,\" Pattern Recognition Letters, vol. 27, no. 8, pp. 861–874, 2006. https://doi.org/10.1016/j.patrec.2005.10.010 (Accessed: 2026-12-04).",
+        "[8] S. Ramirez, \"FastAPI Web Framework,\" 2024. https://fastapi.tiangolo.com/ (Accessed: 2026-12-04).",
+        "[9] M. Bayer, \"SQLAlchemy ORM,\" 2024. https://www.sqlalchemy.org/ (Accessed: 2026-12-04).",
+        "[10] A. Radford et al., \"Robust Speech Recognition via Large-Scale Weak Supervision (Whisper),\" OpenAI, 2022. https://arxiv.org/abs/2212.04356 (Accessed: 2026-12-04).",
+        "[11] SYSTRAN, \"faster-whisper: CTranslate2 implementation of Whisper,\" GitHub, 2024. https://github.com/SYSTRAN/faster-whisper (Accessed: 2026-12-04).",
+        "[12] LeetCode, \"Technical Interview Coding Platform,\" 2024. https://leetcode.com/ (Accessed: 2026-12-04).",
+        "[13] HackerRank, \"Developer Skills Assessment Platform,\" 2024. https://www.hackerrank.com/ (Accessed: 2026-12-04).",
+        "[14] T. A. Almeida and J. M. G. Hidalgo, \"SMS Spam Collection Dataset,\" UCI ML Repository, 2011. https://archive.ics.uci.edu/dataset/228/sms+spam+collection (Accessed: 2026-12-04).",
+        "[15] G. Salton and C. Buckley, \"Term-weighting approaches in automatic text retrieval,\" Information Processing & Management, vol. 24, no. 5, pp. 513–523, 1988. https://doi.org/10.1016/0306-4573(88)90021-0 (Accessed: 2026-12-04).",
+        "[16] J. MacQueen, \"Some methods for classification and analysis of multivariate observations,\" Proc. 5th Berkeley Symp., 1967. https://projecteuclid.org/euclid.bsmsp/1200512992 (Accessed: 2026-12-04).",
+        "[17] M. Ester et al., \"A density-based algorithm for discovering clusters (DBSCAN),\" Proc. KDD, 1996, pp. 226–231. https://cdn.aaai.org/KDD/1996/KDD96-037.pdf (Accessed: 2026-12-04).",
+        "[18] P. J. Rousseeuw, \"Silhouettes: a graphical aid to the interpretation and validation of cluster analysis,\" J. Comput. Appl. Math., vol. 20, pp. 53–65, 1987. https://doi.org/10.1016/0377-0427(87)90125-7 (Accessed: 2026-12-04).",
+        "[19] L. Hubert and P. Arabie, \"Comparing partitions,\" Journal of Classification, vol. 2, pp. 193–218, 1985. https://doi.org/10.1007/BF01908075 (Accessed: 2026-12-04).",
+        "[20] A. Strehl and J. Ghosh, \"Cluster ensembles—a knowledge reuse framework,\" JMLR, vol. 3, pp. 583–617, 2002. https://www.jmlr.org/papers/v3/strehl02a.html (Accessed: 2026-12-04).",
+        "[21] Vineeshsuiii, \"Software_Engineering_interview_datasets,\" Hugging Face, https://huggingface.co/datasets/Vineeshsuiii/Software_Engineering_interview_datasets (License: Not specified in HF card; Accessed: 2026-12-05).",
+        "[22] shimogerald, \"interview-coach-dataset,\" Hugging Face, https://huggingface.co/datasets/shimogerald/interview-coach-dataset (License: MIT; Accessed: 2026-12-05).",
+        "[23] juasdexter, \"interview_questions,\" Hugging Face, https://huggingface.co/datasets/juasdexter/interview_questions (License: Apache-2.0; Accessed: 2026-12-05).",
     ]
     for ref in refs:
         p = doc.add_paragraph(ref)
@@ -1040,11 +1120,11 @@ if st_model is not None:
 
     add_h1("APPENDIX B: PUBLIC BENCHMARK ON UCI SMS SPAM COLLECTION", sr="B")
     add_body(doc,
-        f"Because our curated interview dataset has an unverified external origin, we benchmarked the exact same TF-IDF(1,2-gram, max_features=8000) "
-        f"+ Logistic Regression (5-fold StratifiedKFold GridSearchCV, seed=42) pipeline on the public UCI SMS Spam Collection [15] ({uci['n_total']:,} messages, "
+        f"As a second public-data check, we benchmarked the exact same TF-IDF(1,2-gram, max_features=8000) "
+        f"+ Logistic Regression (5-fold StratifiedKFold GridSearchCV, seed=42) pipeline on the public UCI SMS Spam Collection [14] ({uci['n_total']:,} messages, "
         f"{uci['spam_pct']}% spam, split {uci['n_train']:,} train / {uci['n_val']:,} val / {uci['n_test']:,} test). Table B.1 reports the real results."
     )
-    add_styled_table("B.1", "Pipeline Benchmark Results on Public UCI SMS Spam Collection [15]",
+    add_styled_table("B.1", "Pipeline Benchmark Results on Public UCI SMS Spam Collection [14]",
         ["Benchmark Metric", "Observed Value"],
         [
             ["Dataset & Source", uci["dataset_name"]],

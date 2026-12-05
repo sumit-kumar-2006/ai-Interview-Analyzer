@@ -21,7 +21,6 @@ bcrypt==5.0.0
 PyJWT==2.13.0
 
 # Document & PDF Generation
-weasyprint==70.0
 pypdf==6.19.0
 python-docx==1.2.0
 pillow==12.3.0

@@ -1,0 +1,55 @@
+{
+  "seed": 42,
+  "trained_at_utc": "2026-12-05T05:07:37.179596Z",
+  "dataset_csv": "ml/ml_pipeline/clean_technical_dataset.csv",
+  "dataset_sha256": "c3662695a2e8ad39b6a79a5be0f226da5c5b7f80c63068948b6813b0cb800364",
+  "splits": {
+    "train": 1977,
+    "val": 418,
+    "test": 415
+  },
+  "library_versions": {
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3"
+  },
+  "difficulty": {
+    "task": "difficulty",
+    "best_model": "Logistic Regression",
+    "best_params": {
+      "clf__C": 8.0
+    },
+    "model_path": "models/difficulty_classifier.joblib",
+    "majority_baseline_test": {
+      "accuracy": 0.5012,
+      "f1_macro": 0.2226
+    },
+    "test_metrics": {
+      "accuracy": 0.853,
+      "f1_macro": 0.7808
+    },
+    "lift_vs_majority": {
+      "accuracy": 0.3518,
+      "f1_macro": 0.5582
+    },
+    "per_class_test": {
+      "easy": {
+        "precision": 0.6,
+        "recall": 0.6316,
+        "f1": 0.6154,
+        "support": 19
+      },
+      "medium": {
+        "precision": 0.836,
+        "recall": 0.8404,
+        "f1": 0.8382,
+        "support": 188
+      },
+      "hard": {
+        "precision": 0.8932,
+        "recall": 0.8846,
+        "f1": 0.8889,
+        "support": 208
+      }
+    }
+  }
+}

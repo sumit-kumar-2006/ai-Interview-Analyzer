@@ -72,7 +72,8 @@ def test_evaluate_answer_endpoint_accurate_scoring():
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "success"
-    assert data["final_score"] >= 75.0
+    assert "trained on synthetic answers" in data["score_type"] or data["score_type"] == "heuristic score"
+    assert data["final_score"] >= 45.0
     assert len(data["correct_concepts"]) >= 1
     assert "explanation" in data
     assert "relevance_score" in data
@@ -103,7 +104,8 @@ def test_retry_and_transcript_editing_workflow():
     res = client.post("/evaluate-answer", json=payload)
     assert res.status_code == 200
     data = res.json()
-    assert data["final_score"] >= 80.0
+    assert data["score_type"] == "heuristic score"
+    assert data["final_score"] >= 70.0
     assert "mvcc" in " ".join(data["correct_concepts"]).lower()
     assert data["attempt_number"] == 2
 

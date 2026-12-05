@@ -175,6 +175,8 @@ class InterviewBase(BaseModel):
     communication_score: Optional[float] = None
     target_role: Optional[str] = None
     experience_level: Optional[str] = None
+    interview_type: Optional[str] = None
+    difficulty: Optional[str] = None
     questions_answered: int = 0
     questions_skipped: int = 0
     completed_at: Optional[datetime] = None
@@ -241,6 +243,8 @@ class AdminUserItem(BaseModel):
     email: str
     full_name: Optional[str] = None
     is_admin: bool
+    is_active: bool = True
+    deleted_at: Optional[datetime] = None
     created_at: datetime
     interview_count: int
     avg_score: float
@@ -252,6 +256,9 @@ class AdminUsersListResponse(BaseModel):
     page: int
     page_size: int
 
+class AdminUserStatusRequest(BaseModel):
+    is_active: bool
+
 class AdminInterviewItem(BaseModel):
     id: int
     user_id: Optional[int] = None
@@ -259,6 +266,9 @@ class AdminInterviewItem(BaseModel):
     user_email: Optional[str] = None
     target_role: Optional[str] = None
     experience_level: Optional[str] = None
+    interview_type: Optional[str] = None
+    difficulty: Optional[str] = None
+    status: str = "completed"
     created_at: datetime
     completed_at: Optional[datetime] = None
     duration_seconds: Optional[float] = None
@@ -267,6 +277,13 @@ class AdminInterviewItem(BaseModel):
     communication_score: Optional[float] = None
     questions_answered: int
     questions_skipped: int
+
+
+class MLRetrainRequest(BaseModel):
+    min_difficulty_accuracy: Optional[float] = 0.70
+    min_difficulty_f1: Optional[float] = 0.68
+    min_category_accuracy: Optional[float] = 0.85
+    min_category_f1: Optional[float] = 0.75
 
 class AdminInterviewsListResponse(BaseModel):
     interviews: List[AdminInterviewItem]
@@ -286,6 +303,8 @@ class AdminQuestionCreate(BaseModel):
     target_role: Optional[str] = None
     difficulty: Optional[str] = "Medium"
     skill: Optional[str] = None
+    keywords: Optional[str] = None
+    label_source: Optional[str] = None
     is_active: Optional[Union[int, bool]] = 1
 
 class AdminQuestionUpdate(BaseModel):
@@ -297,6 +316,8 @@ class AdminQuestionUpdate(BaseModel):
     target_role: Optional[str] = None
     difficulty: Optional[str] = None
     skill: Optional[str] = None
+    keywords: Optional[str] = None
+    label_source: Optional[str] = None
     is_active: Optional[Union[int, bool]] = None
 
 class AdminQuestionItem(BaseModel):
@@ -305,9 +326,14 @@ class AdminQuestionItem(BaseModel):
     question_text: str
     reference_answer: str
     skill: Optional[str] = None
+    skills: Optional[str] = None
     role: Optional[str] = None
     difficulty: Optional[str] = None
     category: Optional[str] = None
+    label_source: Optional[str] = None
+    exposure_count: int = 0
+    times_asked: int = 0
+    avg_score: Optional[float] = None
     is_active: int
     created_at: datetime
 
@@ -318,4 +344,61 @@ class AdminQuestionsListResponse(BaseModel):
     total_count: int
     page: int
     page_size: int
+
+
+class AdminSkillCreate(BaseModel):
+    canonical_name: str
+    category: Optional[str] = "resume_core"
+    min_target_questions: int = 20
+    is_active: bool = True
+    aliases: List[str] = []
+
+
+class AdminSkillUpdate(BaseModel):
+    canonical_name: Optional[str] = None
+    category: Optional[str] = None
+    min_target_questions: Optional[int] = None
+    is_active: Optional[bool] = None
+
+
+class AdminSynonymCreate(BaseModel):
+    alias: str
+
+
+class AdminSynonymUpdate(BaseModel):
+    alias: Optional[str] = None
+    skill_id: Optional[int] = None
+
+
+class AdminRoleCreate(BaseModel):
+    canonical_role: str
+    ui_chip_label: str
+    dataset_roles: List[str] = []
+    fallback_roles: List[str] = ["Software Engineer"]
+    keywords: List[str] = []
+    requires_both_buckets: bool = False
+    is_active: bool = True
+
+
+class AdminRoleMappingUpdate(BaseModel):
+    canonical_role: Optional[str] = None
+    ui_chip_label: Optional[str] = None
+    dataset_roles: Optional[List[str]] = None
+    fallback_roles: Optional[List[str]] = None
+    keywords: Optional[List[str]] = None
+    requires_both_buckets: Optional[bool] = None
+    is_active: Optional[bool] = None
+
+
+class AdminSettingsUpdateRequest(BaseModel):
+    difficulty_mix: Optional[Dict[str, Dict[str, Dict[str, float]]]] = None
+    interview_type_ratios: Optional[Dict[str, Dict[str, Any]]] = None
+    mmr: Optional[Dict[str, float]] = None
+    sampling: Optional[Dict[str, float]] = None
+    adaptive_difficulty: Optional[Dict[str, Any]] = None
+    technical_weights: Optional[Dict[str, float]] = None
+    behavioral_weights: Optional[Dict[str, float]] = None
+    non_answer_thresholds: Optional[Dict[str, float]] = None
+    length_bounds: Optional[Dict[str, float]] = None
+
 
