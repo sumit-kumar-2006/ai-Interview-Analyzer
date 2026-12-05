@@ -1118,8 +1118,8 @@
               <!-- Evaluation Header with Score Ring -->
               <div class="qrc-header">
                 <div class="qrc-title-block">
-                  <h2 class="qrc-title" id="qrc-heading">Answer Evaluation (Heuristic Score)</h2>
-                  <span class="qrc-subtitle">Classical heuristic score: TF-IDF cosine, stemmed keywords &amp; length alignment</span>
+                  <h2 class="qrc-title" id="qrc-heading">Answer Evaluation — Semantic Score (MiniLM)</h2>
+                  <span class="qrc-subtitle" id="qrc-subtitle">Semantic similarity score (all-MiniLM-L6-v2) with keyword &amp; edge-case guards</span>
                 </div>
                 <div class="qrc-score-ring-container">
                   <div class="score-ring-wrapper">
@@ -1573,7 +1573,7 @@
                   <div class="cmi-title-row">
                     <h2 class="candidate-name" id="report-candidate-name">Candidate Assessment</h2>
                     <span class="badge badge-primary-subtle" id="report-role-pill">Software Engineer</span>
-                    <span class="badge badge-success-subtle" id="report-verified-badge">✓ Heuristic Score Report</span>
+                    <span class="badge badge-success-subtle" id="report-verified-badge">✓ Semantic Score Report</span>
                   </div>
                   <div class="cmi-details-row">
                     <span class="meta-item" id="report-session-id">Session: #INT-2026-LIVE</span>
@@ -1612,7 +1612,7 @@
                   <span class="gauge-score-percent">%</span>
                 </div>
               </div>
-              <span class="score-main-label">Heuristic Score (Overall)</span>
+              <span class="score-main-label">Semantic Score (Overall)</span>
               <span class="score-grade-pill" id="completion-grade-pill">Evaluating...</span>
               <span class="benchmark-subtext font-mono">Classical TF-IDF + Keywords + Length</span>
             </div>
@@ -4564,7 +4564,7 @@
                 <div class="admin-view-header">
                   <div>
                     <h1 class="admin-view-title">Dashboard & Platform Analytics</h1>
-                    <p class="admin-view-sub">Live SQL aggregates from MySQL across users, interview sessions, heuristic scores, and question bank coverage.</p>
+                    <p class="admin-view-sub">Live SQL aggregates from MySQL across registered accounts, interview sessions, semantic scores, and question bank coverage.</p>
                   </div>
                   <div class="admin-view-header-badges">
                     <span class="badge badge-success-subtle" id="admin-dash-cache-badge">MySQL Live · 60s Cache</span>
@@ -4652,7 +4652,7 @@
                       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                     </div>
                     <div class="kpi-details">
-                      <span class="kpi-label">Average Heuristic Score</span>
+                      <span class="kpi-label">Average Semantic Score</span>
                       <div class="kpi-num" id="admin-stat-avg-score">--</div>
                       <span class="kpi-hint" id="admin-stat-scored-hint">Across scored sessions in range</span>
                     </div>
@@ -4689,9 +4689,9 @@
                     <div class="admin-chart-header">
                       <div>
                         <h3 class="admin-chart-title">Average Score Trend</h3>
-                        <p class="admin-chart-sub">Daily average heuristic interview score across scored sessions.</p>
+                        <p class="admin-chart-sub">Daily average semantic interview score across scored sessions.</p>
                       </div>
-                      <span class="badge badge-success-subtle">Heuristic Score</span>
+                      <span class="badge badge-success-subtle">Semantic Score</span>
                     </div>
                     <div class="admin-chart-canvas-wrap" id="admin-wrap-score-trend">
                       <canvas id="admin-score-trend-chart" height="210"></canvas>
@@ -4741,7 +4741,7 @@
                     <div class="admin-chart-header">
                       <div>
                         <h3 class="admin-chart-title">Weakest Skills (Lowest Avg Score)</h3>
-                        <p class="admin-chart-sub">Skills with lowest measured average heuristic score across attempts.</p>
+                        <p class="admin-chart-sub">Skills with lowest measured average semantic score across attempts.</p>
                       </div>
                       <span class="badge badge-warning-subtle">Skill Gaps</span>
                     </div>
@@ -4886,7 +4886,7 @@
                           <th style="width: 110px;">Type · Diff</th>
                           <th style="width: 85px;">Status</th>
                           <th style="width: 80px;">Qs</th>
-                          <th style="width: 120px;">Heuristic Score</th>
+                          <th style="width: 120px;">Semantic Score</th>
                           <th style="width: 130px;">Date</th>
                           <th style="width: 150px; text-align: right;">Actions</th>
                         </tr>
@@ -5028,7 +5028,7 @@
                 <!-- Disclosures: Weak Labels & Heuristic Answer Scoring -->
                 <div id="admin-ml-disclosures" class="admin-state-banner empty" style="flex-direction:column;align-items:flex-start;gap:4px;">
                   <div><strong>Difficulty Classifier Disclosure:</strong> Technical difficulty labels are deterministic rule-based <strong>weak labels</strong> (`is_weak_label=True`). Behavioral difficulty remains rule-based.</div>
-                  <div><strong>Answer Scoring Disclosure:</strong> Candidate answer scoring is strictly a rule-based <strong>heuristic</strong> score (TF-IDF cosine + keyword/STAR rules); no ML accuracy/confusion matrix applies to answer scoring.</div>
+                  <div><strong>Answer Scoring Disclosure:</strong> Candidate answer evaluation uses cached SentenceTransformer (<strong>all-MiniLM-L6-v2</strong>) cosine similarity (thresholds 0.85/0.60) with TF-IDF heuristic fallback when offline.</div>
                 </div>
 
                 <!-- Background Retrain Job Banner -->
@@ -5162,7 +5162,7 @@
                 <div class="admin-view-header">
                   <div>
                     <h1 class="admin-view-title">Selection Mix &amp; Heuristic Scoring Settings</h1>
-                    <p class="admin-view-sub">Stored in MySQL `system_settings` and read dynamically by the question selector and heuristic scorer.</p>
+                    <p class="admin-view-sub">Stored in MySQL `system_settings` and read dynamically by the question selector and semantic evaluator.</p>
                   </div>
                   <div class="admin-view-header-badges" style="display:flex;gap:8px;flex-wrap:wrap;">
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-settings-export-yaml">Export YAML</button>

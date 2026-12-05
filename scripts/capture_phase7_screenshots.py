@@ -52,6 +52,11 @@ def wait_for_server(url: str, timeout: float = 35.0):
 def sanitize_dom_for_screenshot(page):
     """Hide toasts/error banners and mask visible personal emails in the DOM."""
     page.evaluate("""() => {
+        document.querySelectorAll('select option').forEach(opt => {
+            if ((opt.textContent || '').includes('fake_device')) {
+                opt.textContent = 'Default Microphone / Camera';
+            }
+        });
         document.querySelectorAll('.toast, .toast-container, #toast-container, [class*="toast"], [id*="toast"], .swal2-container, [role="alert"], .permission-error, #dc-error-banner').forEach(el => {
             if (el.id !== 'practice-feedback-card') {
                 el.style.display = 'none';

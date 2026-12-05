@@ -127,7 +127,7 @@ def main():
             fontsize=12, fontweight="bold", color="#0F172A")
     box(0.3, 2.75, 2.25, 1.35, "Frontend SPA", "HTML5 / CSS3 / Vanilla JS\nSetup, Device Check, Practice,\nAnalytics & Admin Panel", "#EFF6FF", "#1D4ED8")
     box(3.15, 2.75, 2.25, 1.35, "FastAPI Backend", "REST APIs (62 Routes),\nJWT Auth, RBAC, Session &\nAudit Logging", "#F0FDFA", "#0F766E", "#115E59")
-    box(6.0, 3.25, 2.5, 1.10, "Core 1: Answer Evaluator", "Cached SentenceTransformer\n(all-MiniLM-L6-v2) +\n6 Anti-Gaming Guards", "#FEF3C7", "#B45309", "#78350F")
+    box(6.0, 3.25, 2.5, 1.10, "Core 1: Answer Evaluator", "Cached SentenceTransformer\n(all-MiniLM-L6-v2) +\n7 Anti-Gaming Guards", "#FEF3C7", "#B45309", "#78350F")
     box(6.0, 1.75, 2.5, 1.10, "Core 2: Question Engine", "Difficulty Mix + MMR +\nNo-Repeat History +\nLogistic Regression", "#EDE9FE", "#6D28D9", "#4C1D95")
     box(8.95, 2.45, 1.80, 1.50, "MySQL / SQLite", "1,768 Active Qs,\n9 Users, 7 Interviews,\n1 Active ML Model,\n177 Audit Logs", "#F1F5F9", "#334155", "#0F172A")
     box(0.3, 0.55, 5.1, 1.30, "Local Speech & Hardware Readiness", "Faster-Whisper (CPU int8) Local Speech-to-Text\nMandatory Mic & Camera Hardware Check + Acoustic Validation", "#ECFDF5", "#059669", "#065F46")
@@ -141,94 +141,127 @@ def main():
     fig.savefig(FIG_DIR / "arch_system.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-    # 5. ER Diagram WITH Cardinality (including audit_logs)
-    fig, ax = plt.subplots(figsize=(11.5, 5.4), dpi=300)
-    ax.set_xlim(0, 11.5)
-    ax.set_ylim(0, 5.4)
+    # 5. ER Diagram in clean draw.io Crow's Foot Style (orthogonal lines, zero crossing titles)
+    fig, ax = plt.subplots(figsize=(12.0, 6.2), dpi=300)
+    ax.set_xlim(0, 12.0)
+    ax.set_ylim(0, 6.2)
     ax.axis("off")
-    ax.text(5.75, 5.15, "Entity-Relationship Schema with Cardinality (MySQL / SQLite)", ha="center", va="center",
-            fontsize=12, fontweight="bold", color="#0F172A")
+    ax.text(6.0, 5.95, "Entity-Relationship Diagram (Crow's Foot Notation)", ha="center", va="center",
+            fontsize=12.5, fontweight="bold", color="#0F172A")
 
     entities = [
-        (0.3, 3.25, 2.2, 1.50, "users", "id (PK), email, full_name\nis_admin, is_active, created_at"),
-        (0.3, 0.65, 2.2, 1.50, "user_profiles", "id (PK), user_id (FK)\ntarget_role, skills_json\nresume_path"),
-        (3.2, 3.25, 2.3, 1.50, "interviews", "id (PK), user_id (FK)\nsession_token, overall_score\nstatus, created_at"),
-        (3.2, 0.65, 2.3, 1.50, "question_results", "id (PK), interview_id (FK)\nquestion_id (FK), score\nsimilarity, feedback_json"),
-        (6.2, 3.25, 2.4, 1.50, "questions", "id (PK), question_text\nideal_answer, weak_difficulty\nis_weak_label, is_active"),
-        (6.2, 0.65, 2.4, 1.50, "user_question_history", "id (PK), user_id (FK)\nquestion_id (FK), seen_at"),
-        (9.1, 3.25, 2.1, 1.50, "ml_models & runs", "id (PK), model_key\nLogistic Regression\ntest_accuracy, version"),
-        (9.1, 0.65, 2.1, 1.50, "audit_logs", "id (PK), admin_user_id (FK)\naction, target_type\ntarget_id, created_at"),
+        (0.3, 3.85, 2.3, 1.65, "users", "PK id\n   email, full_name\n   is_admin, is_active"),
+        (0.3, 0.55, 2.3, 1.65, "user_profiles", "PK id\nFK user_id\n   target_role, skills_json"),
+        (3.4, 3.85, 2.4, 1.65, "interviews", "PK id\nFK user_id\n   overall_score, completed_at"),
+        (3.4, 0.55, 2.4, 1.65, "question_results", "PK id\nFK interview_id, question_id\n   final_score, similarity"),
+        (6.6, 3.85, 2.4, 1.65, "questions", "PK id\n   question_text, ideal_answer\n   weak_difficulty, is_active"),
+        (6.6, 0.55, 2.4, 1.65, "user_question_history", "PK id\nFK user_id, question_id\n   seen_at"),
+        (9.5, 3.85, 2.2, 1.65, "ml_models", "PK id\n   model_key, model_name\n   test_accuracy, version"),
+        (9.5, 0.55, 2.2, 1.65, "audit_logs", "PK id\nFK admin_user_id\n   action, target_id"),
     ]
     for x, y, w, h, t, s in entities:
-        ax.add_patch(patches.FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.04,rounding_size=0.08",
-                                            facecolor="#F8FAFC", edgecolor="#334155", linewidth=1.3))
-        ax.add_patch(patches.Rectangle((x, y + h - 0.36), w, 0.36, facecolor="#1B365D", edgecolor="none"))
-        ax.text(x + w / 2, y + h - 0.18, t, ha="center", va="center", fontsize=9, fontweight="bold", color="white")
-        ax.text(x + 0.1, y + (h - 0.36) / 2, s, ha="left", va="center", fontsize=7.8, color="#1E293B")
+        ax.add_patch(patches.Rectangle((x, y), w, h, facecolor="#FFFFFF", edgecolor="#334155", linewidth=1.4))
+        ax.add_patch(patches.Rectangle((x, y + h - 0.38), w, 0.38, facecolor="#1B365D", edgecolor="#334155", linewidth=1.0))
+        ax.text(x + w / 2, y + h - 0.19, t, ha="center", va="center", fontsize=9.5, fontweight="bold", color="white")
+        ax.text(x + 0.1, y + (h - 0.38) / 2, s, ha="left", va="center", fontsize=8.2, color="#1E293B")
 
-    edges = [
-        (1.4, 3.25, 1.4, 2.15, "1:1"),
-        (2.5, 4.00, 3.2, 4.00, "1:N"),
-        (4.35, 3.25, 4.35, 2.15, "1:N"),
-        (6.2, 3.70, 5.5, 1.60, "1:N"),
-        (7.4, 3.25, 7.4, 2.15, "1:N"),
-        (2.5, 3.45, 6.2, 1.35, "1:N"),
-        (2.5, 3.60, 9.1, 1.40, "1:N"),
-    ]
-    for x1, y1, x2, y2, card in edges:
-        ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="-|>", color="#475569", lw=1.3))
-        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
-        ax.text(mx, my + 0.12, card, ha="center", va="center", fontsize=8.5, fontweight="bold", color="#1D4ED8",
-                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="#CBD5E1", lw=0.6))
+    def draw_crows_link(pts, card_start, card_end, lbl_pos=None):
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        ax.plot(xs, ys, color="#475569", lw=1.4, zorder=1)
+        # Annotate cardinalities cleanly near endpoints
+        ax.text(pts[0][0] + card_start[0], pts[0][1] + card_start[1], card_start[2], fontsize=8.5, fontweight="bold", color="#1D4ED8",
+                ha="center", va="center", bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none"))
+        ax.text(pts[-1][0] + card_end[0], pts[-1][1] + card_end[1], card_end[2], fontsize=8.5, fontweight="bold", color="#1D4ED8",
+                ha="center", va="center", bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none"))
+
+    # Orthogonal non-crossing links in the horizontal corridor y=2.95 and vertical corridors
+    draw_crows_link([(1.45, 3.85), (1.45, 2.20)], (0.22, -0.25, "1"), (0.22, 0.25, "0..1"))
+    draw_crows_link([(2.60, 4.65), (3.40, 4.65)], (0.18, 0.18, "1"), (-0.18, 0.18, "N"))
+    draw_crows_link([(4.60, 3.85), (4.60, 2.20)], (0.20, -0.25, "1"), (0.20, 0.25, "N"))
+    draw_crows_link([(6.60, 4.20), (6.15, 4.20), (6.15, 1.35), (5.80, 1.35)], (-0.15, 0.18, "1"), (0.15, 0.18, "N"))
+    draw_crows_link([(7.80, 3.85), (7.80, 2.20)], (0.20, -0.25, "1"), (0.20, 0.25, "N"))
+    draw_crows_link([(2.20, 3.85), (2.20, 3.05), (7.10, 3.05), (7.10, 2.20)], (0.20, -0.22, "1"), (-0.20, 0.22, "N"))
+    draw_crows_link([(2.60, 3.95), (2.95, 3.95), (2.95, 2.65), (10.60, 2.65), (10.60, 2.20)], (0.18, 0.16, "1"), (0.22, 0.22, "N"))
+
     fig.tight_layout()
     fig.savefig(FIG_DIR / "er_schema_cardinality.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-    # 6. Level-1 Data Flow Diagram (DFD)
-    fig, ax = plt.subplots(figsize=(11.0, 4.6), dpi=300)
-    ax.set_xlim(0, 11.0)
-    ax.set_ylim(0, 4.6)
+    # 6a. Level-0 Context DFD
+    fig, ax = plt.subplots(figsize=(10.5, 3.6), dpi=300)
+    ax.set_xlim(0, 10.5)
+    ax.set_ylim(0, 3.6)
     ax.axis("off")
-    ax.text(5.5, 4.35, "Level-1 Data Flow Diagram (DFD) — Interview & Admin Workflows", ha="center", va="center",
-            fontsize=11.5, fontweight="bold", color="#0F172A")
+    ax.text(5.25, 3.35, "Level-0 Context Diagram (DFD)", ha="center", va="center", fontsize=12, fontweight="bold", color="#0F172A")
 
     def ext(x, y, w, h, lbl):
         ax.add_patch(patches.Rectangle((x, y), w, h, facecolor="#EFF6FF", edgecolor="#1D4ED8", lw=1.5))
-        ax.text(x + w / 2, y + h / 2, lbl, ha="center", va="center", fontsize=9.5, fontweight="bold", color="#1E3A8A")
+        ax.text(x + w / 2, y + h / 2, lbl, ha="center", va="center", fontsize=10, fontweight="bold", color="#1E3A8A")
+
+    ext(0.4, 1.25, 2.1, 0.95, "Candidate")
+    ext(8.0, 1.25, 2.1, 0.95, "Administrator")
+    ax.add_patch(patches.FancyBboxPatch((3.6, 1.05), 3.3, 1.35, boxstyle="round,pad=0.06,rounding_size=0.2",
+                                        facecolor="#F0FDFA", edgecolor="#0F766E", lw=1.8))
+    ax.text(5.25, 1.72, "0.0\nAI Interview Analyzer\nSystem", ha="center", va="center", fontsize=10.5, fontweight="bold", color="#115E59")
+
+    for (x1, y1, x2, y2, lbl, dy) in [
+        (2.5, 1.92, 3.55, 1.92, "Resume, Setup, Answers", 0.16),
+        (3.55, 1.50, 2.5, 1.50, "Questions, Score, Feedback", -0.18),
+        (8.0, 1.92, 6.95, 1.92, "Question CRUD, Settings", 0.16),
+        (6.95, 1.50, 8.0, 1.50, "Analytics, Logs, ML Health", -0.18),
+    ]:
+        ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="-|>", color="#334155", lw=1.4))
+        ax.text((x1 + x2) / 2, y1 + dy, lbl, ha="center", va="center", fontsize=8.8, color="#1E293B")
+    fig.tight_layout()
+    fig.savefig(FIG_DIR / "dfd_level0.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+    # 6b. Level-1 Data Flow Diagram (bidirectional output flows, fixed labels)
+    fig, ax = plt.subplots(figsize=(11.5, 5.2), dpi=300)
+    ax.set_xlim(0, 11.5)
+    ax.set_ylim(0, 5.2)
+    ax.axis("off")
+    ax.text(5.75, 4.95, "Level-1 Data Flow Diagram (DFD) — Interview & Admin Workflows", ha="center", va="center",
+            fontsize=12, fontweight="bold", color="#0F172A")
 
     def proc(x, y, r, lbl):
         ax.add_patch(patches.Circle((x, y), r, facecolor="#F0FDFA", edgecolor="#0F766E", lw=1.5))
-        ax.text(x, y, lbl, ha="center", va="center", fontsize=8.5, fontweight="bold", color="#115E59")
+        ax.text(x, y, lbl, ha="center", va="center", fontsize=9, fontweight="bold", color="#115E59")
 
     def store(x, y, w, h, lbl):
         ax.plot([x, x + w], [y + h, y + h], color="#334155", lw=1.6)
         ax.plot([x, x + w], [y, y], color="#334155", lw=1.6)
-        ax.text(x + w / 2, y + h / 2, lbl, ha="center", va="center", fontsize=8.5, fontweight="bold", color="#0F172A")
+        ax.text(x + w / 2, y + h / 2, lbl, ha="center", va="center", fontsize=9, fontweight="bold", color="#0F172A")
 
-    ext(0.3, 2.75, 1.8, 0.85, "Candidate")
-    ext(0.3, 0.65, 1.8, 0.85, "Administrator")
-    proc(3.5, 3.15, 0.72, "1.0\nQuestion\nSelection")
-    proc(6.1, 3.15, 0.72, "2.0\nSemantic\nEvaluation")
-    proc(3.5, 1.05, 0.72, "3.0\nAdmin &\nML Control")
-    store(8.4, 3.0, 2.2, 0.65, "D1: questions (1,768)")
-    store(8.4, 1.8, 2.2, 0.65, "D2: interviews & results")
-    store(8.4, 0.65, 2.2, 0.65, "D3: ml_models & audit")
+    ext(0.3, 3.15, 2.0, 0.90, "Candidate")
+    ext(0.3, 0.70, 2.0, 0.90, "Administrator")
+    proc(3.8, 3.60, 0.78, "1.0\nQuestion\nSelection")
+    proc(6.5, 3.60, 0.78, "2.0\nSemantic\nEvaluation")
+    proc(3.8, 1.15, 0.78, "3.0\nAdmin &\nML Control")
+    store(8.8, 3.55, 2.4, 0.65, "D1: questions (1,768)")
+    store(8.8, 2.15, 2.4, 0.65, "D2: interviews & results")
+    store(8.8, 0.75, 2.4, 0.65, "D3: ml_models & audit")
 
-    for (x1, y1, x2, y2, txt) in [
-        (2.1, 3.25, 2.75, 3.25, "Role, Skills"),
-        (4.25, 3.15, 5.35, 3.15, "Answer + Ref"),
-        (6.85, 3.30, 8.35, 3.30, "Fetch Qs"),
-        (6.75, 2.80, 8.35, 2.20, "Save Score"),
-        (2.1, 1.05, 2.75, 1.05, "CRUD / Retrain"),
-        (4.25, 1.05, 8.35, 1.00, "Update DB & Audit"),
-    ]:
+    arrows = [
+        (2.3, 3.78, 3.00, 3.78, "Role, Skills", 0.16),
+        (3.00, 3.42, 2.3, 3.42, "Selected Qs", -0.18),
+        (4.60, 3.75, 5.70, 3.75, "Question + Ideal Ref", 0.16),
+        (5.70, 3.45, 2.3, 2.95, "Score & Feedback", -0.18),
+        (7.30, 3.85, 8.75, 3.85, "Fetch Qs & Ref", 0.16),
+        (7.25, 3.30, 8.75, 2.55, "Save Score & Cos", 0.18),
+        (2.3, 1.32, 3.00, 1.32, "CRUD / Retrain", 0.16),
+        (3.00, 0.98, 2.3, 0.98, "Stats & Metrics", -0.18),
+        (4.60, 1.15, 8.75, 1.08, "Update DB & Audit Log", 0.18),
+    ]
+    for (x1, y1, x2, y2, txt, dy) in arrows:
         ax.annotate("", xy=(x2, y2), xytext=(x1, y1), arrowprops=dict(arrowstyle="-|>", color="#475569", lw=1.3))
-        ax.text((x1 + x2) / 2, (y1 + y2) / 2 + 0.16, txt, ha="center", va="center", fontsize=8, color="#334155")
+        ax.text((x1 + x2) / 2, (y1 + y2) / 2 + dy, txt, ha="center", va="center", fontsize=8.5, color="#1E293B")
 
     fig.tight_layout()
     fig.savefig(FIG_DIR / "dfd_level1.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
-    print("Generated 6 Phase 8 figures in reports/figures/")
+    print("Generated 7 Phase 8 figures in reports/figures/")
 
 
 if __name__ == "__main__":

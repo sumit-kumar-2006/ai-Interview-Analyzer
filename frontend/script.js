@@ -4475,16 +4475,24 @@ function displayPerQuestionResultCard(answerObj) {
     else ringCircle.style.stroke = 'var(--success)';
   }
 
+  const isFallback = answerObj.score_type && answerObj.score_type !== 'sentence_transformer';
+  const modeLabel = isFallback ? 'Heuristic Fallback' : 'Semantic Score (MiniLM)';
+  const qrcHead = document.getElementById('qrc-heading');
+  if (qrcHead) {
+    qrcHead.innerHTML = isFallback
+      ? 'Answer Evaluation <span class="badge badge-warning-subtle">Fallback: Heuristic Mode</span>'
+      : 'Answer Evaluation — Semantic Score (MiniLM)';
+  }
   const bandEl = document.getElementById('per-q-score-band');
   if (bandEl) {
     if (score < 40) {
-      bandEl.textContent = 'Heuristic Score · Needs work';
+      bandEl.textContent = `${modeLabel} · Needs work`;
       bandEl.className = 'score-band-label band-danger';
     } else if (score < 70) {
-      bandEl.textContent = 'Heuristic Score · Getting there';
+      bandEl.textContent = `${modeLabel} · Getting there`;
       bandEl.className = 'score-band-label band-warning';
     } else {
-      bandEl.textContent = 'Heuristic Score · Strong';
+      bandEl.textContent = `${modeLabel} · Strong`;
       bandEl.className = 'score-band-label band-success';
     }
   }
@@ -10701,7 +10709,7 @@ function renderAdminDashboardCharts(charts = {}) {
     data: {
       labels: trend.map(r => r.date),
       datasets: [{
-        label: 'Avg Heuristic Score',
+        label: 'Avg Semantic Score',
         data: trend.map(r => r.avg_score),
         borderColor: '#10B981',
         backgroundColor: 'rgba(16, 185, 129, 0.14)',
@@ -10766,7 +10774,7 @@ function renderAdminDashboardCharts(charts = {}) {
     data: {
       labels: weakSkills.map(r => `${r.skill} (${r.attempts})`),
       datasets: [{
-        label: 'Avg Heuristic Score',
+        label: 'Avg Semantic Score',
         data: weakSkills.map(r => r.avg_score),
         backgroundColor: 'rgba(245, 158, 11, 0.8)',
         borderColor: '#D97706',
@@ -11196,7 +11204,7 @@ async function loadAdminInterviews(page = 1, search = '', role = 'All') {
             <td>${scoreBadge}</td>
             <td><span class="date-sub">${escapeHtml((inv.completed_at || inv.created_at || '').slice(0, 16).replace('T', ' '))}</span></td>
             <td style="text-align: right; white-space: nowrap;">
-              <button class="btn btn-primary btn-xs btn-inspect-session" data-id="${inv.id}" title="Inspect questions, heuristic scores & keywords">Inspect</button>
+              <button class="btn btn-primary btn-xs btn-inspect-session" data-id="${inv.id}" title="Inspect questions, semantic scores & keywords">Inspect</button>
               <button class="btn btn-secondary btn-xs btn-view-pdf" data-id="${inv.id}" title="Download PDF">PDF</button>
               <button class="btn btn-danger btn-xs btn-del-inv" data-id="${inv.id}" title="Delete session">Delete</button>
             </td>
@@ -11282,7 +11290,7 @@ async function openAdminSessionDetailModal(sessionId) {
 
   if (drawer) drawer.classList.remove('hidden');
   if (backdrop) backdrop.classList.remove('hidden');
-  if (drawerBodyEl) drawerBodyEl.innerHTML = '<p class="text-center py-4">Loading session questions, heuristic scores &amp; keywords from MySQL...</p>';
+  if (drawerBodyEl) drawerBodyEl.innerHTML = '<p class="text-center py-4">Loading session questions, semantic scores &amp; keywords from MySQL...</p>';
 
   try {
     const res = await fetch(`${API_BASE_URL}/admin/interviews/${sessionId}/details`, {
@@ -11322,7 +11330,7 @@ async function openAdminSessionDetailModal(sessionId) {
                 <span class="badge badge-primary-subtle mb-1">Q${q.question_number || (idx + 1)}</span>
                 <div class="drawer-q-title">${escapeHtml(q.question || '')}</div>
               </div>
-              <span class="score-badge badge-blue" title="Heuristic Score">Heuristic: ${q.final_score != null ? Number(q.final_score).toFixed(1) + '%' : '--'}</span>
+              <span class="score-badge badge-blue" title="Semantic Score (MiniLM)">Score: ${q.final_score != null ? Number(q.final_score).toFixed(1) + '%' : '--'}</span>
             </div>
 
             ${subItems ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${subItems}</div>` : ''}
@@ -11360,7 +11368,7 @@ async function openAdminSessionDetailModal(sessionId) {
       drawerBodyEl.innerHTML = `
         <div class="drawer-score-grid">
           <div class="drawer-score-box">
-            <span class="drawer-score-label">Overall Heuristic Score</span>
+            <span class="drawer-score-label">Overall Semantic Score</span>
             <span class="drawer-score-value">${d.overall_score != null ? Number(d.overall_score).toFixed(1) + '%' : '--'}</span>
           </div>
           <div class="drawer-score-box">
@@ -12289,7 +12297,7 @@ async function saveAdminSettingsToDb() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || `Validation failed (${res.status})`);
     if (banner) banner.className = 'admin-state-banner loading';
-    if (txt) txt.textContent = 'Settings validated and saved to MySQL — active immediately in selector & heuristic scorer.';
+    if (txt) txt.textContent = 'Settings validated and saved to MySQL — active immediately in selector & semantic evaluator.';
     showToast('Settings updated in MySQL.', 'success');
     loadAdminSettings();
   } catch (err) {

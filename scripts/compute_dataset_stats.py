@@ -132,6 +132,7 @@ def compute_all_dataset_metrics(df: pd.DataFrame) -> dict:
         "class_counts": {str(k): int(v) for k, v in df["weak_difficulty"].value_counts().items()},
         "domain_counts": {str(k): int(v) for k, v in df["domain_category"].value_counts().items()},
         "role_counts": {str(k): int(v) for k, v in df["role"].value_counts().items()},
+        "skill_counts": {str(k): int(v) for k, v in df["skills"].value_counts().items()},
         "split_counts": {str(k): int(v) for k, v in df["split"].value_counts().items()},
         "avg_lengths": avg_lengths,
         "missing_values": missing_values,
@@ -140,6 +141,8 @@ def compute_all_dataset_metrics(df: pd.DataFrame) -> dict:
         "outliers_iqr": outliers_iqr,
         "provenance_templated": {
             "total_templated_union": int(templated_mask.sum()),
+            "sum_of_overlapping_patterns": int(sum(pat_counts.values())),
+            "overlap_count": int(sum(pat_counts.values()) - int(templated_mask.sum())),
             "pct_of_clean_dataset": round(float(templated_mask.mean() * 100.0), 2),
             "pattern_counts": pat_counts,
         },

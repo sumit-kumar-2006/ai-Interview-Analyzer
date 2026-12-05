@@ -179,6 +179,8 @@
     },
     "provenance_templated": {
       "total_templated_union": 492,
+      "sum_of_overlapping_patterns": 568,
+      "overlap_count": 76,
       "pct_of_clean_dataset": 27.83,
       "pattern_counts": {
         "What is the role of X?": 78,
@@ -189,6 +191,27 @@
         "What are the benefits/challenges of X?": 2,
         "security_automation_template": 160
       }
+    },
+    "skill_counts": {
+      "Cybersecurity": 417,
+      "Software Engineering": 410,
+      "SQL & Databases": 175,
+      "Cloud Architecture": 113,
+      "Operating Systems": 110,
+      "Machine Learning": 106,
+      "JavaScript": 69,
+      "Data Structures & Algorithms": 63,
+      "Backend Architecture": 48,
+      "Data Analysis": 42,
+      "DevOps & Cloud": 39,
+      "Kubernetes": 35,
+      "Distributed Systems & APIs": 33,
+      "Data Engineering": 26,
+      "Java": 22,
+      "Linux": 21,
+      "Python": 17,
+      "Git": 15,
+      "C++": 7
     }
   },
   "difficulty_classifier": {
@@ -843,6 +866,58 @@
         0.8938
       ]
     },
+    "best_model_per_class_test": {
+      "Easy": {
+        "precision": 0.8889,
+        "recall": 0.5333,
+        "f1": 0.6667,
+        "support": 15
+      },
+      "Medium": {
+        "precision": 0.8811,
+        "recall": 0.913,
+        "f1": 0.8968,
+        "support": 138
+      },
+      "Hard": {
+        "precision": 0.8932,
+        "recall": 0.902,
+        "f1": 0.8976,
+        "support": 102
+      }
+    },
+    "cm_error_summary": {
+      "Majority Baseline": {
+        "easy_recall": 0.0,
+        "medium_to_hard_errors": 0,
+        "hard_to_medium_errors": 102
+      },
+      "Logistic Regression": {
+        "easy_recall": 0.5333,
+        "medium_to_hard_errors": 11,
+        "hard_to_medium_errors": 10
+      },
+      "Linear SVM (SVC)": {
+        "easy_recall": 0.4,
+        "medium_to_hard_errors": 14,
+        "hard_to_medium_errors": 12
+      },
+      "Multinomial Naive Bayes": {
+        "easy_recall": 0.0667,
+        "medium_to_hard_errors": 32,
+        "hard_to_medium_errors": 8
+      },
+      "KNN (Cosine)": {
+        "easy_recall": 0.2,
+        "medium_to_hard_errors": 24,
+        "hard_to_medium_errors": 18
+      },
+      "Decision Tree": {
+        "easy_recall": 0.7333,
+        "medium_to_hard_errors": 6,
+        "hard_to_medium_errors": 16
+      }
+    },
     "models": [
       {
         "model": "Majority Baseline",
@@ -857,7 +932,7 @@
         "test_recall_macro": 0.3333,
         "test_macro_f1": 0.2341,
         "test_macro_roc_auc": null,
-        "fit_seconds": 0.021,
+        "fit_seconds": 0.058,
         "is_selected_by_val_f1": false
       },
       {
@@ -873,7 +948,7 @@
         "test_recall_macro": 0.7828,
         "test_macro_f1": 0.8203,
         "test_macro_roc_auc": 0.964,
-        "fit_seconds": 12.14,
+        "fit_seconds": 18.29,
         "is_selected_by_val_f1": true
       },
       {
@@ -889,7 +964,7 @@
         "test_recall_macro": 0.7246,
         "test_macro_f1": 0.7639,
         "test_macro_roc_auc": 0.9625,
-        "fit_seconds": 0.333,
+        "fit_seconds": 0.831,
         "is_selected_by_val_f1": false
       },
       {
@@ -905,7 +980,7 @@
         "test_recall_macro": 0.5855,
         "test_macro_f1": 0.5816,
         "test_macro_roc_auc": 0.9282,
-        "fit_seconds": 0.283,
+        "fit_seconds": 0.771,
         "is_selected_by_val_f1": false
       },
       {
@@ -921,7 +996,7 @@
         "test_recall_macro": 0.6109,
         "test_macro_f1": 0.6323,
         "test_macro_roc_auc": 0.8701,
-        "fit_seconds": 0.458,
+        "fit_seconds": 2.887,
         "is_selected_by_val_f1": false
       },
       {
@@ -937,7 +1012,7 @@
         "test_recall_macro": 0.8055,
         "test_macro_f1": 0.7559,
         "test_macro_roc_auc": 0.8512,
-        "fit_seconds": 1.167,
+        "fit_seconds": 2.72,
         "is_selected_by_val_f1": false
       }
     ],
@@ -1137,6 +1212,9 @@
       6316
     ],
     "svd_100_explained_variance": 0.2101,
+    "svd_300_explained_variance": 0.3996,
+    "svd_300_k11_silhouette": 0.0444,
+    "svd_300_k11_nmi": 0.1127,
     "svd_2d_explained_variance_pct": [
       1.2,
       1.0
@@ -1439,13 +1517,16 @@
       "n_sessions": 200,
       "questions_per_session": 10,
       "mmr_lambda": 0.7,
-      "random_pairwise_sim_mean": 0.0069,
-      "random_pairwise_sim_std": 0.0069,
-      "topk_relevance_pairwise_sim_mean": 0.0364,
-      "topk_relevance_pairwise_sim_std": 0.036,
-      "mmr_pairwise_sim_mean": 0.0164,
-      "mmr_pairwise_sim_std": 0.0203,
-      "redundancy_reduction_vs_topk_pct": 54.84
+      "random_pairwise_sim_mean": 0.0063,
+      "random_pairwise_sim_std": 0.0052,
+      "random_query_relevance_mean": 0.0063,
+      "topk_relevance_pairwise_sim_mean": 0.0337,
+      "topk_relevance_pairwise_sim_std": 0.0361,
+      "topk_query_relevance_mean": 0.0513,
+      "mmr_pairwise_sim_mean": 0.0162,
+      "mmr_pairwise_sim_std": 0.023,
+      "mmr_query_relevance_mean": 0.0472,
+      "redundancy_reduction_vs_topk_pct": 51.81
     }
   },
   "real_human_evaluator_validation": {
@@ -1455,5 +1536,25 @@
       "data\\external\\asap_sas.csv",
       "ml\\datasets\\external\\graded_answers.csv"
     ]
+  },
+  "public_benchmark_uci_sms": {
+    "dataset_name": "UCI SMS Spam Collection (Almeida & Hidalgo, 2011)",
+    "source_url": "https://archive.ics.uci.edu/ml/machine-learning-databases/00228/smsspamcollection.zip",
+    "n_total": 5572,
+    "n_train": 3900,
+    "n_val": 836,
+    "n_test": 836,
+    "spam_pct": 13.41,
+    "best_params": {
+      "clf__C": 8.0
+    },
+    "cv_f1_macro": 0.9693,
+    "val_accuracy": 0.9892,
+    "val_macro_f1": 0.9762,
+    "test_accuracy": 0.9844,
+    "test_precision_macro": 0.9716,
+    "test_recall_macro": 0.9608,
+    "test_macro_f1": 0.9661,
+    "test_roc_auc": 0.99
   }
 }

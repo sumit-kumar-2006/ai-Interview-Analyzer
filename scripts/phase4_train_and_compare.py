@@ -227,9 +227,29 @@ def main():
     for r in results:
         r["is_selected_by_val_f1"] = (r["model"] == best_name)
 
-    # Bootstrap 95% CI on test set for best model
+    # Bootstrap 95% CI on test set for best model + per-class Precision/Recall/F1
     best_te_pred = best_est.predict(X_te)
     best_ci = bootstrap_ci(y_te, best_te_pred, n_boot=1000, seed=SEED)
+    p_cls = precision_score(y_te, best_te_pred, labels=[0, 1, 2], average=None, zero_division=0)
+    r_cls = recall_score(y_te, best_te_pred, labels=[0, 1, 2], average=None, zero_division=0)
+    f_cls = f1_score(y_te, best_te_pred, labels=[0, 1, 2], average=None, zero_division=0)
+    per_class_test = {
+        DISPLAY_ORDER[i]: {
+            "precision": round(float(p_cls[i]), 4),
+            "recall": round(float(r_cls[i]), 4),
+            "f1": round(float(f_cls[i]), 4),
+            "support": int((y_te == i).sum()),
+        }
+        for i in range(3)
+    }
+    cm_summary = {
+        mname: {
+            "easy_recall": round(float(cms[mname][0, 0] / max(1, cms[mname][0].sum())), 4),
+            "medium_to_hard_errors": int(cms[mname][1, 2]),
+            "hard_to_medium_errors": int(cms[mname][2, 1]),
+        }
+        for mname in cms
+    }
 
     # Save comparison CSV
     comp_df = pd.DataFrame(results)
@@ -406,6 +426,8 @@ def main():
         "class_order": CLASS_ORDER,
         "best_model_by_val_macro_f1": best_name,
         "best_model_bootstrap_95ci_test": best_ci,
+        "best_model_per_class_test": per_class_test,
+        "cm_error_summary": cm_summary,
         "models": results,
         "lr_top15_terms_per_class": top_terms_json,
     }

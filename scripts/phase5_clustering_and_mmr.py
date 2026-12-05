@@ -37,6 +37,9 @@ def run_mmr_experiment(X_tfidf, n_sessions: int = 200, k: int = 10, lam: float =
     rand_sims: List[float] = []
     topk_sims: List[float] = []
     mmr_sims: List[float] = []
+    rand_rels: List[float] = []
+    topk_rels: List[float] = []
+    mmr_rels: List[float] = []
 
     def avg_pairwise(idxs: List[int]) -> float:
         sub = sim_matrix[np.ix_(idxs, idxs)]
@@ -44,18 +47,20 @@ def run_mmr_experiment(X_tfidf, n_sessions: int = 200, k: int = 10, lam: float =
         return float(np.mean(tri))
 
     for _ in range(n_sessions):
-        # 1. Uniform random 10-question baseline
-        r_idx = rng.choice(n_docs, size=k, replace=False).tolist()
-        rand_sims.append(avg_pairwise(r_idx))
-
         # Shared relevance-ranked candidate pool (simulating role/skill query)
         pool = rng.choice(n_docs, size=min(100, n_docs), replace=False).tolist()
         query_idx = int(rng.choice(n_docs))
         rel = sim_matrix[query_idx]
 
+        # 1. Uniform random 10-question baseline from same pool
+        r_idx = rng.choice(pool, size=k, replace=False).tolist()
+        rand_sims.append(avg_pairwise(r_idx))
+        rand_rels.append(float(np.mean([rel[i] for i in r_idx])))
+
         # 2. Pure Top-K relevance ranking (lambda = 1.0, no MMR diversity)
         topk_idx = sorted(pool, key=lambda i: rel[i], reverse=True)[:k]
         topk_sims.append(avg_pairwise(topk_idx))
+        topk_rels.append(float(np.mean([rel[i] for i in topk_idx])))
 
         # 3. MMR diversity selection (lambda = 0.70) from same pool
         selected = [max(pool, key=lambda i: rel[i])]
@@ -68,6 +73,7 @@ def run_mmr_experiment(X_tfidf, n_sessions: int = 200, k: int = 10, lam: float =
             selected.append(best_i)
             remaining.remove(best_i)
         mmr_sims.append(avg_pairwise(selected))
+        mmr_rels.append(float(np.mean([rel[i] for i in selected])))
 
     r_mean, r_std = float(np.mean(rand_sims)), float(np.std(rand_sims))
     t_mean, t_std = float(np.mean(topk_sims)), float(np.std(topk_sims))
@@ -79,10 +85,13 @@ def run_mmr_experiment(X_tfidf, n_sessions: int = 200, k: int = 10, lam: float =
         "mmr_lambda": lam,
         "random_pairwise_sim_mean": round(r_mean, 4),
         "random_pairwise_sim_std": round(r_std, 4),
+        "random_query_relevance_mean": round(float(np.mean(rand_rels)), 4),
         "topk_relevance_pairwise_sim_mean": round(t_mean, 4),
         "topk_relevance_pairwise_sim_std": round(t_std, 4),
+        "topk_query_relevance_mean": round(float(np.mean(topk_rels)), 4),
         "mmr_pairwise_sim_mean": round(m_mean, 4),
         "mmr_pairwise_sim_std": round(m_std, 4),
+        "mmr_query_relevance_mean": round(float(np.mean(mmr_rels)), 4),
         "redundancy_reduction_vs_topk_pct": round(float(reduction_vs_topk_pct), 2),
         "random_samples": [round(x, 4) for x in rand_sims],
         "topk_samples": [round(x, 4) for x in topk_sims],
@@ -107,6 +116,16 @@ def main():
     X_svd100_raw = svd100.fit_transform(X_tfidf)
     svd100_var = round(float(svd100.explained_variance_ratio_.sum()), 4)
     X_svd100 = Normalizer(copy=False).fit_transform(X_svd100_raw)
+
+    # Also test TruncatedSVD with 300 components for comparison (Part 3.7)
+    svd300 = TruncatedSVD(n_components=300, random_state=SEED)
+    X_svd300_raw = svd300.fit_transform(X_tfidf)
+    svd300_var = round(float(svd300.explained_variance_ratio_.sum()), 4)
+    X_svd300 = Normalizer(copy=False).fit_transform(X_svd300_raw)
+    km300 = KMeans(n_clusters=11, random_state=SEED, n_init=10)
+    lbls300 = km300.fit_predict(X_svd300)
+    svd300_sil = round(float(silhouette_score(X_svd300, lbls300)), 4)
+    svd300_nmi = round(float(normalized_mutual_info_score(domains, lbls300)), 4)
 
     # 2D SVD for visualization with exact explained variance
     svd2 = TruncatedSVD(n_components=2, random_state=SEED)
@@ -252,6 +271,9 @@ def main():
         "seed": SEED,
         "tfidf_shape": [int(X_tfidf.shape[0]), int(X_tfidf.shape[1])],
         "svd_100_explained_variance": svd100_var,
+        "svd_300_explained_variance": svd300_var,
+        "svd_300_k11_silhouette": svd300_sil,
+        "svd_300_k11_nmi": svd300_nmi,
         "svd_2d_explained_variance_pct": [ev1, ev2],
         "kmeans_k_sweep": [{"k": k, "inertia": i, "silhouette": s} for k, i, s in zip(k_vals, inertias, silhouettes)],
         "selected_k": best_k,
