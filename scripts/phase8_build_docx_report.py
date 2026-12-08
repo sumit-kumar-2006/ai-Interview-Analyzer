@@ -1146,7 +1146,7 @@ if st_model is not None:
         tbl = doc.add_table(rows=1 + len(entries), cols=4)
         tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
         tbl.autofit = False
-        widths = [1.5, 8.85, 1.8, 2.5]  # Sign column = 2.5 cm
+        widths = [1.6, 8.65, 2.0, 2.4]  # Wider Page No. (2.0 cm) prevents 2-line wrapping; Sign = 2.4 cm
         tbl._tbl.tblPr.append(parse_xml(
             f'<w:tblBorders {nsdecls("w")}>'
             '<w:top w:val="single" w:sz="6" w:space="0" w:color="94A3B8"/>'
@@ -1172,8 +1172,8 @@ if st_model is not None:
                     tcPr.append(parse_xml(f'<w:shd {nsdecls("w")} w:fill="1B365D"/>'))
                 tcPr.append(parse_xml(
                     f'<w:tcMar {nsdecls("w")}>'
-                    '<w:top w:w="50" w:type="dxa"/><w:bottom w:w="50" w:type="dxa"/>'
-                    '<w:left w:w="75" w:type="dxa"/><w:right w:w="75" w:type="dxa"/>'
+                    '<w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/>'
+                    '<w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/>'
                     '</w:tcMar>'
                 ))
 
@@ -1183,7 +1183,7 @@ if st_model is not None:
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER if i in (0, 2, 3) else WD_ALIGN_PARAGRAPH.LEFT
             p.paragraph_format.space_after = Pt(0)
             p.paragraph_format.keep_with_next = True
-            set_run_font(p.add_run(htxt), size_pt=10, bold=True, color_rgb=(255, 255, 255))
+            set_run_font(p.add_run(htxt), size_pt=10, bold=True, color_rgb=(255, 255, 255), font_name="Verdana")
 
         for r_idx, item in enumerate(entries, 1):
             set_row(tbl.rows[r_idx], item, is_hdr=False)
@@ -1193,36 +1193,36 @@ if st_model is not None:
                 p0 = c0.paragraphs[0]
                 p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p0.paragraph_format.space_after = Pt(0)
-                set_run_font(p0.add_run(sr), size_pt=9.5, bold=is_b)
+                set_run_font(p0.add_run(sr), size_pt=12, bold=is_b, font_name="Times New Roman")
 
                 p1 = c1.paragraphs[0]
                 p1.alignment = WD_ALIGN_PARAGRAPH.LEFT
                 p1.paragraph_format.space_after = Pt(0)
-                set_run_font(p1.add_run(title), size_pt=9.5, bold=is_b)
+                set_run_font(p1.add_run(title), size_pt=12, bold=is_b, font_name="Times New Roman")
 
                 p2 = c2.paragraphs[0]
                 p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p2.paragraph_format.space_after = Pt(0)
                 if bm_or_pg.startswith("_"):
-                    add_field(p2, f"PAGEREF {bm_or_pg} \\h", size_pt=9.5, bold=is_b)
+                    add_field(p2, f"PAGEREF {bm_or_pg} \\h", size_pt=12, bold=is_b)
                 else:
-                    set_run_font(p2.add_run(bm_or_pg), size_pt=9.5, bold=is_b)
+                    set_run_font(p2.add_run(bm_or_pg), size_pt=12, bold=is_b, font_name="Times New Roman")
             else:
                 lbl, cap, bm = item
                 p0 = c0.paragraphs[0]
                 p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p0.paragraph_format.space_after = Pt(0)
-                set_run_font(p0.add_run(lbl), size_pt=9.5, bold=True)
+                set_run_font(p0.add_run(lbl), size_pt=12, bold=True, font_name="Times New Roman")
 
                 p1 = c1.paragraphs[0]
                 p1.alignment = WD_ALIGN_PARAGRAPH.LEFT
                 p1.paragraph_format.space_after = Pt(0)
-                set_run_font(p1.add_run(cap), size_pt=9.5)
+                set_run_font(p1.add_run(cap), size_pt=12, font_name="Times New Roman")
 
                 p2 = c2.paragraphs[0]
                 p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p2.paragraph_format.space_after = Pt(0)
-                add_field(p2, f"PAGEREF {bm} \\h", size_pt=9.5)
+                add_field(p2, f"PAGEREF {bm} \\h", size_pt=12)
 
             p3 = c3.paragraphs[0]
             p3.paragraph_format.space_after = Pt(0)

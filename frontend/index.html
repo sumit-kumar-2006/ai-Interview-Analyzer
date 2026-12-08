@@ -27,7 +27,7 @@
 
 
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261207a">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231677FF'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
 
   <!-- MediaPipe Face Mesh CDN for Browser Landmark CV -->
@@ -5231,43 +5231,102 @@
               <div class="admin-tab-content hidden" id="admin-panel-audit-log">
                 <div class="admin-view-header">
                   <div>
-                    <h1 class="admin-view-title">Administrator Audit Log (Read-Only)</h1>
-                    <p class="admin-view-sub">Immutable record of admin create, update, delete, settings, and model lifecycle operations in MySQL.</p>
+                    <h1 class="admin-view-title">Administrator Audit Log</h1>
+                    <p class="admin-view-sub">Track and monitor all administrator activities, system changes and model lifecycle operations.</p>
                   </div>
                   <div class="admin-view-header-badges">
                     <span class="badge badge-neutral-subtle" id="admin-audit-total-badge">-- entries</span>
                   </div>
                 </div>
 
+                <!-- Audit Summary KPI Cards -->
+                <div class="admin-audit-kpi-grid" id="admin-audit-kpi-grid">
+                  <div class="admin-kpi-card">
+                    <div class="kpi-icon-wrap kpi-blue">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                    </div>
+                    <div class="kpi-details">
+                      <span class="kpi-label">Total Entries</span>
+                      <span class="kpi-num" id="audit-kpi-total">--</span>
+                      <span class="kpi-hint">Recorded in MySQL</span>
+                    </div>
+                  </div>
+                  <div class="admin-kpi-card">
+                    <div class="kpi-icon-wrap kpi-green">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                    </div>
+                    <div class="kpi-details">
+                      <span class="kpi-label">Create Actions</span>
+                      <span class="kpi-num" id="audit-kpi-creates">--</span>
+                      <span class="kpi-hint">Current page / view</span>
+                    </div>
+                  </div>
+                  <div class="admin-kpi-card">
+                    <div class="kpi-icon-wrap kpi-amber">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                    </div>
+                    <div class="kpi-details">
+                      <span class="kpi-label">Update Actions</span>
+                      <span class="kpi-num" id="audit-kpi-updates">--</span>
+                      <span class="kpi-hint">Edits &amp; toggles</span>
+                    </div>
+                  </div>
+                  <div class="admin-kpi-card">
+                    <div class="kpi-icon-wrap kpi-red">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    </div>
+                    <div class="kpi-details">
+                      <span class="kpi-label">Delete Actions</span>
+                      <span class="kpi-num" id="audit-kpi-deletes">--</span>
+                      <span class="kpi-hint">Removals &amp; archives</span>
+                    </div>
+                  </div>
+                  <div class="admin-kpi-card">
+                    <div class="kpi-icon-wrap kpi-purple">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    </div>
+                    <div class="kpi-details">
+                      <span class="kpi-label">Recent Activities</span>
+                      <span class="kpi-num" id="audit-kpi-recent">--</span>
+                      <span class="kpi-hint">Last 24 hours</span>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="admin-card">
-                  <div class="admin-filters-bar">
-                    <input type="text" id="admin-audit-admin-filter" class="admin-search-input" placeholder="Filter by admin email or ID..." />
+                  <div class="admin-filter-bar admin-filter-bar-wrap">
+                    <div class="admin-search-wrap">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                      <input type="text" id="admin-audit-admin-filter" class="admin-input" placeholder="Search by admin email or ID..." />
+                    </div>
                     <select id="admin-audit-action-filter" class="admin-select" aria-label="Filter by action">
                       <option value="All">All Actions</option>
                     </select>
                     <select id="admin-audit-entity-filter" class="admin-select" aria-label="Filter by entity">
                       <option value="All">All Entities</option>
                     </select>
-                    <input type="date" id="admin-audit-start-date" class="admin-date-input" title="From date" />
-                    <input type="date" id="admin-audit-end-date" class="admin-date-input" title="To date" />
+                    <input type="date" id="admin-audit-start-date" class="admin-date-input" title="Start date" aria-label="Start date" />
+                    <input type="date" id="admin-audit-end-date" class="admin-date-input" title="End date" aria-label="End date" />
                     <button type="button" class="btn btn-primary btn-sm" id="btn-admin-audit-filter">Apply Filters</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-admin-audit-clear">Clear Filters</button>
                   </div>
 
-                  <div class="admin-table-wrap">
+                  <div class="admin-table-wrap admin-table-sticky">
                     <table class="admin-table">
                       <thead>
                         <tr>
-                          <th style="width:70px;">ID</th>
-                          <th style="width:165px;">Timestamp</th>
-                          <th>Admin</th>
-                          <th>Action</th>
-                          <th style="width:120px;">Entity</th>
-                          <th style="width:110px;">Target ID</th>
-                          <th>Details</th>
+                          <th style="width:72px;">ID</th>
+                          <th style="width:170px;">Timestamp</th>
+                          <th style="min-width:170px;">Admin</th>
+                          <th style="min-width:170px;">Action</th>
+                          <th style="width:110px;">Entity</th>
+                          <th style="width:120px;">Target ID</th>
+                          <th style="min-width:210px;">Details</th>
+                          <th style="width:120px;text-align:right;">View Details</th>
                         </tr>
                       </thead>
                       <tbody id="admin-audit-tbody">
-                        <tr><td colspan="7" class="text-center py-4">Loading audit log...</td></tr>
+                        <tr><td colspan="8" class="text-center py-4">Loading audit log...</td></tr>
                       </tbody>
                     </table>
                   </div>
@@ -5278,6 +5337,26 @@
                       <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-audit-prev" disabled>← Previous</button>
                       <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-audit-next" disabled>Next →</button>
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Audit Log Details Modal -->
+              <div class="admin-modal-backdrop hidden" id="admin-audit-detail-modal">
+                <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
+                  <div class="admin-modal-header">
+                    <div>
+                      <h3 class="admin-modal-title" id="audit-modal-title">Audit Entry Details</h3>
+                      <p class="admin-modal-sub" id="audit-modal-sub">Complete immutable event payload</p>
+                    </div>
+                    <button type="button" class="admin-drawer-close-btn" id="btn-audit-modal-close" aria-label="Close modal">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                  </div>
+                  <div class="admin-modal-body" id="audit-modal-body"></div>
+                  <div class="admin-modal-footer">
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-audit-modal-copy">Copy JSON</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-audit-modal-done">Close</button>
                   </div>
                 </div>
               </div>
@@ -5783,7 +5862,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <!-- Main JavaScript Logic -->
-  <script src="script.js"></script>
+  <script src="script.js?v=20261207a"></script>
 </body>
 
 </html>

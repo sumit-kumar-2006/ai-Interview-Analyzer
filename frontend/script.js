@@ -1779,6 +1779,16 @@ function toggleTheme() {
     console.warn('Theme preference storage failed:', e);
   }
   showToast(`Switched to ${next} theme`, 'info');
+  try {
+    const radarCanvas = document.getElementById('perf-radar-canvas');
+    if (radarCanvas && window._lastRadarArgs && typeof renderRadarChart === 'function') {
+      renderRadarChart(radarCanvas, ...window._lastRadarArgs);
+    }
+    const trendCanvas = document.getElementById('score-trend-canvas');
+    if (trendCanvas && window._lastTrendArgs && typeof renderScoreTrendChart === 'function') {
+      renderScoreTrendChart(trendCanvas, ...window._lastTrendArgs);
+    }
+  } catch (e) {}
 }
 
 function initTheme() {
@@ -5432,12 +5442,15 @@ function renderCompetencyRadar(metrics) {
       else ctx.lineTo(x, y);
     }
     ctx.closePath();
-    ctx.strokeStyle = level === 0.8 ? 'rgba(99, 102, 241, 0.35)' : 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = level === 0.8
+      ? 'rgba(99, 102, 241, 0.4)'
+      : (document.documentElement.getAttribute('data-theme') === 'dark' ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.14)');
     ctx.lineWidth = level === 0.8 ? 1.5 : 1;
     ctx.stroke();
   });
 
   // Draw radial axis lines
+  const isDarkRadar = document.documentElement.getAttribute('data-theme') === 'dark';
   for (let i = 0; i < totalAxes; i++) {
     const angle = i * angleSlice - Math.PI / 2;
     const x = centerX + Math.cos(angle) * radius;
@@ -5445,7 +5458,7 @@ function renderCompetencyRadar(metrics) {
     ctx.beginPath();
     ctx.moveTo(centerX, centerY);
     ctx.lineTo(x, y);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = isDarkRadar ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.14)';
     ctx.lineWidth = 1;
     ctx.stroke();
 
@@ -5453,7 +5466,7 @@ function renderCompetencyRadar(metrics) {
     const labelX = centerX + Math.cos(angle) * (radius + 22);
     const labelY = centerY + Math.sin(angle) * (radius + 22);
     ctx.font = '600 11px Inter, sans-serif';
-    ctx.fillStyle = '#94A3B8';
+    ctx.fillStyle = isDarkRadar ? '#E2E8F0' : '#1E293B';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(axes[i].label, labelX, labelY);
@@ -9040,6 +9053,7 @@ function renderProfilePageData(data) {
       perf.confidence || 0.0
     ] : [0, 0, 0, 0, 0];
     const avgRadarScores = (data.cohort_averages && data.cohort_averages.length === 5) ? data.cohort_averages : [0, 0, 0, 0, 0];
+    window._lastRadarArgs = [yourRadarScores, avgRadarScores, hasData];
     renderRadarChart(radarCanvas, yourRadarScores, avgRadarScores, hasData);
   }
 
@@ -9051,6 +9065,7 @@ function renderProfilePageData(data) {
     const yourScores = trendData.your_scores || [];
     const avgScores = trendData.avg_scores || [];
     const hasTrendData = hasData && yourScores.length > 0;
+    window._lastTrendArgs = [labels, yourScores, avgScores, hasTrendData];
     renderScoreTrendChart(trendCanvas, labels, yourScores, avgScores, hasTrendData);
 
     const calloutBadge = document.getElementById('trend-callout-badge');
@@ -9370,9 +9385,10 @@ function renderRadarChart(canvas, yourScores, avgScores, hasData = true) {
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, width, height);
 
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
   const cx = width / 2;
   const cy = height / 2 + 6;
-  const radius = Math.min(width, height) * 0.36;
+  const radius = Math.min(width, height) * 0.29;
 
   const axes = [
     'Answer Quality',
@@ -9387,7 +9403,7 @@ function renderRadarChart(canvas, yourScores, avgScores, hasData = true) {
 
   // 1. Draw Concentric Grid Polygons (20%, 40%, 60%, 80%, 100%)
   const rings = [0.2, 0.4, 0.6, 0.8, 1.0];
-  ctx.strokeStyle = 'rgba(203, 213, 225, 0.6)';
+  ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(100, 116, 139, 0.35)';
   ctx.lineWidth = 1;
 
   rings.forEach(fraction => {
@@ -9404,7 +9420,7 @@ function renderRadarChart(canvas, yourScores, avgScores, hasData = true) {
   });
 
   // 2. Draw Spokes and Axis Labels
-  ctx.fillStyle = '#101B55';
+  ctx.fillStyle = isDark ? '#E2E8F0' : '#0F172A';
   ctx.font = '600 11.5px Inter, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -9418,11 +9434,11 @@ function renderRadarChart(canvas, yourScores, avgScores, hasData = true) {
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(x, y);
-    ctx.strokeStyle = 'rgba(203, 213, 225, 0.5)';
+    ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.24)' : 'rgba(148, 163, 184, 0.45)';
     ctx.stroke();
 
-    // Label position with generous padding
-    const labelPad = 22;
+    // Label position with generous padding without clipping sides
+    const labelPad = 14;
     const lx = cx + Math.cos(angle) * (radius + labelPad);
     const ly = cy + Math.sin(angle) * (radius + labelPad);
 
@@ -9435,7 +9451,7 @@ function renderRadarChart(canvas, yourScores, avgScores, hasData = true) {
   }
 
   if (!hasData) {
-    ctx.fillStyle = '#64748B';
+    ctx.fillStyle = isDark ? '#CBD5E1' : '#475569';
     ctx.font = '500 12px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('Complete an interview to generate radar metrics', cx, cy);
@@ -9533,8 +9549,9 @@ function renderScoreTrendChart(canvas, labels, yourScores, avgScores, hasData = 
   const chartH = height - padTop - padBottom;
 
   // 1. Draw Horizontal Grid Lines at 0, 25, 50, 75, 100
+  const isDarkTrend = document.documentElement.getAttribute('data-theme') === 'dark';
   const yTicks = [0, 25, 50, 75, 100];
-  ctx.fillStyle = '#94A3B8';
+  ctx.fillStyle = isDarkTrend ? '#CBD5E1' : '#475569';
   ctx.font = '500 11px Inter, sans-serif';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -9545,7 +9562,7 @@ function renderScoreTrendChart(canvas, labels, yourScores, avgScores, hasData = 
 
     ctx.beginPath();
     ctx.setLineDash([3, 4]);
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.8)';
+    ctx.strokeStyle = isDarkTrend ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.45)';
     ctx.lineWidth = 1;
     ctx.moveTo(padLeft, y);
     ctx.lineTo(padLeft + chartW, y);
@@ -9554,7 +9571,7 @@ function renderScoreTrendChart(canvas, labels, yourScores, avgScores, hasData = 
   ctx.setLineDash([]);
 
   if (!hasData || !labels || labels.length === 0 || !yourScores || yourScores.length === 0) {
-    ctx.fillStyle = '#64748B';
+    ctx.fillStyle = isDarkTrend ? '#CBD5E1' : '#475569';
     ctx.font = '500 12px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('No interview trend data in this timeframe', width / 2, height / 2);
@@ -9567,7 +9584,7 @@ function renderScoreTrendChart(canvas, labels, yourScores, avgScores, hasData = 
   const getY = (val) => padTop + chartH - (Math.min(100, Math.max(0, val)) / 100) * chartH;
 
   // 2. Draw X-axis date labels
-  ctx.fillStyle = '#64748B';
+  ctx.fillStyle = isDarkTrend ? '#CBD5E1' : '#475569';
   ctx.font = '500 11.5px Inter, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -10112,13 +10129,7 @@ function setupAdminEventListeners() {
   if (closeMobile) closeMobile.onclick = () => document.body.classList.remove('admin-sidebar-open');
   if (backdropMobile) backdropMobile.onclick = () => document.body.classList.remove('admin-sidebar-open');
 
-  // Sidebar Theme Toggle & Logout
-  const adminThemeToggle = document.getElementById('admin-theme-toggle');
-  if (adminThemeToggle) {
-    adminThemeToggle.onclick = () => {
-      if (typeof toggleTheme === 'function') toggleTheme();
-    };
-  }
+  // Sidebar Logout (theme toggle is already bound once in initTheme)
   const adminLogoutBtn = document.getElementById('admin-logout-btn');
   if (adminLogoutBtn) {
     adminLogoutBtn.onclick = () => {
@@ -10155,10 +10166,42 @@ function setupAdminEventListeners() {
 
   const auditFilterBtn = document.getElementById('btn-admin-audit-filter');
   if (auditFilterBtn) auditFilterBtn.onclick = () => loadAdminAuditLogs(1);
+  const auditClearBtn = document.getElementById('btn-admin-audit-clear');
+  if (auditClearBtn) {
+    auditClearBtn.onclick = () => {
+      const admEl = document.getElementById('admin-audit-admin-filter');
+      const actEl = document.getElementById('admin-audit-action-filter');
+      const entEl = document.getElementById('admin-audit-entity-filter');
+      const sdEl = document.getElementById('admin-audit-start-date');
+      const edEl = document.getElementById('admin-audit-end-date');
+      if (admEl) admEl.value = '';
+      if (actEl) actEl.value = 'All';
+      if (entEl) entEl.value = 'All';
+      if (sdEl) sdEl.value = '';
+      if (edEl) edEl.value = '';
+      loadAdminAuditLogs(1);
+    };
+  }
+  const auditSearchInput = document.getElementById('admin-audit-admin-filter');
+  if (auditSearchInput) {
+    auditSearchInput.onkeydown = (e) => {
+      if (e.key === 'Enter') loadAdminAuditLogs(1);
+    };
+  }
   const auditPrevBtn = document.getElementById('btn-admin-audit-prev');
   if (auditPrevBtn) auditPrevBtn.onclick = () => { if (adminAuditCurrentPage > 1) loadAdminAuditLogs(adminAuditCurrentPage - 1); };
   const auditNextBtn = document.getElementById('btn-admin-audit-next');
   if (auditNextBtn) auditNextBtn.onclick = () => loadAdminAuditLogs(adminAuditCurrentPage + 1);
+  const auditModalClose = document.getElementById('btn-audit-modal-close');
+  const auditModalDone = document.getElementById('btn-audit-modal-done');
+  const auditModalBackdrop = document.getElementById('admin-audit-detail-modal');
+  if (auditModalClose) auditModalClose.onclick = () => closeAuditDetailModal();
+  if (auditModalDone) auditModalDone.onclick = () => closeAuditDetailModal();
+  if (auditModalBackdrop) {
+    auditModalBackdrop.onclick = (e) => {
+      if (e.target === auditModalBackdrop) closeAuditDetailModal();
+    };
+  }
 
   // Dashboard Date Range & Refresh Listeners
   const dashApplyBtn = document.getElementById('btn-admin-dash-apply');
@@ -12327,10 +12370,88 @@ async function exportAdminSettingsYaml() {
   }
 }
 
+let adminAuditItemsCache = [];
+
+function getAuditActionBadgeClass(action) {
+  const act = String(action || '').toUpperCase();
+  if (act.includes('DELETE') || act.includes('DEACTIVATE') || act.includes('REMOVE')) return 'badge-danger-subtle';
+  if (act.includes('CREATE') || act.includes('ADD') || act.includes('ACTIVATE') || act.includes('IMPORT')) return 'badge-success-subtle';
+  if (act.includes('UPDATE') || act.includes('EDIT') || act.includes('TOGGLE') || act.includes('RETRAIN')) return 'badge-warning-subtle';
+  return 'badge-primary-subtle';
+}
+
+function openAuditDetailModal(entryId) {
+  const entry = adminAuditItemsCache.find(it => String(it.id) === String(entryId));
+  const modal = document.getElementById('admin-audit-detail-modal');
+  const body = document.getElementById('audit-modal-body');
+  const sub = document.getElementById('audit-modal-sub');
+  const copyBtn = document.getElementById('btn-audit-modal-copy');
+  if (!modal || !body || !entry) return;
+
+  const ts = entry.created_at ? new Date(entry.created_at).toLocaleString() : '—';
+  const prettyJson = JSON.stringify(entry.details || {}, null, 2);
+  if (sub) sub.textContent = `Entry #${entry.id} • ${ts}`;
+
+  body.innerHTML = `
+    <div class="audit-detail-meta-grid">
+      <div class="audit-detail-meta-item">
+        <span class="audit-meta-label">Admin</span>
+        <span class="audit-meta-val">${escapeHtml(entry.admin_email || '—')}</span>
+      </div>
+      <div class="audit-detail-meta-item">
+        <span class="audit-meta-label">Action</span>
+        <span class="audit-meta-val"><span class="badge ${getAuditActionBadgeClass(entry.action)}">${escapeHtml(entry.action || '—')}</span></span>
+      </div>
+      <div class="audit-detail-meta-item">
+        <span class="audit-meta-label">Entity</span>
+        <span class="audit-meta-val"><code>${escapeHtml(entry.entity || '—')}</code></span>
+      </div>
+      <div class="audit-detail-meta-item">
+        <span class="audit-meta-label">Target ID</span>
+        <span class="audit-meta-val"><code>${escapeHtml(String(entry.target_id ?? '—'))}</code></span>
+      </div>
+    </div>
+    <div class="audit-detail-json-wrap">
+      <span class="audit-meta-label">Event Details (JSON)</span>
+      <pre class="audit-json-pre">${escapeHtml(prettyJson)}</pre>
+    </div>
+  `;
+
+  if (copyBtn) {
+    copyBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(prettyJson);
+        showToast('Audit JSON copied to clipboard.', 'success');
+      } catch (e) {
+        showToast('Could not copy JSON.', 'warning');
+      }
+    };
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeAuditDetailModal() {
+  const modal = document.getElementById('admin-audit-detail-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
 async function loadAdminAuditLogs(page = 1) {
   adminAuditCurrentPage = page;
   const tbody = document.getElementById('admin-audit-tbody');
-  if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">Loading audit log from MySQL...</td></tr>';
+  if (tbody) {
+    tbody.innerHTML = Array.from({ length: 5 }).map(() => `
+      <tr class="admin-skeleton-row">
+        <td><div class="skeleton-bar" style="width:42px;"></div></td>
+        <td><div class="skeleton-bar" style="width:130px;"></div></td>
+        <td><div class="skeleton-bar" style="width:150px;"></div></td>
+        <td><div class="skeleton-bar" style="width:120px;"></div></td>
+        <td><div class="skeleton-bar" style="width:75px;"></div></td>
+        <td><div class="skeleton-bar" style="width:80px;"></div></td>
+        <td><div class="skeleton-bar" style="width:170px;"></div></td>
+        <td><div class="skeleton-bar" style="width:88px;margin-left:auto;"></div></td>
+      </tr>
+    `).join('');
+  }
   const adm = document.getElementById('admin-audit-admin-filter')?.value || '';
   const act = document.getElementById('admin-audit-action-filter')?.value || 'All';
   const ent = document.getElementById('admin-audit-entity-filter')?.value || 'All';
@@ -12368,25 +12489,51 @@ async function loadAdminAuditLogs(page = 1) {
     if (totalBadge) totalBadge.textContent = `${adminAuditTotalCount.toLocaleString()} entries`;
 
     const items = data.items || [];
+    adminAuditItemsCache = items;
+
+    // Update 5 Audit Summary KPIs
+    const nowMs = Date.now();
+    let createCnt = 0, updateCnt = 0, deleteCnt = 0, recentCnt = 0;
+    items.forEach(it => {
+      const a = String(it.action || '').toUpperCase();
+      if (a.includes('CREATE') || a.includes('ADD') || a.includes('IMPORT')) createCnt++;
+      if (a.includes('UPDATE') || a.includes('EDIT') || a.includes('TOGGLE') || a.includes('RETRAIN')) updateCnt++;
+      if (a.includes('DELETE') || a.includes('DEACTIVATE') || a.includes('REMOVE')) deleteCnt++;
+      if (it.created_at && (nowMs - new Date(it.created_at).getTime()) <= 86400000) recentCnt++;
+    });
+    const setKpi = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+    setKpi('audit-kpi-total', adminAuditTotalCount.toLocaleString());
+    setKpi('audit-kpi-creates', createCnt);
+    setKpi('audit-kpi-updates', updateCnt);
+    setKpi('audit-kpi-deletes', deleteCnt);
+    setKpi('audit-kpi-recent', recentCnt);
+
     if (tbody) {
       if (!items.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">No audit entries match current filters.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="admin-empty-cell">No audit entries match current filters.</td></tr>';
       } else {
         tbody.innerHTML = items.map(it => {
           const ts = it.created_at ? new Date(it.created_at).toLocaleString() : '—';
           const detStr = it.details ? JSON.stringify(it.details) : '{}';
+          const badgeCls = getAuditActionBadgeClass(it.action);
           return `
             <tr>
-              <td>#${it.id}</td>
-              <td style="font-size:0.78rem;white-space:nowrap;">${escapeHtml(ts)}</td>
-              <td>${escapeHtml(it.admin_email || '')}</td>
-              <td><span class="badge badge-primary-subtle">${escapeHtml(it.action || '')}</span></td>
-              <td><code>${escapeHtml(it.entity || '')}</code></td>
-              <td>${escapeHtml(String(it.target_id ?? '—'))}</td>
-              <td style="font-size:0.75rem;max-width:340px;word-break:break-word;"><code>${escapeHtml(detStr)}</code></td>
+              <td><span class="audit-id-pill">#${it.id}</span></td>
+              <td class="audit-ts-cell">${escapeHtml(ts)}</td>
+              <td class="audit-admin-cell">${escapeHtml(it.admin_email || '')}</td>
+              <td><span class="badge ${badgeCls}">${escapeHtml(it.action || '')}</span></td>
+              <td><code class="audit-entity-code">${escapeHtml(it.entity || '')}</code></td>
+              <td class="audit-target-cell">${escapeHtml(String(it.target_id ?? '—'))}</td>
+              <td><div class="audit-details-preview" title="${escapeHtml(detStr)}">${escapeHtml(detStr)}</div></td>
+              <td style="text-align:right;">
+                <button type="button" class="btn btn-outline btn-xs btn-audit-view" data-audit-id="${it.id}">View Details</button>
+              </td>
             </tr>
           `;
         }).join('');
+        tbody.querySelectorAll('.btn-audit-view').forEach(btn => {
+          btn.onclick = () => openAuditDetailModal(btn.getAttribute('data-audit-id'));
+        });
       }
     }
 
@@ -12397,7 +12544,7 @@ async function loadAdminAuditLogs(page = 1) {
     if (pBtn) pBtn.disabled = page <= 1;
     if (nBtn) nBtn.disabled = (page * 20) >= adminAuditTotalCount;
   } catch (err) {
-    if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4">Failed to load audit logs: ${escapeHtml(err.message)}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="admin-error-cell">Failed to load audit logs: ${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
@@ -13158,16 +13305,7 @@ function initPracticeRoomModalAndTopbarListeners() {
     };
   }
 
-  // Topbar Theme Toggle Button
-  const topbarThemeBtn = document.getElementById('btn-topbar-theme-toggle');
-  if (topbarThemeBtn) {
-    topbarThemeBtn.onclick = () => {
-      const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-      const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', nextTheme);
-      localStorage.setItem('theme', nextTheme);
-    };
-  }
+  // Topbar Theme Toggle Button is already bound once in initTheme
 
   // Live Answer Word Counter
   const liveInput = document.getElementById('live-answer-input');

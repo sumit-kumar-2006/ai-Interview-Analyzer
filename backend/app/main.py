@@ -87,6 +87,15 @@ app.add_middleware(
 
 @app.middleware("http")
 async def security_headers_and_csrf_middleware(request: Request, call_next):
+    # Serve SPA HTML when a browser directly navigates/refreshes /admin/<tab>
+    if (
+        request.method == "GET"
+        and request.url.path.startswith("/admin/")
+        and "text/html" in (request.headers.get("accept") or "").lower()
+        and not request.headers.get("authorization")
+    ):
+        return FileResponse("frontend/index.html", media_type="text/html")
+
     # Anti-CSRF Origin validation on mutating admin requests from browser origins
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and (
         request.url.path.startswith("/api/admin") or request.url.path.startswith("/admin")
@@ -181,6 +190,7 @@ if os.path.exists("ml/evaluation"):
 @app.get("/analytics", include_in_schema=False)
 @app.get("/reports", include_in_schema=False)
 @app.get("/admin", include_in_schema=False)
+@app.get("/admin/{subpath:path}", include_in_schema=False)
 @app.get("/ml-metrics", include_in_schema=False)
 def serve_spa():
     return FileResponse("frontend/index.html", media_type="text/html")

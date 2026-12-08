@@ -1,6 +1,10 @@
 import os
 import sys
 import html
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
 from datetime import datetime
 from typing import Dict, Any
 
@@ -27,13 +31,61 @@ except Exception as e:
     _WEASYPRINT_IMPORT_ERROR = str(e)
 
 
+def _find_headless_browser() -> str:
+    """Locate Microsoft Edge or Google Chrome executable for headless HTML->PDF fallback."""
+    candidates = [
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    for name in ("msedge", "chrome", "google-chrome", "chromium"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return ""
+
+
+def _html_to_pdf_bytes(html_content: str) -> bytes:
+    """Render HTML to PDF bytes via WeasyPrint, or headless Edge/Chrome when WeasyPrint is unavailable."""
+    if weasyprint is not None:
+        return weasyprint.HTML(string=html_content).write_pdf()
+
+    browser = _find_headless_browser()
+    if not browser:
+        raise RuntimeError(
+            f"WeasyPrint is not configured ({_WEASYPRINT_IMPORT_ERROR}) and no headless browser was found."
+        )
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        html_path = Path(tmpdir) / "report.html"
+        pdf_path = Path(tmpdir) / "report.pdf"
+        html_path.write_text(html_content, encoding="utf-8")
+        cmd = [
+            browser,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-sandbox",
+            "--no-pdf-header-footer",
+            f"--print-to-pdf={pdf_path}",
+            html_path.as_uri(),
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if not pdf_path.exists() or pdf_path.stat().st_size == 0:
+            raise RuntimeError(
+                f"Headless PDF generation failed (exit={proc.returncode}): {proc.stderr or proc.stdout}"
+            )
+        return pdf_path.read_bytes()
+
+
 def render_weasyprint_pdf(report: Dict[str, Any]) -> bytes:
     """
-    Renders an executive, publication-grade PDF report using WeasyPrint.
-    Ensures strict WeasyPrint CSS compatibility (@page, page-break-inside, clean tables).
+    Renders an executive, publication-grade PDF report using WeasyPrint (or headless browser fallback).
+    Ensures strict @page, page-break-inside, and clean table formatting.
     """
-    if weasyprint is None:
-        raise RuntimeError(f"WeasyPrint is not properly configured on this system: {_WEASYPRINT_IMPORT_ERROR}")
 
     candidate = report.get("candidate", {})
     interview_sum = report.get("interview_summary", {})
@@ -943,9 +995,8 @@ def render_weasyprint_pdf(report: Dict[str, Any]) -> bytes:
 </html>
 """
 
-    # Generate PDF with WeasyPrint
-    pdf_bytes = weasyprint.HTML(string=html_content).write_pdf()
-    return pdf_bytes
+    # Generate PDF bytes
+    return _html_to_pdf_bytes(html_content)
 
 
 def render_profile_analytics_pdf(analytics_data: Dict[str, Any]) -> bytes:
@@ -954,8 +1005,6 @@ def render_profile_analytics_pdf(analytics_data: Dict[str, Any]) -> bytes:
     with user profile, KPI summary cards, performance overview, skill breakdown,
     trend analysis, actionable recommendations, and complete interview session history.
     """
-    if weasyprint is None:
-        raise RuntimeError(f"WeasyPrint is not properly configured on this system: {_WEASYPRINT_IMPORT_ERROR}")
 
     user = analytics_data.get("user", {})
     profile = analytics_data.get("profile", {})
@@ -1270,5 +1319,5 @@ def render_profile_analytics_pdf(analytics_data: Dict[str, Any]) -> bytes:
 </body>
 </html>"""
 
-    return weasyprint.HTML(string=html_content).write_pdf()
+    return _html_to_pdf_bytes(html_content)
 
