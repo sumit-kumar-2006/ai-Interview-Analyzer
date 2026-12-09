@@ -400,12 +400,22 @@ def _build_analytics_payload(current_user: User, profile: Optional[UserProfile],
     joined_str = joined_dt.strftime("%b %Y") if joined_dt else "Recent"
 
     recent_sessions = []
-    for inv in interviews[:10]:
+    for inv in interviews:
         dt = inv.completed_at or inv.created_at
         if dt:
             d_str = dt.strftime("%b ") + str(dt.day) + dt.strftime(", %Y • %I:%M %p").replace(" 0", " ")
         else:
             d_str = "Recent Session"
+        q_items = []
+        for qr in (getattr(inv, "question_results", None) or []):
+            q_items.append({
+                "question_text": getattr(qr, "question", None) or getattr(qr, "question_text", "") or "",
+                "candidate_answer": getattr(qr, "transcript", None) or getattr(qr, "candidate_answer", "") or "",
+                "final_score": round(float(qr.final_score or 0.0), 1),
+                "semantic_similarity": round(float(qr.semantic_similarity or 0.0), 1),
+                "concept_coverage": round(float(qr.concept_coverage or 0.0), 1),
+                "feedback": getattr(qr, "ai_feedback", None) or getattr(qr, "feedback", "") or "",
+            })
         recent_sessions.append({
             "id": inv.id,
             "target_role": inv.target_role or "Interview Session",
@@ -413,7 +423,8 @@ def _build_analytics_payload(current_user: User, profile: Optional[UserProfile],
             "completed_at_str": d_str,
             "overall_score": round(float(inv.overall_score or 0.0), 1),
             "duration_seconds": inv.duration_seconds or 0,
-            "questions_answered": inv.questions_answered or 1
+            "questions_answered": inv.questions_answered or 1,
+            "question_results": q_items,
         })
 
     # Actionable insights tailored to actual performance

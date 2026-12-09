@@ -6082,18 +6082,22 @@ function renderBackendHistoryCards(container, interviews) {
     const dateStr = item.created_at ? new Date(item.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'N/A';
     const durStr = item.duration_seconds ? formatDuration(item.duration_seconds) : 'N/A';
 
+    const roleStr = item.target_role || 'Technical Interview';
     card.innerHTML = `
       <div class="history-card-header">
         <div class="history-card-info">
-          <h4>Interview #${item.id} (${item.questions_answered} Answered, ${item.questions_skipped} Skipped)</h4>
+          <h4>Interview #${item.id} — ${escapeHtml(roleStr)} (${item.questions_answered} Answered, ${item.questions_skipped} Skipped)</h4>
           <span class="history-date">Completed on ${dateStr} • Duration: ${durStr} • MySQL DB</span>
         </div>
         <span class="badge ${scoreBadgeClass} history-score-badge">${overallScore.toFixed(1)}%</span>
       </div>
-      <div class="history-card-actions" style="gap: 8px; justify-content: flex-end;">
+      <div class="history-card-actions" style="gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
         <button class="btn btn-secondary btn-sm btn-view-report">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
           View Detailed Report
+        </button>
+        <button class="btn btn-primary btn-sm btn-pdf-report">
+          Download PDF
         </button>
         <button class="btn btn-danger btn-sm btn-delete-report" style="padding: 4px 10px; background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 6px; cursor: pointer;">
           🗑 Delete
@@ -6103,6 +6107,10 @@ function renderBackendHistoryCards(container, interviews) {
 
     card.querySelector('.btn-view-report').addEventListener('click', () => {
       viewHistorySession(item.id, true);
+    });
+
+    card.querySelector('.btn-pdf-report').addEventListener('click', () => {
+      downloadInterviewReportPDF(item.id);
     });
 
     card.querySelector('.btn-delete-report').addEventListener('click', () => {
@@ -6470,7 +6478,11 @@ async function updateDashboardStats() {
   const totalBest = Math.max(...allScores).toFixed(1);
   const totalLatest = (userInterviews[0].overall_score != null ? Number(userInterviews[0].overall_score) : 0).toFixed(1);
 
+  const totalDurationSecs = userInterviews.reduce((sum, inv) => sum + (Number(inv.duration_seconds) || 0), 0);
+  const totalDurLabel = typeof formatDuration === 'function' ? formatDuration(totalDurationSecs) : `${Math.round(totalDurationSecs / 60)}m`;
+  const subEl = document.getElementById('stat-interviews-subtext');
   if (countEl) countEl.textContent = `${totalCount}`;
+  if (subEl) subEl.textContent = `Total practice time: ${totalDurLabel}`;
   if (avgScoreEl) { avgScoreEl.textContent = `${totalAvg}%`; avgScoreEl.classList.remove('stat-no-data'); }
   if (bestScoreEl) { bestScoreEl.textContent = `${totalBest}%`; bestScoreEl.classList.remove('stat-no-data'); }
   if (latestScoreEl) { latestScoreEl.textContent = `${totalLatest}%`; latestScoreEl.classList.remove('stat-no-data'); }
@@ -6549,23 +6561,25 @@ async function updateDashboardStats() {
   if (barProb) barProb.style.width = `${Math.min(100, Math.max(5, cumulativeProblemSolving))}%`;
   if (valProb) valProb.textContent = `${cumulativeProblemSolving}%`;
 
-  // Populate Recent Practice Sessions Table
+  // Populate Recent Practice Sessions Table (all sessions)
   if (tbody) {
     tbody.innerHTML = '';
-    userInterviews.slice(0, 5).forEach(inv => {
+    userInterviews.forEach(inv => {
       const rawDate = inv.completed_at || inv.created_at;
-      const dateStr = rawDate ? new Date(rawDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '29 Sept 2026';
-      const roleStr = inv.target_role || targetRole || 'Backend Developer';
+      const dateStr = rawDate ? new Date(rawDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
+      const durStr = inv.duration_seconds ? (typeof formatDuration === 'function' ? formatDuration(inv.duration_seconds) : `${inv.duration_seconds}s`) : '—';
+      const roleStr = inv.target_role || targetRole || 'Software Engineer';
       const scoreVal = inv.overall_score != null ? Number(inv.overall_score).toFixed(1) : '0.0';
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><strong class="role-text">${escapeHtml(roleStr)}</strong></td>
-        <td class="date-text">${escapeHtml(dateStr)}</td>
+        <td><strong class="role-text">#${inv.id} • ${escapeHtml(roleStr)}</strong></td>
+        <td class="date-text">${escapeHtml(dateStr)} <span style="opacity:0.7;">(${escapeHtml(durStr)})</span></td>
         <td><span class="dash-score-pill ${Number(scoreVal) >= 70 ? 'pill-mint' : 'pill-purple'}">${scoreVal}%</span></td>
         <td><span class="dash-status-pill"><span class="dsp-dot">●</span> COMPLETED</span></td>
-        <td>
+        <td style="display:flex; gap:6px; align-items:center;">
           <button class="btn-table-report" onclick="viewHistorySession(${inv.id}, true)">View Report</button>
+          <button class="btn-table-report" onclick="downloadInterviewReportPDF(${inv.id})">PDF</button>
         </td>
       `;
       tbody.appendChild(tr);
@@ -8821,7 +8835,7 @@ function stopDeviceCheckStreams(stopVideoTracks = true) {
    PROFILE & ANALYTICS PAGE IMPLEMENTATION (EXACT REFERENCE RECREATION)
    ========================================================================== */
 
-let profileDateFilterDays = 30;
+let profileDateFilterDays = null;
 let cachedAnalyticsData = null;
 let profileInteractionsBound = false;
 

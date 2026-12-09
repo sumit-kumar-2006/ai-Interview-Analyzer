@@ -192,7 +192,25 @@ class FasterWhisperWrapper:
 
         processed_path, is_temp = _preprocess_audio_for_whisper(audio_path)
         try:
-            segments, info = self.model.transcribe(processed_path, **transcribe_args)
+            audio_input = processed_path
+            try:
+                import av
+                import numpy as np
+                with av.open(processed_path, mode="r") as container:
+                    resampler = av.audio.resampler.AudioResampler(format="fltp", layout="mono", rate=16000)
+                    chunks = []
+                    for frame in container.decode(audio=0):
+                        for resampled in resampler.resample(frame):
+                            chunks.append(resampled.to_ndarray().reshape(-1))
+                    for flushed in resampler.resample(None):
+                        chunks.append(flushed.to_ndarray().reshape(-1))
+                    if chunks:
+                        audio_input = np.concatenate(chunks).astype(np.float32)
+            except Exception as decode_err:
+                logger.warning("Direct PyAV decode fallback to file path: %s", decode_err)
+                audio_input = processed_path
+
+            segments, info = self.model.transcribe(audio_input, **transcribe_args)
             seg_list = []
             text_parts = []
             dropped_segments = 0

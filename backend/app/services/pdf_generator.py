@@ -1312,6 +1312,37 @@ def render_profile_analytics_pdf(analytics_data: Dict[str, Any]) -> bytes:
         </tbody>
     </table>
 
+    {''.join([
+        f'''
+        <div style="margin-top: 18px; page-break-inside: avoid;">
+            <div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">
+                <span>Session #{html.escape(str(inv.get('id', '')))} — {html.escape(str(inv.get('target_role', 'Interview')))} ({html.escape(str(inv.get('completed_at_str', '')))})</span>
+                <span style="color:#1677ff;">Overall: {float(inv.get('overall_score', 0)):.1f}%</span>
+            </div>
+            {''.join([
+                f"""
+                <div style="border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-bottom:8px; background:#f8fafc; page-break-inside: avoid;">
+                    <div style="display:flex; justify-content:space-between; gap:10px; margin-bottom:5px;">
+                        <strong style="font-size:9.5pt; color:#0f172a;">Q{idx}: {html.escape(str(qr.get('question_text', '')))}</strong>
+                        <span style="white-space:nowrap; font-weight:700; font-size:9pt; color:{'#10b981' if float(qr.get('final_score', 0)) >= 75 else ('#f59e0b' if float(qr.get('final_score', 0)) >= 50 else '#ef4444')};">Score: {float(qr.get('final_score', 0)):.1f}%</span>
+                    </div>
+                    <div style="font-size:8.5pt; color:#334155; margin-bottom:4px;">
+                        <strong>Candidate Answer:</strong> {html.escape(str(qr.get('candidate_answer') or 'No answer / skipped'))}
+                    </div>
+                    <div style="font-size:8pt; color:#64748b;">
+                        Semantic Similarity: <strong>{float(qr.get('semantic_similarity', 0)):.1f}%</strong> &bull;
+                        Concept Coverage: <strong>{float(qr.get('concept_coverage', 0)):.1f}%</strong>
+                        {(' &bull; Feedback: ' + html.escape(str(qr.get('feedback')))) if qr.get('feedback') else ''}
+                    </div>
+                </div>
+                """
+                for idx, qr in enumerate(inv.get('question_results') or [], 1)
+            ])}
+        </div>
+        '''
+        for inv in interviews if inv.get('question_results')
+    ])}
+
     <div style="margin-top: 24px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 7.5pt; color: #94a3b8; display: flex; justify-content: space-between;">
         <span>AI Interview Analyzer • Automated ML Competency Assessment</span>
         <span>Candidate: {user_name} ({user_email})</span>

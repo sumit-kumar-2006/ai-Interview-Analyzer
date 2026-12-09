@@ -37,8 +37,8 @@ def create_interview(
         parsed_resume=parsed_res,
         target_role=interview_data.target_role or (user_prof.target_role if user_prof else "Software Engineer"),
         experience_level=interview_data.experience_level or (user_prof.experience_type if user_prof else "Mid Level"),
-        interview_type=interview_data.interview_type,
-        difficulty=interview_data.difficulty,
+        interview_type=(interview_data.interview_type or "Technical").strip() or "Technical",
+        difficulty=(interview_data.difficulty or "Medium").strip() or "Medium",
         completed_at=interview_data.completed_at or datetime.utcnow(),
         duration_seconds=interview_data.duration_seconds,
         overall_score=interview_data.overall_score,
@@ -171,22 +171,21 @@ def get_interview_report(
     Generate and return the complete structured report object for an interview.
     Used by browser preview to display identical metrics as the WeasyPrint PDF.
     """
-    interview = (
-        db.query(Interview)
-        .options(joinedload(Interview.question_results))
-        .filter(Interview.id == interview_id, Interview.user_id == current_user.id)
-        .first()
-    )
+    query = db.query(Interview).options(joinedload(Interview.question_results)).filter(Interview.id == interview_id)
+    if not bool(getattr(current_user, "is_admin", False)):
+        query = query.filter(Interview.user_id == current_user.id)
+    interview = query.first()
     if not interview:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Interview {interview_id} not found."
         )
 
-    user_prof = db.query(UserProfile).filter(UserProfile.user_id == current_user.id).first()
+    owner_user = db.query(User).filter(User.id == interview.user_id).first() or current_user
+    user_prof = db.query(UserProfile).filter(UserProfile.user_id == interview.user_id).first()
     prof_dict = {
-        "name": user_prof.name if user_prof else current_user.full_name,
-        "target_role": user_prof.target_role if user_prof else "Software Engineer",
+        "name": user_prof.name if user_prof else owner_user.full_name,
+        "target_role": user_prof.target_role if user_prof else (interview.target_role or "Software Engineer"),
         "skills": user_prof.skills if user_prof else "",
         "programming_languages": user_prof.programming_languages if user_prof else "",
         "projects": user_prof.projects if user_prof else "",
@@ -234,8 +233,8 @@ def get_interview_report(
     }
 
     user_dict = {
-        "email": current_user.email,
-        "full_name": current_user.full_name
+        "email": owner_user.email,
+        "full_name": owner_user.full_name
     }
 
     report = build_structured_report(interview_dict, prof_dict, user_dict)
@@ -252,22 +251,21 @@ def get_interview_pdf(
     """
     Generate and stream an attractive, publication-grade WeasyPrint PDF report.
     """
-    interview = (
-        db.query(Interview)
-        .options(joinedload(Interview.question_results))
-        .filter(Interview.id == interview_id, Interview.user_id == current_user.id)
-        .first()
-    )
+    query = db.query(Interview).options(joinedload(Interview.question_results)).filter(Interview.id == interview_id)
+    if not bool(getattr(current_user, "is_admin", False)):
+        query = query.filter(Interview.user_id == current_user.id)
+    interview = query.first()
     if not interview:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Interview {interview_id} not found."
         )
 
-    user_prof = db.query(UserProfile).filter(UserProfile.user_id == current_user.id).first()
+    owner_user = db.query(User).filter(User.id == interview.user_id).first() or current_user
+    user_prof = db.query(UserProfile).filter(UserProfile.user_id == interview.user_id).first()
     prof_dict = {
-        "name": user_prof.name if user_prof else current_user.full_name,
-        "target_role": user_prof.target_role if user_prof else "Software Engineer",
+        "name": user_prof.name if user_prof else owner_user.full_name,
+        "target_role": user_prof.target_role if user_prof else (interview.target_role or "Software Engineer"),
         "skills": user_prof.skills if user_prof else "",
         "programming_languages": user_prof.programming_languages if user_prof else "",
         "projects": user_prof.projects if user_prof else "",
@@ -315,8 +313,8 @@ def get_interview_pdf(
     }
 
     user_dict = {
-        "email": current_user.email,
-        "full_name": current_user.full_name
+        "email": owner_user.email,
+        "full_name": owner_user.full_name
     }
 
     report = build_structured_report(interview_dict, prof_dict, user_dict)

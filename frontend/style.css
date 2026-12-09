@@ -10793,12 +10793,16 @@ html {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 12px 24px 0;
+  padding: 12px 24px 8px;
   box-sizing: border-box;
-  background: transparent !important;
+  background: linear-gradient(to bottom, var(--bg-page, #F8FAFC) 60%, transparent) !important;
   border-bottom: none !important;
   box-shadow: none !important;
   display: block !important;
+}
+
+[data-theme="dark"] .navbar {
+  background: linear-gradient(to bottom, var(--bg-page, #0B1120) 60%, transparent) !important;
 }
 
 .nav-container {
